@@ -1,0 +1,23 @@
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+.env
+.env.*
+!.env.example
+
+# Playwright / Lighthouse working output (versioned reports live in reports/)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.lighthouseci/
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/orchestrator/shots/
+
+.DS_Store
+Thumbs.db
+*.log

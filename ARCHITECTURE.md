@@ -1,0 +1,319 @@
+# Arquitetura — Kurio NFT Marketplace
+
+Contratos detalhados: [`docs/contracts.md`](docs/contracts.md). Plano: [`docs/PLAN.md`](docs/PLAN.md).
+Decisões de produto: [`docs/progress/decisions.md`](docs/progress/decisions.md).
+
+## 1. Visão geral
+
+SPA React servida estaticamente (Vercel). Toda a "API" (REST + Socket.IO) é simulada na camada de
+rede por MSW, ativada por `VITE_ENABLE_MOCKS` e presente no build de demonstração. A UI não contém
+dados fictícios nem caminhos alternativos de negócio: ela fala HTTP/WebSocket como falaria com um
+backend real.
+
+```
+UI (routes + features) ──► TanStack Query ──► api fns ──► Axios ──► [rede]
+        ▲                        ▲                                      │
+        │                        │ patch/invalidate               MSW (http) ── mock DB (localStorage)
+        │                  realtime reducer ◄── socket.io-client ◄─ MSW (ws + socket.io-binding) ┘
+```
+
+## 2. Stack e motivos
+
+| Responsabilidade | Escolha | Por quê |
+| --- | --- | --- |
+| Build | Vite + React 19 + TS `strict` | Recomendado para Vercel; dev loop rápido |
+| Pacotes | pnpm (versão fixada em `packageManager`, lockfile versionado) | Checkout limpo reprodutível |
+| Rotas | TanStack Router (file-based, search params validados com Zod) | URL é o estado do catálogo; guards via `beforeLoad` |
+| Estado remoto | TanStack Query v5 + fábrica de query keys | Cache, dedupe, cancelamento, otimismo |
+| HTTP | Axios (instância única, interceptors) | Exigido; normaliza erros em `ApiError` |
+| Contratos | Zod em `src/contracts/` (cliente e mocks) | Um contrato, dois consumidores; tipos inferidos |
+| Tempo real | `socket.io-client` (`transports: ['websocket']`) | Exigido; ver §13 |
+| Mocks | MSW v2 (`http`, `ws`) + `@mswjs/socket.io-binding` | Mocks na camada de rede, reaproveitados em dev/demo/testes |
+| UI | Tailwind v4 + shadcn/ui retematizado com tokens do Figma | Exigido; tokens em `@theme` |
+| Testes | Playwright (desktop 1440, tablet 768, mobile 390) + Vitest (unidades) + `@axe-core/playwright` | §9 do brief |
+| Auditoria | `@lhci/cli`, `lighthouserc.cjs` versionado | §10 do brief |
+
+## 3. Rotas
+
+| Rota | Tela | Acesso |
+| --- | --- | --- |
+| `/` | Início (destaques + catálogo; search params = `CatalogQuery`) | Público |
+| `/nft/$nftId` | Detalhe | Público |
+| `/cart` | Carrinho | Público (visitante ou usuário) |
+| `/checkout` | Pagamento | Autenticado |
+| `/orders/$orderId` | Status / recibo (recibo só se `confirmed`) | Autenticado (dono) |
+| `/login`, `/register` | Diálogo sobre o marketplace (desktop) / página (mobile); `?redirect=` | Só visitante |
+| `/account/profile`, `/account/wallets` | Conta | Autenticado |
+| `/explorer/tx/$hash` | Explorer simulado (O2), declara ser simulação | Público |
+| `*` | 404 | — |
+
+`redirect` aceita apenas caminhos internos (começa com `/`, não com `//`, sem esquema) que casem com uma rota conhecida; caso contrário vira `/`.
+
+## 4. Estrutura de pastas e regras de import
+
+```
+src/
+  main.tsx                 # await enableMocks() (se VITE_ENABLE_MOCKS) → render
+  app/                     # providers, router, queryClient, ErrorBoundary, Toaster/live region
+  routes/                  # file routes finas: validateSearch, beforeLoad, loader → componentes de features
+  features/
+    catalog/  nft/  favorites/  cart/  checkout/  orders/  auth/  profile/  wallets/
+      api.ts               # funções Axios tipadas (parse Zod)
+      queries.ts           # queryOptions + hooks de mutation
+      components/          # UI da feature
+      index.ts             # API pública da feature
+  contracts/               # schemas Zod + tipos inferidos (common, auth, nft, cart, quote, order, profile, wallet, events, errors)
+  lib/
+    http/                  # client.ts (Axios), api-error.ts, interceptors.ts
+    money.ts  query-keys.ts  storage.ts  ids.ts  redirect.ts  hash.ts
+  realtime/                # socket.ts (fábrica), SocketProvider.tsx, event-reducer.ts, dedupe.ts, reconcile.ts
+  components/
+    ui/                    # shadcn retematizado
+    layout/                # header, footer, tab bar mobile, account sidebar
+    feedback/              # skeletons, empty/error states, LiveRegion
+  hooks/  styles/
+  mocks/                   # ÚNICO lugar com dados fictícios
+    browser.ts  clock.ts
+    db/  seed/  handlers/  scenarios/  socket/  control/
+tests/e2e/                 # fixtures/, specs/, visual/
+```
+
+| Camada | Pode importar | Não pode importar |
+| --- | --- | --- |
+| `routes/` | `features/*/index`, `components`, `lib` | `mocks` |
+| `features/x` | `contracts`, `lib`, `realtime`, `components`, `hooks`, `features/y/index` (sem ciclos) | internals de outra feature, `mocks` |
+| `realtime/` | `contracts`, `lib` | `features`, `mocks` |
+| `lib/`, `contracts/` | `lib`, `contracts` (contracts só depende de `zod`) | React, `features`, `mocks` |
+| `mocks/` | `contracts`, `lib` (money, hash) | `features`, `components`, `realtime` |
+| `main.tsx` | `mocks/browser` via `import()` dinâmico atrás de `VITE_ENABLE_MOCKS` | — |
+
+Imposto por ESLint (`no-restricted-imports` / `import/no-restricted-paths`).
+
+## 5. Fluxo de dados
+
+1. Rota valida search params (Zod, `.catch` para saneamento) e chama `queryClient.ensureQueryData` no `loader` quando útil.
+2. Componentes usam `useQuery(featureQueryOptions(...))` / `useMutation`.
+3. `api.ts` chama Axios com `signal` do Query; o interceptor adiciona `Authorization`, `X-Guest-Id`, `X-Request-Id`.
+4. Resposta 2xx → `schema.parse` → tipo inferido. Falha de schema → `ApiError{code:'SCHEMA_MISMATCH'}`.
+5. Erros → `ApiError { kind: 'http' | 'network' | 'timeout' | 'aborted' | 'schema', status?, code, message, fieldErrors?, details?, retryAfterMs?, requestId? }`.
+6. Interceptor de resposta: `SESSION_EXPIRED`, ou `UNAUTHENTICATED` em requisição que levava token, dispara `sessionExpired` (por código, nunca só pelo status: `INVALID_CREDENTIALS` e `INVALID_CURRENT_PASSWORD` não disparam).
+7. UI renderiza estados: skeleton (primeira carga), dados, vazio, erro com "Tentar novamente", indicador de atualização em segundo plano (`isFetching && !isPending`).
+
+## 6. Mapa de query keys
+
+`U` = userId, `G` = guestId, `owner` = `['user', U]` ou `['guest', G]`. Todo dado privado fica sob `['user', U]`.
+
+| Fábrica | Key | Endpoint |
+| --- | --- | --- |
+| `qk.session()` | `['session']` | AUTH-3 |
+| `qk.catalog.facets()` | `['catalog','facets']` | CAT-1 |
+| `qk.catalog.highlights()` | `['catalog','highlights']` | CAT-2 |
+| `qk.catalog.list(p)` | `['catalog','list', NormalizedCatalogQuery]` | CAT-3 |
+| `qk.nft.detail(id)` | `['nft', id]` | CAT-4 |
+| `qk.nft.related(id)` | `['nft', id, 'related']` | CAT-5 |
+| `qk.favorites(U)` | `['user', U, 'favorites']` | FAV-1 |
+| `qk.cart(owner)` | `[...owner, 'cart']` | CART-1 |
+| `qk.quote(owner, p)` | `[...owner, 'quote', { cartVersion, network, walletId }]` | QUOTE-1 (POST usado como leitura) |
+| `qk.orders.detail(U, id)` | `['user', U, 'orders', id]` | ORD-2 |
+| `qk.orders.list(U, f)` | `['user', U, 'orders', { status, txHash }]` | ORD-3 |
+| `qk.profile(U)` | `['user', U, 'profile']` | PRF-1 |
+| `qk.wallets(U)` | `['user', U, 'wallets']` | WAL-1 |
+| `qk.walletConnection(U, id)` | `['user', U, 'wallet-connection', id]` | WC-2 |
+
+`NormalizedCatalogQuery`: padrões removidos, arrays ordenados e deduplicados, `q` trimado. A mesma normalização gera a URL, então URLs equivalentes compartilham cache.
+
+## 7. Cache, retry e invalidação
+
+Padrões do `QueryClient`: `staleTime` 30 s, `gcTime` 5 min, `refetchOnWindowFocus: true`;
+`retry`: até 2 vezes apenas para `NETWORK_ERROR`, `TIMEOUT`, 500 e 503; nunca para outros 4xx;
+`retryDelay`: `retryAfterMs` se houver, senão `min(500 × 2^n, 8000) + jitter(0–250 ms)`. Timeout Axios 10 000 ms.
+
+### Queries
+
+| Query | staleTime | Retry | Atualização / invalidação |
+| --- | --- | --- | --- |
+| `session` | 5 min | transitórios; nunca em 401 | refetch no foco; `setQueryData` em login/register; removida no logout/expiração; invalidada após PRF-2/3/4 |
+| `catalog.facets` | 1 h | padrão | estático (O4) |
+| `catalog.highlights` | 5 min | padrão | patch por `nft.updated` |
+| `catalog.list` | 30 s | padrão | `placeholderData: keepPreviousData`; `signal` aborta obsoletas; patch por `nft.updated` + `invalidate(refetchType:'none')`; reconexão invalida as ativas |
+| `nft.detail` | 30 s | nunca em 404 | patch por `nft.updated` (version guard); reconexão |
+| `nft.related` | 5 min | padrão | — |
+| `favorites` | 60 s | padrão | otimista (abaixo) |
+| `cart` | 0 | padrão | `setQueryData` com a resposta das mutations; invalidado por `nft.updated` de NFT presente no carrinho, `order.updated` terminal, merge, reconexão; refetch no foco |
+| `quote` | `Infinity` | 1 vez, só transitórios | nova key quando `cartVersion`/`network`/`walletId` mudam; invalidada por `nft.updated` de NFT do carrinho, mutação de cupom, reconexão; refetch agendado em `expiresAt`; semeada com `details.quote` de `QUOTE_STALE`; **congelada** enquanto a tentativa está `submitted` |
+| `orders.detail` | 0 | padrão; nunca em 403/404 | `setQueryData` por `order.updated`; `refetchInterval` 3000 ms **somente** se `pending` e socket desconectado; reconexão invalida pendentes |
+| `orders.list` | 30 s | padrão | invalidada por `order.updated` |
+| `profile`, `wallets` | 5 min | padrão | `setQueryData` com a resposta das mutations |
+| `walletConnection` | 0 | padrão | `setQueryData` por `wallet.disconnected` |
+
+### Mutations
+
+Mutations não fazem retry automático, exceto `POST /orders` (abaixo).
+
+| Mutation | Estratégia | Sucesso | Falha |
+| --- | --- | --- | --- |
+| Favoritar / desfavoritar | **Otimista**: `cancelQueries` → snapshot → patch | `setQueryData` com `Favorites` | rollback do snapshot + toast + anúncio; `onSettled` invalida |
+| Itens do carrinho, cupom | Pessimista (depende de estoque/servidor) | `setQueryData(cart)`; quote muda de key via `cartVersion` | erro inline (`QUANTITY_EXCEEDS_AVAILABLE` ajusta o stepper) |
+| Merge | Após login | `setQueryData` do carrinho do usuário; remove o do visitante; anuncia `adjustments` | carrinho do visitante permanece; retry na próxima sessão |
+| Conectar carteira | Pessimista | `setQueryData(walletConnection)` | `WALLET_REJECTED` → mensagem + nova tentativa |
+| Criar pedido | Pessimista; botão desabilitado durante envio | `setQueryData(order)`; grava `orderId` na tentativa; navega para `/orders/$id` | retry ≤ 2 em `TIMEOUT`/`NETWORK_ERROR`/503 com **mesma chave e corpo**; depois "Tentar novamente" (mesma chave) |
+| Perfil, avatar, carteiras | Pessimista | `setQueryData`; invalida `session` (nome/avatar no header) | `fieldErrors` → campos |
+| Senha | Pessimista | toast; formulário limpo | `fieldErrors` |
+| Login / registro / logout | §8 | §8 | §8 |
+
+### Efeitos de eventos
+
+| Evento | Efeito no cache |
+| --- | --- |
+| `nft.updated` | Substitui campos mutáveis em `nft.detail`, itens de `catalog.list` e `catalog.highlights` com `version` menor; se o NFT está no carrinho: invalida `cart` e `quote`, anuncia "Preço/disponibilidade de X mudou" |
+| `order.updated` | `setQueryData(orders.detail)`; se terminal: invalida `cart` e `orders.list`, toast/anúncio uma única vez |
+| `wallet.disconnected` | Atualiza `walletConnection`; checkout mostra "Carteira desconectada" e exige reconexão |
+| Reconexão do socket | Invalida `catalog.list` ativas, `nft.detail` ativo, `cart`, `quote`, `orders` pendentes, `walletConnection` |
+
+## 8. Política de sessão
+
+| Aspecto | Política |
+| --- | --- |
+| Armazenamento | `localStorage['kurio:session'] = { token, userId, expiresAt }`. Trade-off de mock documentado (XSS poderia ler o token; backend real usaria cookie httpOnly). |
+| Boot | Se houver token: `GET /auth/session` antes de liberar rotas privadas; 401 → limpa e segue como visitante. |
+| TTL | 60 min, não deslizante; sem refresh token. Expiração detectada pelo próximo request ou pelo refetch de `session` no foco. |
+| Guards | `beforeLoad` das rotas privadas: sem sessão → `redirect({ to: '/login', search: { redirect } })`. |
+| Expiração (401) | 1) `cancelQueries` e `removeQueries(['user', U])`; 2) limpa token; 3) destrói socket e recria como visitante; 4) navega para `/login?redirect=<rota atual>&reason=expired`; 5) mantém o rascunho de checkout em `sessionStorage['kurio:checkout:<U>']`. |
+| Retomada | Login com o mesmo `U` → volta ao `redirect` e restaura o rascunho e a tentativa (mesma chave). Usuário diferente → descarta o rascunho de `U`. |
+| Login / registro | `setQueryData(session)`; `POST /cart/merge` com o `guestId`; recria o socket autenticado; aplica intenção pendente (D2). |
+| Logout | `POST /auth/logout` (falha ignorada) → mesma limpeza da expiração + novo `guestId` (carrinho visitante vazio) → `/`. |
+| Troca de usuário | Logout implícito do anterior antes de aplicar a nova sessão; listeners e queries do anterior liberados antes de montar os do novo. |
+| Intenção pendente (D2) | `sessionStorage['kurio:intent'] = { type: 'favorite', nftId, redirect }`; aplicada após login se o `redirect` coincidir; descartada se o login for cancelado ou vier de outro fluxo. |
+| Senhas | Nunca persistidas no cliente; mock guarda PBKDF2-SHA-256 com salt. |
+
+Chaves de armazenamento do cliente: `kurio:session`, `kurio:guestId` (localStorage);
+`kurio:checkout:<userId>`, `kurio:intent` (sessionStorage). Do mock: `kurio-mock:db:v1`, `kurio-mock:scenarios`.
+
+## 9. Estado do carrinho
+
+| Aspecto | Política |
+| --- | --- |
+| Fonte da verdade | Servidor. Sem store cliente duplicando o carrinho; o cache Query é a única cópia. |
+| Dono | Usuário (Bearer) ou visitante (`X-Guest-Id`, uuid em `localStorage`). |
+| Totais | Sempre da cotação (`POST /quotes`); o cliente só formata. |
+| Refresh | Carrinho reconstruído do servidor (mock persistido). |
+| Login | Merge do visitante no usuário; ajustes anunciados no live region. |
+| Logout | `guestId` rotacionado; o carrinho do usuário fica no servidor para o próximo login. |
+| Tempo real | `nft.updated` de NFT presente → refetch de carrinho e cotação, aviso inline por linha (`PRICE_CHANGED`, `OUT_OF_STOCK`…) e anúncio. Linhas nunca são removidas silenciosamente. |
+| Redes (D1) | Carrinho pode misturar redes; a cotação marca `CHAIN_MISMATCH` e o checkout fica bloqueado com aviso claro. |
+| Pedido pendente | Linhas do pedido ficam travadas (`lockedByOrderId`, "Em processamento"). Confirmado → subtrai só as quantidades compradas; recusado → carrinho intacto. |
+
+## 10. Checkout e máquina de estados
+
+```mermaid
+stateDiagram-v2
+  [*] --> editing
+  editing --> quoting: Revisar
+  quoting --> review: quote ok (nova chave)
+  quoting --> editing: issues bloqueantes
+  review --> quoting: nft.updated / expiresAt / troca de carteira ou rede
+  review --> submitting: Confirmar compra (state=submitted)
+  submitting --> submitting: TIMEOUT/rede/503 → retry com mesma chave
+  submitting --> review: QUOTE_STALE / QUOTE_EXPIRED → nova cotação, reconfirmação
+  submitting --> reconnect: WALLET_DISCONNECTED
+  reconnect --> submitting: reconectou (mesma chave)
+  submitting --> login: 401 (rascunho preservado)
+  login --> submitting: mesmo usuário (mesma chave)
+  submitting --> pending: 201 / 200 replay
+  pending --> confirmed: order.updated / GET
+  pending --> declined: order.updated / GET
+  confirmed --> [*]
+  declined --> [*]
+```
+
+- **Revisão**: mostra linhas, subtotal, desconto, taxa e total da cotação. Mudança de `hash` exige nova confirmação explícita, com as diferenças destacadas; mudança só de `id` troca a cotação em silêncio.
+- **Pedido** (`pending → confirmed | declined`): terminais nunca regridem (version guard + flag de efeito aplicado).
+- `/orders/$orderId`: `pending` → status "Aguardando confirmação" (sobrevive a refresh/reconexão); `confirmed` → recibo do snapshot; `declined` → motivo + volta ao carrinho preservado.
+- Recuperação após refresh: a tentativa em `sessionStorage` (§5.1 de contracts) e `GET /orders?status=pending`.
+- Campos de carteira no checkout: travados quando vêm de uma carteira cadastrada, editáveis sem carteira cadastrada ou com "Usar outra carteira?" (carteira avulsa, D4/D5).
+
+## 11. Reconciliação em tempo real
+
+| Preocupação | Mecanismo |
+| --- | --- |
+| Duplicatas | LRU de `eventId` (500 entradas) por instância de socket |
+| Eventos antigos | `version ≤ max(cache.version, lastSeen[resource])` → descarta; o mapa `lastSeen` sobrevive ao GC do cache |
+| Payload | `nft.updated` traz o snapshot completo dos campos mutáveis: aplicar é substituir, então lacunas de versão não corrompem estado |
+| Efeitos | Toast/anúncio uma vez por `(resource, version)`; pedidos terminais têm flag "efeito aplicado" |
+| Reconexão | `connect` após queda → invalida recursos ativos (§7); a REST é a verdade |
+| Isolamento | Socket recriado em login/logout/troca; eventos privados checam `envelope.userId === sessão atual` e o id de geração do socket; queries antigas canceladas antes |
+| Ciclo de vida | `SocketProvider` registra listeners em effect com cleanup (`socket.off`) e chama `disconnect()` no unmount e na troca de sessão |
+| Fallback | Pedido `pending` com socket desconectado faz polling de 3 s até reconectar ou ficar terminal |
+
+## 12. Dinheiro
+
+- Transporte: `DecimalString` em ETH. Nunca `number`, nem `parseFloat`.
+- `src/lib/money.ts`: `parse(DecimalString) → bigint wei`, `format`, `add`, `sub`, `mulInt`, `percentFloor`, `compare`; mesmo módulo no mock.
+- Exibição: mínimo 2 e máximo 6 casas, zeros finais removidos, arredondamento half-even; a seed garante que os valores da cotação caibam em 6 casas, então os valores exibidos somam exatamente.
+- Quantidades são inteiras e validadas.
+- Testes unitários: `0.1 + 0.2 = 0.3`, entradas com 18 casas, floor de desconto.
+
+## 13. Mocks: MSW, Socket.IO, transporte e limitações
+
+| Tema | Decisão / limitação |
+| --- | --- |
+| REST | Service Worker MSW (`public/mockServiceWorker.js`); `await worker.start()` antes do primeiro render e da criação do socket. |
+| Socket.IO | `ws.link` do MSW intercepta a classe `WebSocket` **na página** (não no Service Worker); `@mswjs/socket.io-binding` fala o protocolo engine.io/socket.io. O cliente usa apenas `transports: ['websocket']`: long-polling seria HTTP e não é suportado pela binding. |
+| Salas | Emuladas no servidor mock (mapa conexão → userId); sem adapter real. |
+| Recuperação de estado | Sem connection state recovery do Socket.IO; eventos durante a queda se perdem e a reconciliação é via REST (by design). |
+| Multi-aba | Cada aba tem seu próprio "servidor" mock; o DB é compartilhado via `localStorage` sem sincronização ao vivo (eventos de uma aba não chegam à outra). Limitação documentada. |
+| Relógio | O mock usa `Date.now()`/`setTimeout` da página; `page.clock` controla sessão, TTL de cotação, liquidação e latência. |
+| Determinismo | Seed com PRNG fixo, `SEED_EPOCH` constante, latências fixas ou PRNG; reset restaura a seed byte a byte. |
+| Deploy | Mocks ligados no build de demo; `vercel.json` reescreve rotas SPA para `index.html`, excluindo `/api/*`, `/mockServiceWorker.js` e assets. |
+| Controle | `/__mock/*` + `window.__mock` + painel de cenários; todos agem no servidor mock (contracts §7). |
+
+## 14. Acessibilidade
+
+- Semântica: landmarks (`header`, `nav`, `main`, `footer`), headings hierárquicos, listas reais no catálogo.
+- Formulários: `<label>` explícito, erros com `aria-describedby` + `aria-invalid`, foco no primeiro inválido ao enviar, mensagens do servidor mapeadas por campo.
+- Foco: Dialog/Sheet do shadcn (Radix) com focus trap e retorno de foco; foco movido para o `h1` na troca de rota.
+- Feedback: um live region `polite` para mutations e eventos de tempo real; `assertive` só para falhas de pagamento ou sessão.
+- Estado não depende só de cor (ícone + texto em issues, edições desabilitadas com motivo).
+- Skeletons com dimensões fixas (sem CLS) e shimmer desligado com `prefers-reduced-motion`.
+- Galeria e stepper operáveis por teclado; foco visível com token de anel do tema.
+- Verificação: `@axe-core/playwright` sem violações serious/critical; zoom 200 % sem perda de conteúdo.
+
+## 15. Resultados Lighthouse
+
+A preencher no Step 17 (medianas de 3 execuções por página × perfil, LCP/CLS/TBT, versões, ambiente, justificativas).
+
+## 16. Desvios do Figma e substituições de assets
+
+| # | Desvio | Motivo |
+| --- | --- | --- |
+| FG1 | "Código de indicação" e "Nome ENS" obrigatórios no formulário de carteira/checkout (D3) | Seguimos o Figma, mas é **provável erro do layout**: ambos parecem opcionais em um fluxo real. |
+| FG2 | Não existem frames tablet; 768 px derivado do desktop (filtros viram Sheet) | Ausência no arquivo |
+| FG3 | Sem frames mobile para confirmação, perfil e carteiras; derivados dos padrões mobile de checkout e formulários | Ausência no arquivo |
+| FG4 | Apenas tema escuro | O design só define o tema escuro |
+| FG5 | Campos de carteira do checkout travados quando há carteira cadastrada (D4) | Brief exige usar carteiras cadastradas; o Figma desenha inputs editáveis |
+| FG6 | Login social (mobile `70522:3186`) inerte, com aviso de indisponível | Fora do escopo; não pode simular sucesso |
+
+A preencher no Step 3 e no Step 18: substituições de assets, fontes e ajustes de contraste.
+
+## 17. Decisões de UX
+
+| # | Decisão |
+| --- | --- |
+| D1 | Rede de cada item = rede de pagamento = rede da carteira; caso contrário `CHAIN_MISMATCH` bloqueia o checkout com aviso; taxa depende da rede; preços em ETH. |
+| D2 | Visitante que favorita → login com intenção pendente → favorito aplicado e anunciado após login; descartado se o login for cancelado ou de outro fluxo. |
+| O1 | Queda de carteira: evento `wallet.disconnected` **e** 409 `WALLET_DISCONNECTED` no envio. |
+| O2 | Link de exploração aponta para `/explorer/tx/$hash`, que declara ser simulação. |
+| O3 | Estoque reservado na criação do pedido, efetivado na confirmação, liberado na recusa; cada mudança emite `nft.updated`. |
+| O4 | Contagens de coleção globais e estáticas (estáveis para regressão visual). |
+| D4 | Checkout: com carteira cadastrada, os campos da carteira vêm dela e ficam travados; sem carteira cadastrada, ficam editáveis. Campos do coletor editáveis, pré-preenchidos do perfil. |
+| D5 | "Usar outra carteira?" libera os campos para uma carteira avulsa válida só para este pedido (não é salva); contrato `WalletSelection` (`saved` ou `oneOff`). |
+| D6 | Linhas de um pedido pendente ficam travadas no carrinho (`CART_ITEM_LOCKED`) até o desfecho. |
+
+A preencher nos Steps 8–14: decisões adicionais tomadas na implementação.
+
+## 18. Limitações conhecidas
+
+- Token em `localStorage` (mock); sem cookie httpOnly nem CSRF real.
+- Mock multi-aba não sincroniza ao vivo (§13).
+- Sem rate limiting real; não simulado.
+- A preencher no Step 18.
