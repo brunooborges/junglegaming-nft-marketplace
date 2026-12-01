@@ -6,6 +6,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.mocks
 
 # Playwright / Lighthouse working output (versioned reports live in reports/)
 test-results/
@@ -21,3 +22,7 @@ playwright/.cache/
 .DS_Store
 Thumbs.db
 *.log
+.claude/scheduled_tasks.lock
+
+# TanStack Router generator cache
+.tanstack/
