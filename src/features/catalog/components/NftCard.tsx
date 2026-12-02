@@ -9,6 +9,8 @@ interface NftCardProps {
   priority?: boolean
   /** Faixa "Mais desta coleção" do detalhe: caixa mais baixa (Figma 70364:239). */
   related?: boolean
+  /** Faixa "Colecionadores também viram" do carrinho (Figma 11:1278): nome e preço em 16 px. */
+  inCart?: boolean
 }
 
 /**
@@ -16,14 +18,17 @@ interface NftCardProps {
  * o contrato não tem esses campos (FG22, FG23); "Esgotado" vem do `status` real. Sem ações de hover
  * (carrinho, favorito): o detalhe é o lugar delas.
  */
-export function NftCard({ nft, priority = false, related = false }: NftCardProps) {
+export function NftCard({ nft, priority = false, related = false, inCart = false }: NftCardProps) {
   const price = formatPrice(nft.price)
   return (
     <Link
       to="/nft/$nftId"
       params={{ nftId: nft.id }}
       aria-label={`${nft.name}, ${price}`}
-      className="group flex flex-col gap-[9px] rounded-[20px] outline-offset-4 md:gap-3 lg:gap-2"
+      className={cn(
+        'group flex flex-col gap-[9px] rounded-[20px] outline-offset-4 md:gap-3 lg:gap-2',
+        inCart && 'lg:gap-1.5',
+      )}
     >
       <span
         className={cn(
@@ -51,7 +56,13 @@ export function NftCard({ nft, priority = false, related = false }: NftCardProps
         <h3 className="text-[15px]/[18px] font-normal md:text-[15px]/normal lg:text-base">
           {nft.name}
         </h3>
-        <span className="text-base/[18px] font-bold text-text-accent md:text-base/normal lg:text-body-lg/5">
+        <span
+          className={
+            inCart
+              ? 'mt-0.5 text-base/[18px] font-bold text-text-accent md:text-base/normal lg:text-[16px]/6'
+              : 'text-base/[18px] font-bold text-text-accent md:text-base/normal lg:text-body-lg/5'
+          }
+        >
           {price}
         </span>
       </span>

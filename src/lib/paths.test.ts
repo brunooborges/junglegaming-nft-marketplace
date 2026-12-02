@@ -16,7 +16,16 @@ describe('PATHS', () => {
     const register: '/register' = PATHS.register
     const checkout: '/checkout' = PATHS.checkout
     const home: '/' = PATHS.home
-    expect([login, register, checkout, home]).toEqual(['/login', '/register', '/checkout', '/'])
+    const cart: '/cart' = PATHS.cart
+    const profile: '/account/profile' = PATHS.profile
+    expect([login, register, checkout, home, cart, profile]).toEqual([
+      '/login',
+      '/register',
+      '/checkout',
+      '/',
+      '/cart',
+      '/account/profile',
+    ])
   })
 
   it('exposes the prefixes nav.ts derives its sections from', () => {
@@ -63,12 +72,12 @@ describe('isKnownPath', () => {
 
   it('lists the patterns the redirect check uses', () => {
     expect(KNOWN_ROUTE_PATTERNS).toContain('/checkout')
-    expect(PRIVATE_ROUTE_PATTERNS).toEqual(['/checkout', '/orders/*', '/account/*'])
+    expect(PRIVATE_ROUTE_PATTERNS).toEqual(['/checkout', '/orders/*', '/account', '/account/*'])
   })
 })
 
 describe('isPrivatePath', () => {
-  it.each(['/checkout', '/orders/ord_1', '/account/profile', '/checkout/'])(
+  it.each(['/checkout', '/orders/ord_1', '/account', '/account/profile', '/checkout/'])(
     'treats %s as private',
     (pathname) => {
       expect(isPrivatePath(pathname)).toBe(true)

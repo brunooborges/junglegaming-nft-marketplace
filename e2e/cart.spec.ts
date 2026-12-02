@@ -61,7 +61,8 @@ test.describe('cart page', () => {
     await page.getByRole('button', { name: /Aumentar quantidade de/ }).click()
     await expect(total(page)).toHaveText('0.1642 ETH')
     expect((await guestCart(page, mock)).itemCount).toBe(2)
-    await expect(page.getByRole('link', { name: 'Carrinho, 2 itens' }).first()).toBeAttached()
+    // Attached, not visible: on mobile the cart screen has no header or tab bar (Figma 16:360).
+    await expect(page.locator('a[aria-label="Carrinho, 2 itens"]').first()).toBeAttached()
 
     await page.getByRole('button', { name: /^Remover .* do carrinho$/ }).click()
     await expect(page.getByRole('heading', { name: 'Seu carrinho está vazio' })).toBeVisible()

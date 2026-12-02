@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth'
 import { useCheckout, type CheckoutController } from '../use-checkout'
 import { fieldId } from '../labels'
-import { CheckoutForm, WalletChoice } from './CheckoutForm'
+import { CheckoutForm, SavedWallets, UseOtherWallet } from './CheckoutForm'
 import { CheckoutSummary } from './CheckoutSummary'
 
 /**
@@ -38,11 +38,11 @@ function CheckoutView({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-16 min-[1248px]:px-[120px] md:px-6 md:pt-[30px]">
+    <div className="container-page pt-[15px] pb-16 max-md:px-7 md:pt-[29px]">
       <title>Pagamento · Kurio</title>
       <MobileHeader />
-      <nav aria-label="Você está em" className="mb-8 hidden text-[15px] font-bold md:block">
-        <ol className="flex gap-1.5">
+      <nav aria-label="Você está em" className="mb-[25.5px] hidden text-[15px] font-bold md:block">
+        <ol className="flex gap-[9px]">
           <li>
             <Link to="/" className="hover:underline">
               Início
@@ -76,7 +76,7 @@ function CheckoutView({ userId }: { userId: string }) {
       {isEmpty ? (
         <EmptyCheckout />
       ) : (
-        <div className="grid gap-10 md:grid-cols-[minmax(0,762px)_405px] md:justify-between">
+        <div className="grid gap-10 md:grid-cols-[minmax(0,763px)_405px] md:justify-between">
           <FormColumn checkout={checkout} />
           <CheckoutSummary checkout={checkout} />
         </div>
@@ -88,8 +88,8 @@ function CheckoutView({ userId }: { userId: string }) {
 function FormColumn({ checkout }: { checkout: CheckoutController }) {
   const errorCount = Object.keys(checkout.errors).length
   return (
-    <section aria-labelledby="checkout-coletor" className="flex flex-col gap-6">
-      <h2 id="checkout-coletor" className="text-[17px] font-bold">
+    <section aria-labelledby="checkout-coletor" className="flex flex-col gap-2">
+      <h2 id="checkout-coletor" className="text-[17px]/6 font-bold">
         Perfil do colecionador
       </h2>
       {errorCount > 0 ? (
@@ -99,13 +99,12 @@ function FormColumn({ checkout }: { checkout: CheckoutController }) {
             : `Há ${String(errorCount)} campos para corrigir.`}
         </p>
       ) : null}
-      <WalletChoice
+      <SavedWallets
         wallets={checkout.wallets}
         selectedId={checkout.selectedWallet?.id ?? null}
         useOther={checkout.useOther}
         frozen={checkout.isFrozen}
         onSelect={checkout.selectWallet}
-        onUseOther={checkout.setUseOther}
       />
       <form
         noValidate
@@ -121,6 +120,15 @@ function FormColumn({ checkout }: { checkout: CheckoutController }) {
           lockWallet={checkout.selectedWallet !== null}
           frozen={checkout.isFrozen}
           onChange={checkout.setField}
+          walletToggle={
+            checkout.wallets.length === 0 ? undefined : (
+              <UseOtherWallet
+                checked={checkout.useOther}
+                frozen={checkout.isFrozen}
+                onChange={checkout.setUseOther}
+              />
+            )
+          }
         />
       </form>
     </section>
@@ -129,7 +137,7 @@ function FormColumn({ checkout }: { checkout: CheckoutController }) {
 
 function MobileHeader() {
   return (
-    <div className="relative mb-6 flex h-[70px] items-center justify-center md:hidden">
+    <div className="relative flex h-[70px] items-center justify-center md:hidden">
       <Link
         to="/cart"
         aria-label="Voltar ao carrinho"
@@ -137,7 +145,7 @@ function MobileHeader() {
       >
         <ChevronLeftIcon aria-hidden="true" className="size-5" />
       </Link>
-      <p aria-hidden="true" className="text-[19px] font-bold">
+      <p aria-hidden="true" className="text-[20px] font-bold">
         Pagamento com carteira
       </p>
     </div>

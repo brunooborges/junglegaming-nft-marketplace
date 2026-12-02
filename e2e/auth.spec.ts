@@ -293,8 +293,15 @@ test.describe('session lifecycle', () => {
     }, VALID_DRAFT)
 
     // Navegação cliente para o início e de volta (histórico) com a sessão já expirada no servidor.
-    await page.getByRole('link', { name: 'KURIO, ir para o início' }).first().click()
-    await expect(page).toHaveURL(/\/$/)
+    // No mobile o checkout é tela cheia (sem cabeçalho): sai pelo "Voltar ao carrinho".
+    const homeLink = page.getByRole('link', { name: 'KURIO, ir para o início' }).first()
+    if (await homeLink.isVisible()) {
+      await homeLink.click()
+      await expect(page).toHaveURL(/\/$/)
+    } else {
+      await page.getByRole('link', { name: 'Voltar ao carrinho' }).click()
+      await expect(page).toHaveURL(/\/cart$/)
+    }
     await mock.expireSessions()
     await page.goBack()
 

@@ -64,13 +64,13 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-[5px]">
       {appliedCode === null ? (
-        <label htmlFor={inputId} className="text-body font-bold">
+        <label htmlFor={inputId} className="text-body font-bold max-md:sr-only">
           Código promocional
         </label>
       ) : (
-        <span className="text-body font-bold">Código promocional</span>
+        <span className="text-body font-bold max-md:sr-only">Código promocional</span>
       )}
       {appliedCode === null ? (
         <form
@@ -78,7 +78,7 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
           onSubmit={(event) => {
             void submit(event)
           }}
-          className="flex h-10 overflow-hidden rounded-[4px] border border-primary bg-ink max-md:h-[50px] max-md:rounded-full"
+          className="flex h-10 overflow-hidden rounded-[4px] border border-primary bg-ink max-md:h-[50px] max-md:rounded-full max-md:border-[#3f2319] max-md:bg-transparent"
         >
           <input
             id={inputId}
@@ -91,12 +91,12 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
             autoCapitalize="characters"
             aria-invalid={error !== null}
             aria-describedby={error === null ? undefined : errorId}
-            className="min-w-0 flex-1 bg-transparent px-4 text-caption text-foreground placeholder:text-secondary focus-visible:outline-offset-[-2px]"
+            className="min-w-0 flex-1 bg-transparent px-2 text-[12px] text-foreground placeholder:text-secondary focus-visible:outline-offset-[-2px] max-md:px-4 max-md:text-[13px]"
           />
           <button
             type="submit"
             disabled={isPending}
-            className="w-[101px] shrink-0 bg-primary text-[15px] font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-wait disabled:opacity-60 max-md:w-[98px] max-md:rounded-full"
+            className="w-[101px] shrink-0 bg-primary text-[15px] font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-wait disabled:opacity-60 max-md:-my-px max-md:-mr-px max-md:h-[50px] max-md:w-[97px] max-md:rounded-full max-md:bg-linear-to-r max-md:from-[#835533] max-md:to-[#cd854a] max-md:text-[16px] max-md:text-text-primary max-md:shadow-[0_4px_12px_rgba(0,0,0,0.3)]"
           >
             {isPending ? 'Aplicando…' : 'Aplicar'}
           </button>

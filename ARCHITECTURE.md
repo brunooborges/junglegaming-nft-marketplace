@@ -345,7 +345,34 @@ stateDiagram-v2
 
 ## 15. Resultados Lighthouse
 
-A preencher no Step 17 (medianas de 3 execuções por página × perfil, LCP/CLS/TBT, versões, ambiente, justificativas).
+Medianas de 3 execuções por página e perfil, sobre o **build de demonstração** (`vite build --mode mocks`, servido por `vite preview`, cenário `default`, MSW e Service Worker ligados, imagens e fontes reais, sem simplificação para pontuar). Config: [`lighthouserc.cjs`](lighthouserc.cjs); orquestração e medianas: [`scripts/lighthouse.mjs`](scripts/lighthouse.mjs) (`pnpm lhci`). Relatórios HTML/JSON de cada execução, `manifest.json` e [`summary.md`](reports/lighthouse/summary.md)/`summary.json` em `reports/lighthouse/{mobile,desktop}/`.
+
+| Perfil  | Página         | Perf | A11y |  BP | SEO | LCP (ms) |   CLS | TBT (ms) |
+| ------- | -------------- | ---: | ---: | --: | --: | -------: | ----: | -------: |
+| mobile  | `/`            |   70 |   96 | 100 | 100 |     5082 |     0 |      279 |
+| mobile  | `/nft/nft_001` |   61 |   96 | 100 | 100 |     5047 |     0 |      614 |
+| desktop | `/`            |   96 |   97 | 100 | 100 |     1291 | 0.001 |        9 |
+| desktop | `/nft/nft_001` |   96 |   97 | 100 | 100 |     1370 |     0 |        0 |
+
+**Ambiente.** Lighthouse 13.6.0 (`@lhci/cli` 0.16.1), HeadlessChrome 158, Windows 11, AMD Ryzen 5 5600GT (12 threads), 16 GB, Node 25.2.1; throttling padrão do Lighthouse (mobile: Moto G Power emulado, CPU 4x, 4G lenta; desktop: preset `desktop`). A máquina também rodava outros processos de desenvolvimento: a nota de Performance mobile oscila de 61 a 74 entre execuções, o que dá a ordem de grandeza do ruído.
+
+**Metas do desafio** (Perf ≥ 90, A11y ≥ 95, BP ≥ 95, SEO ≥ 90): atendidas no desktop em todas as categorias, e em A11y/BP/SEO também no mobile. **Performance mobile não atinge 90** (61 a 74). Causas e justificativa:
+
+- O LCP mobile (~5 s) é atraso de renderização, não de rede: com CPU 4x mais lenta, o navegador baixa e executa o bundle principal (~350 kB) **e o chunk do MSW (`browser-*.js`, ~190 kB, 42 % sem uso na página)**, registra o Service Worker, inicia o mock e só então renderiza (o app espera `worker.start()` antes do primeiro render, por contrato do build de demonstração). O `pnpm build` de produção (sem mocks) não carrega esse chunk. O desafio exige auditar o build com mocks e proíbe simplificações exclusivas para pontuar, então o custo permanece e está registrado aqui.
+- FCP/LCP ainda pagam o CSS bloqueante (~88 kB, 17 kB gzip) e a cadeia CSS → fontes; as três fontes latinas críticas são pré-carregadas (ver abaixo).
+- TBT mobile (280 a 610 ms) vem do mesmo trabalho de inicialização (MSW + hidratação do roteador) em CPU 4x.
+- Próximos passos se houver tempo: carregar o MSW em paralelo ao bundle do app (`modulepreload` do chunk), dividir mais o bundle principal e adiar o Socket.IO para depois do primeiro render.
+
+**Correções feitas a partir da auditoria (sem mudar o visual):**
+
+1. `public/robots.txt` (permite tudo); `index.html` já tinha `description`, `lang`, `viewport` e `theme-color` (SEO 100).
+2. Plugin `kurio:preload-critical-fonts` em `vite.config.ts`: `<link rel="preload" as="font">` das três fontes latinas (400/500/700) lidas do `bundle`, já que os nomes têm hash.
+3. CLS do detalhe no desktop (0,22, o rodapé saltava quando o conteúdo substituía o skeleton): `DetailSkeleton` reserva `lg:min-h-[1300px]` (≈ altura do detalhe carregado). CLS 0 depois.
+
+**Pendências de acessibilidade apontadas pelo Lighthouse (não corrigidas, de propósito):**
+
+- `color-contrast`: texto branco (`#f7f3ec`) sobre o botão primário laranja (`#d28a4c`) do Figma tem razão 2,53:1 (< 4,5:1). A cor é o token do desenho; trocá-la mudaria o visual aprovado, então fica como desvio documentado (a categoria Accessibility ainda marca 96 a 97).
+- `label-content-name-mismatch`: o `aria-label` dos cartões do catálogo (`"Nome, 0.08 ETH"`) não contém o texto visível literal (nome e preço em elementos separados). Risco de baixo impacto; mexer no rótulo exige revisar testes de unidade e e2e que dependem dele.
 
 ## 16. Desvios do Figma e substituições de assets
 
@@ -388,10 +415,15 @@ A preencher no Step 17 (medianas de 3 execuções por página × perfil, LCP/CLS
 | FG32 | QA visual 1: a faixa de preço usa trilho `primary` dos dois lados das alças (como no Figma); o cartão "RARO" e o preço antigo seguem ausentes (FG22, FG23); o carrinho do cabeçalho só mostra o selo com itens reais (o quadro desenha "6") | Dado real, nunca inventado |
 | FG33 | QA visual 1: largura máxima da página de 1440 px (o quadro), centrada; o conteúdo de 1200 px fica dentro. Em 1920 px a casca mede 1440 px em x=240 e o fundo `ink` preenche as laterais. Verificado por `pnpm visual:compare` (teste `max-width-1920`). Abaixo de 1440 px nada muda | Regra do usuário |
 | FG34 | QA visual 1: no diálogo de entrada os cantos são retos (quadro `9:115`) e no cadastro têm raio 8; a altura mínima é a do quadro (600 / 656 px) com a barra primária no rodapé | Os dois quadros do Figma divergem |
-| FG35 | Carrinho: sem a seção "Colecionadores também viram"; lixeira e passos em ícones lucide/CSS (os SVG do passo do detalhe não servem às pílulas 19x29 do carrinho) | Fora do escopo dos Passos 11 a 13; o carrinho não precisa de relacionados para as regras do brief |
-| FG36 | Checkout mobile: o quadro `16:748` ("Carteira conectada", "Trocar carteira" e lista de provedores) é derivado em uma coluna: escolha da carteira cadastrada, "Usar outra carteira?", formulário, resumo da cotação e botão no fim; "Carteira e rede" lista os três provedores como rádios (travados com carteira cadastrada) | O quadro mobile só mostra a escolha de carteira; o formulário do coletor, exigido pelo brief, só existe no desktop |
-| FG37 | Recibo: "Ver no Etherscan" não existe; o hash completo é texto (`Hash da transação`) e o ID curto fica no cabeçalho do recibo. O ícone "THANK YOU" é um ícone lucide (`PackageCheck`) | O explorador simulado (O2) não foi construído e um link quebrado seria pior; o asset não foi exportado |
-| FG38 | Passos 11 a 13 não foram medidos contra os PNG com `pnpm visual:compare` (a lista de telas pertence ao QA visual); as medidas vêm dos PNG de `figma/reference` e `figma/step-11` | Fim do prazo; pendência do QA visual 2 |
+| FG35 | Carrinho: "Colecionadores também viram" implementada com os relacionados reais (CAT-5, `RelatedSection`) do primeiro item do carrinho; some se o carrinho está vazio ou a busca falha. Lixeira em SVG inline 18x20 e passos em CSS (os SVG do passo do detalhe não servem às pílulas 18x28) | QA visual 2: a seção é barata e honesta com o dado que já existe. A rota a monta, `features/cart` não importa `features/nft` |
+| FG36 | Checkout mobile: o quadro `16:748` só mostra a escolha de carteira. Cabeçalho, cartões "Carteira conectada" e cartões de provedor (círculo com a inicial, rádio à direita) seguem o quadro; o formulário do coletor, exigido pelo brief, continua abaixo em uma coluna, com resumo e botão no fim | O quadro mobile omite o formulário; a diferença restante (8,5 %) é essa estrutura |
+| FG37 | Recibo: "Ver no Etherscan" não existe (sem rota de explorador, e um link falso seria pior); o hash completo é texto. O ícone "THANK YOU" não é exportável pelo MCP: fica um ícone lucide (`PackageCheck`, 80 px), a arte em CSS/tipografia não seria fiel. O recibo lista as linhas reais do pedido (a seed tem uma; o quadro, três) | Dado e asset, não layout |
+| FG38 | QA visual 2: carrinho, pagamento e recibo entram em `pnpm visual:compare` (setup por tela). Diferença contra o quadro: carrinho 12,22 % para 5,75 % (desktop) e 24,96 % para 10,63 % (mobile); pagamento 7,74 % para 2,48 % e 9,00 % para 8,53 %; recibo 2,43 % para 2,21 %. Sobra: nomes, preços e imagens da seed, "ID do token" (sem `tokenId` no carrinho), selo "6" e "Entrar" do cabeçalho, arte THANK YOU | Dado e assets (VQ-3, VQ-15) |
+| FG39 | `/cart` e `/checkout`: sem a linha divisória do cabeçalho no desktop e, abaixo de md, sem cabeçalho, rodapé e tab bar (telas cheias como no detalhe do NFT) | Quadros `11:1278`, `16:360`, `16:748` |
+
+| FG39 | Perfil (Passo 14): o quadro `9:1238` mostra os campos vazios e um cabeçalho de visitante ("Entrar"); a tela mostra os dados salvos e o nome (e avatar, se houver) do usuário no cabeçalho, com link para o perfil. Avatar sobe ao escolher o arquivo ("Alterar"), sem esperar "Salvar"; "Salvar" grava dados e senha (opcional) | Dado real e brief (avatar, senha, refresh) |
+| FG40 | Carteiras (Passo 14): "Adicionar" da principal só leva o foco ao formulário (ela é única, S14-f); a secundária abre o formulário em "Adicionar" ou espelha a principal em "Igual à carteira principal" (rádio do quadro vira caixa de seleção nativa com o mesmo visual) | Contrato WAL-2/WAL-3: um slot por papel |
+| FG41 | Conta no mobile (Passo 14): sem quadro (FG3); a barra lateral "Meu perfil" vira uma faixa horizontal com Dados do perfil, Carteiras e Sair, e os formulários ficam em uma coluna; Atividade, Lista de interesse, Ofertas, Arquivos baixados e Suporte (fora do escopo) só aparecem no desktop como "em breve" | Derivado dos padrões de formulário mobile |
 
 Itens "em breve" usam `opacity-75` sobre essas cores: `text-secondary` a 75 % fica 5,75:1 sobre ink, 5,42:1 sobre card, 5,10:1 sobre raised e 4,83:1 sobre dark; `foreground` a 75 % fica entre 8,1:1 e 9,8:1. **Não** usar `ComingSoon` com o token `secondary` (#B39463), que cai para 3,6–4,2:1 a 75 %.
 
@@ -421,7 +453,7 @@ A preencher no Step 18: ajustes finais de assets e contraste.
 | S3-4 | Contador do carrinho: prop `cartCount`, badge só com inteiro > 0, rótulo "Carrinho, N itens"; acima de 99 o badge mostra "99+" e o rótulo mantém o número exato. O valor virá da query do carrinho (Step 11). |
 | S3-5 | Newsletter do rodapé (fora do escopo, brief §3): valida o e-mail (Zod) e responde "Newsletter indisponível nesta demonstração. Seu e-mail não foi enviado."; nunca mostra sucesso. |
 | S3-6 | Rodapé: "Meu perfil" -> `/account/profile`; Coleções -> `/?collections=<slug>`; "Lista de interesse" e demais entradas são texto (não existe tela de favoritos na arquitetura). E-mail `mailto:contato@email.com` e telefone `tel:+551140028922` são links reais. |
-| S3-7 | Rotas ainda inexistentes (`/cart`, `/account/profile`) ficam em `src/lib/paths.ts` tipadas como `string`; estreitar para literais quando cada rota existir. `login`, `register` e `checkout` já são literais (Passo 7, M6) e `nav.ts`/rodapé usam os tipos de link do TanStack (`NavTarget`). |
+| S3-7 | (Histórico: `/cart` e `/account/profile` foram tipadas como `string` até existirem; hoje todas são literais, S14-j.) Rotas ficam em `src/lib/paths.ts`; estreitar para literais quando cada rota existir. `login`, `register` e `checkout` já são literais (Passo 7, M6) e `nav.ts`/rodapé usam os tipos de link do TanStack (`NavTarget`). |
 | S3-8 | Toaster (Sonner) montado uma vez na raiz, `aria-live="polite"`, rótulo "Notificações" (sem a dica de atalho do Sonner), posicionado acima da tab bar no mobile; toasts de erro via `notifyError` duram 8 s. Falhas críticas (`assertive`) ficam para os steps de pagamento/sessão. |
 
 | S7-a | Expiração em rota pública: só toast "Sua sessão expirou." e segue como visitante; em rota privada (`staticData.requiresAuth`) vai para `/login?redirect=<rota>&reason=expired` (refina o §8). |
@@ -477,6 +509,10 @@ A preencher no Step 18: ajustes finais de assets e contraste.
 | S12-e | Pedido pendente: polling de 3 s só com o tempo real fora do ar (`useRealtimeStatus`); com o socket no ar vale `order.updated`. |
 | S13-a | Recibo só para `confirmed`, do snapshot do pedido; sem rota de explorador o hash é texto (FG37). Diálogo no desktop, página no mobile. |
 | S13-b | 403 não vaza dados do pedido; `declined` mantém o carrinho e oferece voltar ao carrinho ou tentar de novo. |
+| S14-a | `/account` é o layout privado das telas da conta (barra lateral + `Outlet`); `/account` leva ao perfil. |
+| S14-b | Perfil: um "Salvar" valida dados e senha com os schemas do contrato e envia só o que mudou; erros do servidor vão ao campo; a sessão (`qk.session()`) é invalidada para o cabeçalho acompanhar. |
+| S14-d | Carteiras: principal e secundária são formulários independentes; salvar cria (POST) se o papel está livre e atualiza (PATCH) se existe, então nunca há duas principais (o servidor ainda responde `WALLET_ROLE_TAKEN`). Secundária só depois da principal. |
+| S14-j | `PendingPath` e `linkTo()` removidos: todas as rotas existem e `NavTarget` é `LinkProps['to']`. |
 
 ## 18. Limitações conhecidas
 

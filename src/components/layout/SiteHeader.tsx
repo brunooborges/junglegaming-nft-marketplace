@@ -4,6 +4,7 @@ import searchSrc from '@/assets/figma/icon-search.svg'
 import { PATHS } from '@/lib/paths'
 import { Button } from '@/components/ui/button'
 import type { AccountSummary } from './account'
+import { AccountLink } from './AccountLink'
 import { CartLink } from './CartLink'
 import { NavLink } from './NavLink'
 import { MobileMenu } from './MobileMenu'
@@ -15,13 +16,15 @@ interface SiteHeaderProps {
   cartCount?: number
   /** Logged-in user; `null`/omitted shows the "Entrar" action instead. */
   account?: AccountSummary | null
+  /** Linha divisória da base (o quadro do início a tem; carrinho e pagamento, não). */
+  showDivider?: boolean
 }
 
 /** Ícone de 20 px do Figma; a área de toque (40 px) vem do pseudo-elemento, sem mexer no espaçamento. */
 const ICON_LINK =
   'relative isolate inline-flex size-5 items-center justify-center after:absolute after:-inset-2.5 after:-z-10 after:rounded-lg after:transition-colors hover:after:bg-surface-raised'
 
-export function SiteHeader({ cartCount, account }: SiteHeaderProps) {
+export function SiteHeader({ cartCount, account, showDivider = true }: SiteHeaderProps) {
   const redirect = useLoginRedirect()
 
   return (
@@ -47,7 +50,7 @@ export function SiteHeader({ cartCount, account }: SiteHeaderProps) {
             <CartLink count={cartCount} />
             {account ? (
               <>
-                <span className="max-w-40 truncate text-body text-foreground">{account.name}</span>
+                <AccountLink account={account} />
                 <Button
                   type="button"
                   variant="outline"
@@ -69,10 +72,12 @@ export function SiteHeader({ cartCount, account }: SiteHeaderProps) {
           <MobileMenu account={account} />
         </div>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-primary/30 md:inset-x-6 md:origin-bottom md:scale-y-50 md:bg-primary/[0.62]"
-        />
+        {showDivider ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-primary/30 md:inset-x-6 md:origin-bottom md:scale-y-50 md:bg-primary/[0.62]"
+          />
+        ) : null}
       </div>
     </header>
   )

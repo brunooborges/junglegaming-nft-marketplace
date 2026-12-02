@@ -13,6 +13,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import type { AccountSummary } from './account'
+import { AccountLink } from './AccountLink'
 import { SectionNav } from './SectionNav'
 import { useLoginRedirect } from './use-login-redirect'
 
@@ -69,7 +70,13 @@ export function MobileMenu({ account }: MobileMenuProps) {
         <div className="mt-auto flex flex-col gap-3 p-4">
           {account ? (
             <>
-              <p className="truncate text-body text-foreground">{account.name}</p>
+              <AccountLink
+                account={account}
+                className="max-w-none"
+                onNavigate={() => {
+                  handleNavigate(PATHS.profile)
+                }}
+              />
               <Button
                 type="button"
                 variant="outline"

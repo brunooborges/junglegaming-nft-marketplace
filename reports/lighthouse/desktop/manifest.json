@@ -1,0 +1,74 @@
+[
+  {
+    "url": "http://localhost:4175/",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\-2026_12_02_21_57_58-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\-2026_12_02_21_57_58-report.json",
+    "summary": {
+      "performance": 0.96,
+      "accessibility": 0.97,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "http://localhost:4175/",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\-2026_12_02_21_58_28-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\-2026_12_02_21_58_28-report.json",
+    "summary": {
+      "performance": 0.96,
+      "accessibility": 0.97,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "http://localhost:4175/nft/nft_001",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\nft_nft_001-2026_12_02_21_59_14-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\nft_nft_001-2026_12_02_21_59_14-report.json",
+    "summary": {
+      "performance": 0.98,
+      "accessibility": 0.97,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "http://localhost:4175/nft/nft_001",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\nft_nft_001-2026_12_02_22_00_03-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\nft_nft_001-2026_12_02_22_00_03-report.json",
+    "summary": {
+      "performance": 0.92,
+      "accessibility": 0.97,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "http://localhost:4175/",
+    "isRepresentativeRun": true,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\-2026_12_02_21_58_52-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\-2026_12_02_21_58_52-report.json",
+    "summary": {
+      "performance": 0.96,
+      "accessibility": 0.97,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "http://localhost:4175/nft/nft_001",
+    "isRepresentativeRun": true,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\nft_nft_001-2026_12_02_22_00_35-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\desktop\\nft_nft_001-2026_12_02_22_00_35-report.json",
+    "summary": {
+      "performance": 0.96,
+      "accessibility": 0.97,
+      "best-practices": 1,
+      "seo": 1
+    }
+  }
+]

@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
-import { waitForMock } from '../fixtures/mock'
+import { ana, guestHeaders, loginAndGo } from '../fixtures/flow'
+import { PUBLIC_FIXTURES, waitForMock } from '../fixtures/mock'
 
 /**
  * Comparação visual com os quadros do Figma (`pnpm visual:compare`, ver playwright.visual.config.ts).
@@ -48,6 +49,10 @@ interface Screen {
    * do mobile). Eles são ocultados na captura ALINHADA; o percentual sem ocultar também é gravado.
    */
   hide?: readonly string[]
+  /** Dados da tela (carrinho, login...), depois do reset do mock e antes de abrir a rota. */
+  setup?: (page: Page) => Promise<void>
+  /** Interação depois de a rota carregar (ex.: marcar "Usar outra carteira?"). */
+  afterLoad?: (page: Page) => Promise<void>
 }
 
 /** 12 cartões por página (contrato) contra 9 no quadro: some a 4a fileira (cartões 10 a 12). */
@@ -57,6 +62,87 @@ const MOBILE_HOME_EXTRAS = [
   'a[href="#conteudo"] + div',
   'div:has(> [data-slot="select-trigger"])',
 ] as const
+
+interface CartSeedLine {
+  nftId: string
+  editionId: string
+  quantity: number
+}
+
+/**
+ * Carrinho do visitante pela API do mock (o que "Comprar" faz). Edição 1/50 (até 10 por pedido):
+ * o quadro desktop tem 3 linhas (2, 6 e 9 un.), o mobile 4 (1, 1, 2 e 2 un.).
+ */
+const DESKTOP_CART: readonly CartSeedLine[] = [
+  { nftId: 'nft_001', editionId: 'nft_001-1of50', quantity: 2 },
+  { nftId: 'nft_002', editionId: 'nft_002-1of50', quantity: 6 },
+  { nftId: 'nft_006', editionId: 'nft_006-1of50', quantity: 9 },
+]
+const MOBILE_CART: readonly CartSeedLine[] = [
+  { nftId: 'nft_001', editionId: 'nft_001-1of50', quantity: 1 },
+  { nftId: 'nft_002', editionId: 'nft_002-1of50', quantity: 1 },
+  { nftId: 'nft_006', editionId: 'nft_006-1of50', quantity: 2 },
+  { nftId: 'nft_007', editionId: 'nft_007-1of50', quantity: 2 },
+]
+
+async function addGuestLines(page: Page, lines: readonly CartSeedLine[]): Promise<void> {
+  const headers = await guestHeaders(page)
+  for (const line of lines) {
+    const status = await page.evaluate(
+      async ({ body, extra }) => {
+        const response = await fetch('/api/cart/items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...extra },
+          body: JSON.stringify(body),
+        })
+        return response.status
+      },
+      { body: line, extra: headers },
+    )
+    if (status !== 200) throw new Error(`carrinho: ${line.editionId} respondeu ${String(status)}`)
+  }
+}
+
+const fillGuestCart = (lines: readonly CartSeedLine[]) => (page: Page) => addGuestLines(page, lines)
+
+/** Entra como Ana levando o carrinho do visitante (o merge do login o traz para a conta). */
+const loginWithCart = (lines: readonly CartSeedLine[]) => async (page: Page) => {
+  await addGuestLines(page, lines)
+  await loginAndGo(page, ana, '/checkout')
+}
+
+/** Ana tem carteiras cadastradas; o quadro mostra o formulário vazio: "Usar outra carteira?". */
+async function useOtherWallet(page: Page): Promise<void> {
+  await page.getByLabel('Usar outra carteira?').check()
+}
+
+/** Entra como Ana: o pedido `ord_a_0001` (confirmado) está na seed. */
+async function loginAsAna(page: Page): Promise<void> {
+  await loginAndGo(page, ana, '/')
+}
+
+/** Entra como Ana e abre a tela da conta (perfil e carteiras são privadas). */
+const loginAndOpen = (route: string) => (page: Page) => loginAndGo(page, ana, route)
+
+/**
+ * Os quadros de conta mostram os formulários vazios. Esvazia os campos de texto e as listas da
+ * página (dado da seed, não layout); o resto da tela segue como renderiza.
+ */
+async function emptyAccountForms(page: Page): Promise<void> {
+  const main = page.locator('main')
+  for (const field of await main
+    .locator('input[type="text"], input[type="email"], input[type="password"]')
+    .all()) {
+    await field.fill('')
+  }
+  for (const select of await main.locator('select:not([aria-label="Domínio ENS"])').all()) {
+    await select.selectOption('')
+  }
+  // O último `fill` deixa o campo focado: o quadro não mostra anel de foco.
+  await page.evaluate(() => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  })
+}
 
 const SCREENS: readonly Screen[] = [
   { name: 'desktop-inicio', route: '/', device: 'desktop', hide: GRID_EXTRA_ROW },
@@ -77,6 +163,51 @@ const SCREENS: readonly Screen[] = [
   { name: 'mobile-cadastro', route: '/register', device: 'mobile' },
   { name: 'desktop-detalhes-do-nft', route: `/nft/${NFT_ID}`, device: 'desktop' },
   { name: 'mobile-detalhes-do-nft', route: `/nft/${NFT_ID}`, device: 'mobile' },
+  {
+    name: 'desktop-carrinho-de-nfts',
+    route: '/cart',
+    device: 'desktop',
+    setup: fillGuestCart(DESKTOP_CART),
+  },
+  {
+    name: 'mobile-carrinho-de-nfts',
+    route: '/cart',
+    device: 'mobile',
+    setup: fillGuestCart(MOBILE_CART),
+  },
+  {
+    name: 'desktop-pagamento',
+    route: '/checkout',
+    device: 'desktop',
+    setup: loginWithCart(DESKTOP_CART),
+    afterLoad: useOtherWallet,
+  },
+  {
+    name: 'mobile-pagamento',
+    route: '/checkout',
+    device: 'mobile',
+    setup: loginWithCart(MOBILE_CART),
+  },
+  {
+    name: 'desktop-confirmacao-de-pedido',
+    route: `/orders/${PUBLIC_FIXTURES.orderIds.aConfirmed}`,
+    device: 'desktop',
+    setup: loginAsAna,
+  },
+  {
+    name: 'desktop-perfil-do-colecionador',
+    route: '/account/profile',
+    device: 'desktop',
+    setup: loginAndOpen('/account/profile'),
+    afterLoad: emptyAccountForms,
+  },
+  {
+    name: 'desktop-carteiras',
+    route: '/account/wallets',
+    device: 'desktop',
+    setup: loginAndOpen('/account/wallets'),
+    afterLoad: emptyAccountForms,
+  },
 ]
 
 interface Crop {
@@ -219,6 +350,13 @@ async function settle(page: Page): Promise<void> {
   )
 }
 
+/** Esconde o painel de cenários de dev (`ScenarioPanel`) nas capturas e nas medições. */
+async function hideDevPanel(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    window.localStorage.setItem('kurio-dev-panel', 'hidden')
+  })
+}
+
 async function resetMock(page: Page): Promise<void> {
   await page.goto('/')
   await waitForMock(page)
@@ -300,6 +438,7 @@ test('max-width-1920', async ({ browser }) => {
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
     })
+    await hideDevPanel(context)
     const page = await context.newPage()
     await resetMock(page)
     await page.goto(entry.route)
@@ -365,11 +504,17 @@ for (const screen of SCREENS) {
       deviceScaleFactor: SCALE,
       reducedMotion: 'reduce',
     })
+    await hideDevPanel(context)
     const page = await context.newPage()
     await resetMock(page)
+    await screen.setup?.(page)
     await page.goto(screen.route)
     await waitForMock(page)
     await settle(page)
+    if (screen.afterLoad) {
+      await screen.afterLoad(page)
+      await settle(page)
+    }
     const oursPageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
 
     const dir = path.join(OUTPUT_DIR, screen.name)

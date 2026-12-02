@@ -97,14 +97,14 @@ export function CheckoutSummary({ checkout }: CheckoutSummaryProps) {
   const lockProvider = checkout.selectedWallet !== null || checkout.isFrozen
 
   return (
-    <aside aria-labelledby="checkout-resumo" className="flex flex-col gap-5">
+    <aside aria-labelledby="checkout-resumo" className="flex flex-col gap-3">
       <div>
         <h2 id="checkout-resumo" className="text-[17px] font-bold">
           Seus NFTs
         </h2>
         <div
           aria-hidden="true"
-          className="mt-2 flex justify-between border-b border-border-soft/60 pb-2 text-[15px] font-bold"
+          className="relative mt-[2.5px] flex justify-between pb-[9px] text-[15px] font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-bottom after:scale-y-50 after:bg-border-soft"
         >
           <span>NFTs</span>
           <span>Subtotal</span>
@@ -126,17 +126,19 @@ export function CheckoutSummary({ checkout }: CheckoutSummaryProps) {
         <Lines quote={quote} />
       )}
 
-      <p className="text-center text-[15px]">
+      <p className="-mt-[1.5px] -mb-[11px] text-center text-[15px]">
         Tem um código promocional?{' '}
         <Link to="/cart" className="text-text-accent underline-offset-4 hover:underline">
           Aplique aqui
         </Link>
       </p>
 
-      <QuoteTotals quote={quote} isStale={checkout.isQuoteStale} />
+      <QuoteTotals quote={quote} isStale={checkout.isQuoteStale} ruledTotal />
 
-      <fieldset className="flex flex-col gap-4" disabled={lockProvider}>
-        <legend className="mb-3 w-full text-center text-[17px] font-bold">Carteira e rede</legend>
+      <fieldset className="-mt-2.5 flex flex-col gap-4" disabled={lockProvider}>
+        <legend className="mb-[15px] w-full text-center text-[17px] font-bold">
+          Carteira e rede
+        </legend>
         {WALLET_TYPES.map((type) => (
           <ProviderOption key={type} type={type} checkout={checkout} />
         ))}
@@ -203,7 +205,7 @@ export function CheckoutSummary({ checkout }: CheckoutSummaryProps) {
         aria-busy={busy}
         onClick={canRetry ? checkout.retry : checkout.confirm}
         className={cn(
-          'h-[45px] w-full rounded-[4px] bg-primary text-base font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50 max-md:h-[60px] max-md:rounded-full',
+          'mt-3 h-[45px] w-full rounded-[4px] bg-primary text-base font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50 max-md:h-[60px] max-md:rounded-full',
         )}
       >
         {buttonLabel(checkout)}
@@ -217,10 +219,16 @@ function ProviderOption({ type, checkout }: { type: WalletType; checkout: Checko
   return (
     <label
       className={cn(
-        'flex h-[44px] cursor-pointer items-center gap-4 rounded-[4px] border bg-ink px-4 has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+        'flex h-[45px] cursor-pointer items-center gap-4 rounded-[4px] border bg-ink px-4 has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring max-md:h-[65px] max-md:rounded-2xl max-md:border-0 max-md:bg-surface-card max-md:px-3.5',
         checked ? 'border-primary' : 'border-border',
       )}
     >
+      <span
+        aria-hidden="true"
+        className="order-1 grid size-10 shrink-0 place-items-center rounded-full border border-[#3f2319] bg-surface-raised text-[14px] font-bold text-text-accent md:hidden"
+      >
+        {WALLET_TYPE_LABELS[type].charAt(0)}
+      </span>
       <input
         type="radio"
         name="provider"
@@ -229,9 +237,11 @@ function ProviderOption({ type, checkout }: { type: WalletType; checkout: Checko
         onChange={() => {
           checkout.setField('walletType', type)
         }}
-        className="size-4 accent-primary"
+        className="size-4 accent-primary max-md:order-3"
       />
-      <span className="text-[15px]">{WALLET_TYPE_LABELS[type]}</span>
+      <span className="text-[15px] max-md:order-2 max-md:flex-1 max-md:text-[16px]">
+        {WALLET_TYPE_LABELS[type]}
+      </span>
     </label>
   )
 }

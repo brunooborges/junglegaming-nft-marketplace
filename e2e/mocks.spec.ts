@@ -81,7 +81,11 @@ test.describe('opção scenarios do fixture', () => {
 })
 
 test.describe('cenários reprodutíveis', () => {
-  test('flaky-then-ok repete a mesma sequência depois de cada reset', async ({ mock }) => {
+  test('flaky-then-ok repete a mesma sequência depois de cada reset', async ({ page, mock }) => {
+    // O reset derruba os sockets; na reconexão o catálogo ativo refaz GET /nfts e consumiria
+    // uma das falhas contadas. A página de detalhe não mantém listas do catálogo ativas.
+    await page.goto('/nft/nft_001')
+    await waitForMock(page)
     const run = async (): Promise<number[]> => {
       await mock.reset(['flaky-then-ok'])
       const statuses: number[] = []

@@ -4,7 +4,7 @@ import { PATHS } from '@/lib/paths'
 import underlineSrc from '@/assets/figma/nav-active-underline.svg'
 import { ComingSoon } from './ComingSoon'
 import { NavLink } from './NavLink'
-import { getActiveNavItem, linkTo, NAV_ITEMS } from './nav'
+import { getActiveNavItem, NAV_ITEMS } from './nav'
 
 interface SectionNavProps {
   orientation: 'horizontal' | 'vertical'
@@ -36,7 +36,7 @@ export function SectionNav({ orientation, label, onNavigate, className }: Sectio
             <li key={item.label} className={cn(isHorizontal && 'flex')}>
               {target ? (
                 <NavLink
-                  to={linkTo(target.to)}
+                  to={target.to}
                   hash={target.hash}
                   isCurrent={isActive}
                   onClick={() => {

@@ -36,13 +36,9 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
   const isModal = variant === 'modal'
   return (
     <div className="flex flex-col">
-      <header className="flex flex-col items-center gap-3 px-6 pt-8 pb-5">
-        <PackageCheckIcon
-          aria-hidden="true"
-          className="size-[60px] text-primary"
-          strokeWidth={1.25}
-        />
-        <h1 id={titleId} className="text-center text-base font-bold text-text-secondary">
+      <header className="flex flex-col items-center gap-3 px-6 pt-[22px] pb-[18px]">
+        <PackageCheckIcon aria-hidden="true" className="size-20 text-primary" strokeWidth={1} />
+        <h1 id={titleId} className="text-center text-base/6 font-bold text-text-secondary">
           Seus NFTs agora estão na sua carteira
         </h1>
       </header>
@@ -50,7 +46,9 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
       <dl
         className={cn(
           'grid grid-cols-2 gap-x-4 gap-y-3 border-y border-primary/40 px-6 py-3 text-[13px] text-text-secondary',
-          isModal ? 'md:grid-cols-[1.4fr_1fr_1fr_1fr] md:divide-x md:divide-primary/60' : '',
+          isModal
+            ? 'md:flex md:justify-between md:gap-0 md:px-5 md:py-[11px] md:text-[14px]/[22px]'
+            : '',
         )}
       >
         <MetaCell label="ID da transação">
@@ -82,27 +80,27 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
           <tbody>
             {order.items.map((item) => (
               <tr key={item.cartItemId}>
-                <td className="py-2 pr-2">
+                <td className="py-1.5 pr-2">
                   <div className="flex items-center gap-3">
                     <img
                       src={item.image.src}
                       alt=""
                       width={item.image.width}
                       height={item.image.height}
-                      className="size-[54px] shrink-0 rounded-[5px] object-cover"
+                      className="size-[70px] shrink-0 rounded-[5px] object-cover"
                     />
                     <div className="flex min-w-0 flex-col">
-                      <span className="text-[14px] font-bold">{item.name}</span>
-                      <span className="text-[12px] text-secondary">
+                      <span className="text-base font-bold">{item.name}</span>
+                      <span className="text-[14px] text-secondary">
                         Edição: {item.editionLabel}
                       </span>
                     </div>
                   </div>
                 </td>
-                <td className="py-2 text-center text-[13px] text-text-secondary">
+                <td className="py-1.5 text-center text-[14px] text-text-secondary">
                   (x {item.quantity})
                 </td>
-                <td className="py-2 text-right text-[14px] font-bold text-text-accent">
+                <td className="py-1.5 text-right text-[18px] font-bold text-text-accent">
                   {formatPrice(item.lineTotal)}
                 </td>
               </tr>
@@ -151,7 +149,7 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
 
 function MetaCell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 md:px-4 md:first:pl-0">
+    <div className="flex flex-col gap-0.5 md:border-l md:border-primary/60 md:px-4 md:whitespace-nowrap md:first:border-l-0 md:first:pl-4">
       <dt className="font-bold">{label}</dt>
       <dd>{children}</dd>
     </div>

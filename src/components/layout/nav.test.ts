@@ -69,7 +69,7 @@ describe('PATHS-derived targets (no duplicated literals)', () => {
 
 describe('NavTarget', () => {
   it('does not accept an arbitrary string (compile-time)', () => {
-    // @ts-expect-error uma string qualquer não é uma rota nem um PendingPath
+    // @ts-expect-error uma string qualquer não é uma rota conhecida
     const invalid: NavTarget = '/rota-que-nao-existe'
     const valid: NavTarget = PATHS.cart
     expect([invalid, valid]).toHaveLength(2)

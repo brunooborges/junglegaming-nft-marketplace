@@ -16,7 +16,6 @@ import {
   type FooterEntry,
 } from './footer-content'
 import { ComingSoon } from './ComingSoon'
-import { linkTo } from './nav'
 import { NewsletterForm } from './NewsletterForm'
 
 const SOCIAL_ICONS = [
@@ -33,7 +32,7 @@ const FOOTER_LINK =
 function FooterEntryItem({ entry }: { entry: FooterEntry }) {
   if (entry.to !== undefined) {
     return (
-      <Link to={linkTo(entry.to)} className={FOOTER_LINK}>
+      <Link to={entry.to} className={FOOTER_LINK}>
         {entry.label}
       </Link>
     )
@@ -45,7 +44,11 @@ function FooterEntryItem({ entry }: { entry: FooterEntry }) {
       </Link>
     )
   }
-  return <ComingSoon className="inline-block text-body text-foreground">{entry.label}</ComingSoon>
+  return (
+    <ComingSoon className="inline-block text-[14px]/[22px] text-foreground">
+      {entry.label}
+    </ComingSoon>
+  )
 }
 
 function LinkColumn({ column, id }: { column: FooterColumn; id: string }) {

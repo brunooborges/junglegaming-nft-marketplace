@@ -24,12 +24,44 @@ function dropMockServiceWorker(keep: boolean): Plugin {
   }
 }
 
+/**
+ * Pré-carrega as três fontes latinas (400/500/700) usadas acima da dobra. Sem isso o navegador só as
+ * descobre depois de baixar e interpretar o CSS, e a troca da fonte reflowa a página (CLS no
+ * Lighthouse). Os nomes têm hash, então os links saem do `bundle` do build.
+ */
+function preloadCriticalFonts(): Plugin {
+  const CRITICAL = /roboto-mono-latin-(400|500|700)-normal-[\w-]+\.woff2$/
+  return {
+    name: 'kurio:preload-critical-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        return Object.keys(ctx.bundle ?? {})
+          .filter((file) => CRITICAL.test(file))
+          .map((file) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+              href: `/${file}`,
+            },
+            injectTo: 'head' as const,
+          }))
+      },
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     // O plugin do roteador precisa vir ANTES do plugin do React.
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    preloadCriticalFonts(),
     dropMockServiceWorker(loadEnv(mode, process.cwd(), 'VITE_').VITE_ENABLE_MOCKS === 'true'),
   ],
   resolve: {
@@ -59,6 +91,8 @@ export default defineConfig(({ mode }) => ({
         'src/features/cart/**/*.ts',
         'src/features/checkout/**/*.ts',
         'src/features/orders/**/*.ts',
+        'src/features/profile/**/*.ts',
+        'src/features/wallets/**/*.ts',
       ],
       exclude: [
         '**/*.test.{ts,tsx}',
@@ -78,6 +112,8 @@ export default defineConfig(({ mode }) => ({
         'src/features/cart/index.ts',
         'src/features/checkout/index.ts',
         'src/features/orders/index.ts',
+        'src/features/profile/index.ts',
+        'src/features/wallets/index.ts',
         'src/features/checkout/test-fixtures.ts',
       ],
       reporter: ['text', 'html'],

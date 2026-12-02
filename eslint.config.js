@@ -14,6 +14,10 @@ export default defineConfig(
       'coverage',
       'playwright-report',
       'test-results',
+      // Auditoria Lighthouse (config CJS, script Node e relatórios gerados).
+      'reports',
+      'scripts',
+      'lighthouserc.cjs',
       'src/routeTree.gen.ts',
       'public/mockServiceWorker.js',
       // Capturas e scripts de apoio dos agentes (não são código do produto).

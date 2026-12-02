@@ -15,7 +15,7 @@ import { PATHS } from '@/lib/paths'
 import { ComingSoon } from './ComingSoon'
 import { MaskIcon } from './MaskIcon'
 import { NavLink } from './NavLink'
-import { getActiveTab, getCartLabel, linkTo, type NavTarget, type TabId } from './nav'
+import { getActiveTab, getCartLabel, type NavTarget, type TabId } from './nav'
 
 interface MobileTabBarProps {
   /** Items in the cart; only used for the accessible name of the cart tab. */
@@ -41,7 +41,7 @@ function TabLink({ to, label, icon, tab, active }: TabLinkProps) {
   return (
     <li className="flex items-center justify-center">
       <NavLink
-        to={linkTo(to)}
+        to={to}
         aria-label={label}
         isCurrent={isActive}
         className={cn(TAB_CLASSES, tabColor(isActive))}

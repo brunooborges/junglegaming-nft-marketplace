@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { ChevronLeftIcon, XIcon } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Cart, Quote } from '@/contracts'
@@ -25,12 +25,17 @@ function summaryIssues(quote: Quote | undefined): string[] {
     .map(describeQuoteIssue)
 }
 
+interface CartPageProps {
+  /** Seção abaixo do carrinho com itens (a rota monta "Colecionadores também viram"). */
+  related?: ReactNode
+}
+
 /**
  * Carrinho (`/cart`): linhas editáveis, cupom e resumo vindo da cotação (QUOTE-1). Nada de total
  * calculado no cliente. Mudanças de preço/estoque vistas depois de um `nft.updated` aparecem num
  * aviso (`role="status"`, sempre montado) e na própria linha, e a cotação é refeita.
  */
-export function CartPage() {
+export function CartPage({ related = null }: CartPageProps) {
   const owner = useCartOwner()
   const cartQuery = useCart()
   const cart = cartQuery.data
@@ -65,11 +70,11 @@ export function CartPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-12 min-[1248px]:px-[120px] md:px-6 md:pt-[30px]">
+    <div className="container-page pt-[15px] pb-12 max-md:px-7 max-md:pb-0 md:pt-[29px] md:pb-12">
       <title>Carrinho · Kurio</title>
       <MobileHeader />
-      <nav aria-label="Você está em" className="mb-3 hidden text-[15px] font-bold md:block">
-        <ol className="flex gap-1.5">
+      <nav aria-label="Você está em" className="mb-[3px] hidden text-[15px] font-bold md:block">
+        <ol className="flex gap-[9px]">
           <li>
             <Link to="/" className="hover:underline">
               Início
@@ -120,7 +125,7 @@ export function CartPage() {
       ) : cart.items.length === 0 ? (
         <EmptyCart />
       ) : (
-        <div className="grid gap-6 md:grid-cols-[minmax(0,782px)_332px] md:justify-between md:gap-x-[86px]">
+        <div className="grid gap-1 md:grid-cols-[minmax(0,782px)_332px] md:justify-between md:gap-6 md:gap-x-[86px]">
           <section aria-labelledby="itens-titulo">
             {layout === 'desktop' ? <ListHeader /> : null}
             <h2 id="itens-titulo" className="sr-only">
@@ -128,7 +133,10 @@ export function CartPage() {
             </h2>
             <ul
               aria-label="Itens do carrinho"
-              className={cn('flex flex-col', layout === 'desktop' ? 'mt-3.5 gap-3' : 'gap-5')}
+              className={cn(
+                'flex flex-col',
+                layout === 'desktop' ? 'mt-3 gap-3' : 'mt-[3px] gap-5',
+              )}
             >
               {cart.items.map((item) => (
                 <CartRow
@@ -153,13 +161,14 @@ export function CartPage() {
           <Summary cart={cart} quoteState={quoteState} actions={actions} layout={layout} />
         </div>
       )}
+      {cart !== undefined && cart.items.length > 0 ? related : null}
     </div>
   )
 }
 
 function MobileHeader() {
   return (
-    <div className="relative mb-6 flex h-[70px] items-center justify-center md:hidden">
+    <div className="relative flex h-[70px] items-center justify-center md:hidden">
       <Link
         to="/"
         aria-label="Voltar"
@@ -167,7 +176,7 @@ function MobileHeader() {
       >
         <ChevronLeftIcon aria-hidden="true" className="size-5" />
       </Link>
-      <p aria-hidden="true" className="text-[19px] font-bold">
+      <p aria-hidden="true" className="text-[20px] font-bold">
         Carrinho de NFTs
       </p>
     </div>
@@ -178,7 +187,7 @@ function ListHeader() {
   return (
     <div
       aria-hidden="true"
-      className="grid h-[27px] grid-cols-[311px_139px_135px_152px_45px] items-center border-b border-border-soft/60 text-[15px] font-bold"
+      className="relative grid h-[33.5px] grid-cols-[311px_139px_135px_152px_45px] items-start text-base/6 font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-bottom after:scale-y-50 after:bg-border-soft"
     >
       <span>NFTs</span>
       <span>Preço</span>
@@ -203,13 +212,14 @@ function Summary({ cart, quoteState, actions, layout }: SummaryProps) {
     <aside
       aria-labelledby="resumo-titulo"
       className={cn(
-        'flex flex-col gap-[22px]',
-        layout === 'mobile' && '-mx-4 rounded-t-[40px] bg-surface-card px-4 pt-5 pb-8',
+        'flex flex-col gap-[18px] max-md:gap-0',
+        layout === 'mobile' &&
+          'sticky bottom-0 z-10 -mx-7 rounded-t-[40px] bg-surface-card px-6 pt-6 pb-9 shadow-[0_-8px_24px_rgba(0,0,0,0.25)]',
       )}
     >
       <h2
         id="resumo-titulo"
-        className="border-b border-border-soft/60 pb-3 text-[18px] font-bold max-md:sr-only"
+        className="relative mb-[3px] pb-[7px] text-[18px]/[26px] font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-bottom after:scale-y-50 after:bg-border-soft max-md:sr-only"
       >
         Resumo da carteira
       </h2>
@@ -228,7 +238,7 @@ function Summary({ cart, quoteState, actions, layout }: SummaryProps) {
           </Button>
         </div>
       ) : (
-        <QuoteTotals quote={quote} isStale={isStale} />
+        <QuoteTotals quote={quote} isStale={isStale} className="mt-px max-md:mt-2.5" />
       )}
       {issues.length > 0 ? (
         <ul role="alert" className="flex flex-col gap-1 text-caption text-text-accent">
@@ -237,13 +247,13 @@ function Summary({ cart, quoteState, actions, layout }: SummaryProps) {
           ))}
         </ul>
       ) : null}
-      <div className="flex flex-col items-stretch gap-4">
+      <div className="flex flex-col items-stretch gap-2.5 max-md:mt-[26.5px]">
         {proceed ? (
           <Link
             to="/checkout"
             className={cn(
               buttonVariants({ size: 'default' }),
-              'h-10 rounded-[4px] font-bold max-md:h-[60px] max-md:rounded-full',
+              'h-10 rounded-[4px] font-bold max-md:h-[60px] max-md:rounded-full max-md:bg-linear-to-r max-md:from-primary max-md:to-[#b37643]',
             )}
           >
             Conectar e finalizar
@@ -254,7 +264,7 @@ function Summary({ cart, quoteState, actions, layout }: SummaryProps) {
             disabled
             className={cn(
               buttonVariants({ size: 'default' }),
-              'h-10 rounded-[4px] font-bold max-md:h-[60px] max-md:rounded-full',
+              'h-10 rounded-[4px] font-bold max-md:h-[60px] max-md:rounded-full max-md:bg-linear-to-r max-md:from-primary max-md:to-[#b37643]',
             )}
           >
             Conectar e finalizar

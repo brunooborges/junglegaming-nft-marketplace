@@ -9,6 +9,8 @@ interface QuoteTotalsProps {
   /** A cotação mostrada é a anterior (a nova está a caminho): os valores ainda não valem. */
   isStale?: boolean
   className?: string
+  /** Linha acima do total (quadro do pagamento). */
+  ruledTotal?: boolean
   /** Total à esquerda do valor (padrão do carrinho) ou rótulo "Total:" do mobile. */
   totalLabel?: string
 }
@@ -29,6 +31,7 @@ export function QuoteTotals({
   quote,
   isStale = false,
   className,
+  ruledTotal = false,
   totalLabel = 'Total',
 }: QuoteTotalsProps) {
   const value = (pick: (entry: Quote) => string): string =>
@@ -36,17 +39,28 @@ export function QuoteTotals({
   return (
     <dl
       aria-busy={quote === undefined || isStale}
-      className={cn('flex flex-col gap-[14px] text-[15px]', isStale && 'opacity-60', className)}
+      className={cn('flex flex-col gap-2 text-[15px]/[22px]', isStale && 'opacity-60', className)}
     >
       <Row label="Subtotal" amount={value((q) => formatPrice(q.subtotal))} large />
-      <Row label="Desconto do lançamento" amount={value((q) => formatDiscount(q.discount))} />
-      <div className="flex flex-col gap-1.5">
+      <Row
+        label="Desconto do lançamento"
+        amount={value((q) => formatDiscount(q.discount))}
+        className="mt-px max-md:mt-[3.5px]"
+      />
+      <div className="flex flex-col gap-2">
         <Row label="Taxa de rede" amount={value((q) => formatPrice(q.networkFee))} large />
-        <p className="-mt-1 text-right text-[12px] text-text-accent">Taxa estimada</p>
+        <p className="-mt-px text-right text-[12px]/[18px] text-text-accent max-md:-mt-[11px]">
+          Taxa estimada
+        </p>
       </div>
-      <div className="mt-1 flex items-baseline justify-between gap-3">
+      <div
+        className={cn(
+          'mt-2.5 flex items-baseline justify-between gap-3 max-md:-mt-[2.5px]',
+          ruledTotal && 'mt-0.5 border-t border-primary/[0.62] pt-[6.5px]',
+        )}
+      >
         <dt className="text-base font-bold">{totalLabel}</dt>
-        <dd className="text-[18px] font-bold text-text-accent" data-testid="quote-total">
+        <dd className="text-[18px]/[27px] font-bold text-text-accent" data-testid="quote-total">
           {value((q) => formatPrice(q.total))}
         </dd>
       </div>
@@ -54,11 +68,18 @@ export function QuoteTotals({
   )
 }
 
-function Row({ label, amount, large = false }: { label: string; amount: string; large?: boolean }) {
+interface RowProps {
+  label: string
+  amount: string
+  large?: boolean
+  className?: string
+}
+
+function Row({ label, amount, large = false, className }: RowProps) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className={cn('flex items-baseline justify-between gap-3', className)}>
       <dt>{label}</dt>
-      <dd className={cn(large && 'text-[18px]')}>{amount}</dd>
+      <dd className={cn(large && 'text-[18px]/[27px] max-md:text-[16px]/6')}>{amount}</dd>
     </div>
   )
 }

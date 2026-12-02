@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { AlertTriangleIcon, MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { AlertTriangleIcon, MinusIcon, PlusIcon } from 'lucide-react'
 import type { CartItem } from '@/contracts'
 import { formatPrice } from '@/features/catalog'
 import { describeCartItemIssue } from '../cart-changes'
@@ -26,7 +26,12 @@ function maxQuantityOf(item: CartItem): number {
 }
 
 const PILL_BASE =
-  'relative inline-flex shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-inset-2'
+  'relative inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-inset-2'
+/** Desktop: pílula primária 18x28; mobile: círculo de 24 px sobre `surface-raised` com sinal claro. */
+const PILL_DESKTOP =
+  'h-[28px] w-[18px] bg-primary text-primary-foreground ring-1 ring-ink hover:bg-primary/85'
+const PILL_MOBILE =
+  'size-6 border border-[#3f2319] bg-surface-raised text-text-primary hover:bg-surface-dark'
 
 type StepperProps = Pick<CartRowProps, 'item' | 'isPending' | 'onQuantityChange' | 'layout'>
 
@@ -35,12 +40,12 @@ function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
   const max = maxQuantityOf(item)
   const name = item.nft.name
   const isDesktop = layout === 'desktop'
-  const pill = cn(PILL_BASE, isDesktop ? 'h-[29px] w-[19px]' : 'size-[34px]')
+  const pill = cn(PILL_BASE, isDesktop ? PILL_DESKTOP : PILL_MOBILE)
   return (
     <div
       role="group"
       aria-label={`Quantidade de ${name}`}
-      className={cn('flex items-center', isDesktop ? 'gap-[15px]' : 'gap-3')}
+      className={cn('flex', isDesktop ? 'items-center gap-[13px]' : 'items-start gap-3')}
     >
       <button
         type="button"
@@ -51,11 +56,18 @@ function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
         }}
         className={pill}
       >
-        <MinusIcon aria-hidden="true" className="size-3" strokeWidth={3} />
+        <MinusIcon
+          aria-hidden="true"
+          className={isDesktop ? 'size-3' : 'size-2.5'}
+          strokeWidth={3}
+        />
       </button>
       <output
         aria-label={`Quantidade de ${name}`}
-        className={cn('min-w-3 text-center tabular-nums', isDesktop ? 'text-lg' : 'text-base')}
+        className={cn(
+          'text-center tabular-nums',
+          isDesktop ? 'min-w-[10.8px] text-lg' : 'mt-[5.5px] min-w-[9.6px] text-base/6',
+        )}
       >
         {item.quantity}
       </output>
@@ -68,9 +80,32 @@ function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
         }}
         className={pill}
       >
-        <PlusIcon aria-hidden="true" className="size-3" strokeWidth={3} />
+        <PlusIcon
+          aria-hidden="true"
+          className={isDesktop ? 'size-3' : 'size-2.5'}
+          strokeWidth={3}
+        />
       </button>
     </div>
+  )
+}
+
+/** Lixeira do quadro (18x20): tampa larga com alça e caçamba de fundo arredondado. */
+function TrashIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 18 20"
+      width="18"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1 4.5h16M6.5 4.5v-2.5h5v2.5M2.75 4.5V14a4 4 0 0 0 4 4h4.5a4 4 0 0 0 4-4V4.5" />
+    </svg>
   )
 }
 
@@ -92,11 +127,11 @@ function RemoveButton({
       disabled={disabled}
       onClick={onRemove}
       className={cn(
-        'inline-flex size-10 items-center justify-center text-text-secondary transition-colors hover:text-text-accent disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex size-10 items-center justify-center text-secondary transition-colors hover:text-text-accent disabled:cursor-not-allowed disabled:opacity-40',
         className,
       )}
     >
-      <Trash2Icon aria-hidden="true" className="size-5" strokeWidth={1.5} />
+      <TrashIcon />
     </button>
   )
 }
@@ -156,7 +191,10 @@ export function CartRow(props: CartRowProps) {
     <Link
       to="/nft/$nftId"
       params={{ nftId: item.nftId }}
-      className="truncate text-base font-bold hover:underline"
+      className={cn(
+        'truncate text-base font-bold hover:underline',
+        layout === 'mobile' && 'absolute top-[9px] right-10 left-[9px] leading-6',
+      )}
     >
       {item.nft.name}
     </Link>
@@ -173,29 +211,27 @@ export function CartRow(props: CartRowProps) {
   if (layout === 'mobile') {
     return (
       <li className={cn('flex flex-col gap-2', isPending && 'opacity-70')} aria-busy={isPending}>
-        <div className="grid grid-cols-[100px_minmax(0,1fr)] overflow-hidden rounded-[20px] bg-surface-card">
+        <div className="grid h-[100px] grid-cols-[100px_minmax(0,1fr)] overflow-hidden rounded-[20px] bg-surface-card">
           <Thumbnail item={item} className="block size-[100px]" />
-          <div className="flex min-w-0 flex-col justify-center gap-1 py-2 pr-3 pl-[9px]">
+          <div className="relative min-w-0">
             {nameLink}
-            <span className="text-body text-secondary">
+            <span className="absolute top-[32.5px] left-[9px] text-[14px]/5 text-secondary">
               Edição: {item.edition.label}
               <span className="sr-only">, {item.nft.collectionName}</span>
             </span>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-body-lg font-bold text-text-accent">{unit}</span>
-              {stepper}
-            </div>
+            <span className="absolute top-[63px] left-[9px] text-[18px]/7 font-bold text-text-accent">
+              {unit}
+            </span>
+            <div className="absolute top-[38px] right-4">{stepper}</div>
+            <RemoveButton
+              name={item.nft.name}
+              disabled={locked || isPending}
+              onRemove={onRemove}
+              className="absolute top-0.5 right-0.5 size-8 [&_svg]:size-4"
+            />
           </div>
         </div>
-        <div className="flex items-start justify-between gap-2">
-          <Notes notes={notes} />
-          <RemoveButton
-            name={item.nft.name}
-            disabled={locked || isPending}
-            onRemove={onRemove}
-            className="ml-auto"
-          />
-        </div>
+        <Notes notes={notes} />
       </li>
     )
   }
@@ -222,7 +258,12 @@ export function CartRow(props: CartRowProps) {
             formatPrice(lineTotal)
           )}
         </span>
-        <RemoveButton name={item.nft.name} disabled={locked || isPending} onRemove={onRemove} />
+        <RemoveButton
+          name={item.nft.name}
+          disabled={locked || isPending}
+          onRemove={onRemove}
+          className="w-[45px] justify-start"
+        />
       </div>
       <Notes notes={notes} />
     </li>

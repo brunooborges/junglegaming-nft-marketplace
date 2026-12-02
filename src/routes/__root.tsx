@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, Outlet, useRouterState } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { DevScenarios } from '@/app/DevScenarios'
 import { Devtools } from '@/app/Devtools'
 import { NotFound } from '@/components/feedback/NotFound'
 import { MAIN_CONTENT_ID, RouteAnnouncer } from '@/components/feedback/RouteAnnouncer'
@@ -11,7 +12,7 @@ import type { AccountSummary } from '@/components/layout/account'
 import { Toaster } from '@/components/ui/sonner'
 import { useAuth, useSessionUser, type SessionManager } from '@/features/auth'
 import { useCartCount } from '@/features/cart'
-import { isAuthPath, isNftDetailPath } from '@/lib/paths'
+import { isAuthPath, isCartFlowPath, isNftDetailPath } from '@/lib/paths'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -26,20 +27,22 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 /**
- * Abaixo de md as telas de login/cadastro e o detalhe do NFT (herói + barra de compra) são páginas
- * cheias, sem cabeçalho, rodapé nem tab bar (Figma).
+ * Abaixo de md as telas de login/cadastro, o detalhe do NFT (herói + barra de compra), o carrinho e o
+ * pagamento são páginas cheias, sem cabeçalho, rodapé nem tab bar (Figma).
  */
 function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { status, logout } = useAuth()
   const user = useSessionUser()
   const cartCount = useCartCount()
+  const isCartFlow = isCartFlowPath(pathname)
   const hideChromeOnMobile =
-    isAuthPath(pathname) || isNftDetailPath(pathname) ? 'max-md:hidden' : undefined
+    isAuthPath(pathname) || isNftDetailPath(pathname) || isCartFlow ? 'max-md:hidden' : undefined
   const account: AccountSummary | null =
     status === 'authenticated'
       ? {
           name: user?.displayName ?? 'Minha conta',
+          avatarUrl: user?.avatarUrl ?? null,
           onLogout: () => {
             void logout()
           },
@@ -57,7 +60,7 @@ function RootLayout() {
         Pular para o conteúdo
       </a>
       <div className={cn(hideChromeOnMobile)}>
-        <SiteHeader account={account} cartCount={cartCount} />
+        <SiteHeader account={account} cartCount={cartCount} showDivider={!isCartFlow} />
       </div>
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
@@ -71,6 +74,7 @@ function RootLayout() {
       <RouteAnnouncer />
       <Toaster />
       <Devtools />
+      <DevScenarios />
     </div>
   )
 }

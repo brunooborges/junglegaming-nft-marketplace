@@ -1,17 +1,9 @@
 /**
- * Caminhos das rotas do app. `login`, `register` e `checkout` já existem na árvore de rotas
- * (Passo 7) e são literais: o `to` do TanStack volta a ser checado pelo compilador. `cart` virou
- * literal no Passo 11; `profile` (Passo 14) segue como `string` até o arquivo de rota existir;
+ * Caminhos das rotas do app. Todas as telas existem na árvore de rotas: `login`, `register`,
+ * `checkout`, `cart` e `profile` são literais (o `to` do TanStack é checado pelo compilador);
  * `account`, `nft` e `orders` são só prefixos de seção (não são rotas por si), usados em nav.ts.
  * O detalhe do NFT (`/nft/$nftId`, Passo 9) é uma rota real: links usam `to="/nft/$nftId"`.
  */
-/**
- * Caminho de uma rota que ainda não existe na árvore (o `to` tipado do TanStack o recusaria). É uma
- * `string` marcada: serve a `Link` e a comparações, mas uma string qualquer não é atribuível a ela,
- * então `NavTarget` não vira "qualquer string".
- */
-export type PendingPath = string & { readonly __pendingRoute: true }
-
 export const PATHS = {
   home: '/',
   login: '/login',
@@ -21,8 +13,7 @@ export const PATHS = {
   nft: '/nft',
   orders: '/orders',
   cart: '/cart',
-  // TODO(step-14): estreitar para '/account/profile' quando a rota existir.
-  profile: '/account/profile' as PendingPath,
+  profile: '/account/profile',
 } as const
 
 /**
@@ -35,12 +26,18 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   '/cart',
   '/checkout',
   '/orders/:id',
+  '/account',
   '/account/*',
   '/explorer/tx/:hash',
 ]
 
 /** Rotas que exigem sessão (os guards de `beforeLoad` e o `closeTarget` do diálogo usam a lista). */
-export const PRIVATE_ROUTE_PATTERNS: readonly string[] = ['/checkout', '/orders/*', '/account/*']
+export const PRIVATE_ROUTE_PATTERNS: readonly string[] = [
+  '/checkout',
+  '/orders/*',
+  '/account',
+  '/account/*',
+]
 
 /**
  * Segmentos de um pathname: aceita uma barra final e rejeita (`null`) o que não começa com `/` ou
@@ -73,6 +70,14 @@ export function isKnownPath(pathname: string): boolean {
 /** Detalhe de um NFT (`/nft/$nftId`): no mobile ele tem tela própria, sem cabeçalho, rodapé nem tab bar. */
 export function isNftDetailPath(pathname: string): boolean {
   return matchesPattern(pathname, '/nft/:id')
+}
+
+/**
+ * Carrinho e pagamento (`/cart`, `/checkout`): no mobile são telas cheias (o quadro não tem cabeçalho,
+ * rodapé nem tab bar) e, no desktop, o cabeçalho não traz a linha divisória do início.
+ */
+export function isCartFlowPath(pathname: string): boolean {
+  return matchesPattern(pathname, PATHS.cart) || matchesPattern(pathname, PATHS.checkout)
 }
 
 export function isPrivatePath(pathname: string): boolean {

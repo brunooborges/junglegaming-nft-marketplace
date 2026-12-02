@@ -14,6 +14,8 @@ interface FieldSpec {
   type?: 'text' | 'email'
   autoComplete?: string
   kind?: 'select-network' | 'select-wallet'
+  /** O quadro do desktop não escreve o rótulo deste campo: fica invisível (o campo mantém o nome acessível). */
+  hideLabelOnDesktop?: boolean
 }
 
 const FIELDS: Record<Exclude<FormField, 'note'>, FieldSpec> = {
@@ -29,6 +31,7 @@ const FIELDS: Record<Exclude<FormField, 'note'>, FieldSpec> = {
   secondaryEnsOrAddress: {
     label: 'ENS ou carteira secundária',
     required: false,
+    hideLabelOnDesktop: true,
     placeholder: 'ENS ou carteira secundária (opcional)',
   },
   walletType: { label: 'Tipo de carteira', required: true, kind: 'select-wallet' },
@@ -57,18 +60,27 @@ interface CheckoutFormProps {
   /** Formulário congelado (tentativa enviada). */
   frozen: boolean
   onChange: (field: FormField, value: string) => void
+  /** "Usar outra carteira?": fica entre os campos e a observação, como no quadro. */
+  walletToggle?: ReactNode
 }
 
 /**
  * Dados do coletor e da carteira (Figma 11:2862): rótulo visível, asterisco nos obrigatórios, erro
  * ligado por `aria-describedby` e `aria-invalid`. Campos da carteira cadastrada ficam somente leitura.
  */
-export function CheckoutForm({ values, errors, lockWallet, frozen, onChange }: CheckoutFormProps) {
+export function CheckoutForm({
+  values,
+  errors,
+  lockWallet,
+  frozen,
+  onChange,
+  walletToggle,
+}: CheckoutFormProps) {
   const noteId = fieldId('note')
   const noteError = errors.note
   return (
     <fieldset disabled={frozen} className="contents">
-      <div className="grid gap-x-[24px] gap-y-5 md:grid-cols-2">
+      <div className="grid gap-x-[25px] gap-y-5 md:grid-cols-2 md:gap-y-[14px]">
         {ROWS.flat().map((field) => (
           <Field
             key={field}
@@ -80,7 +92,8 @@ export function CheckoutForm({ values, errors, lockWallet, frozen, onChange }: C
           />
         ))}
       </div>
-      <div className="mt-5 flex max-w-[350px] flex-col gap-2">
+      {walletToggle === undefined ? null : <div className="mt-5">{walletToggle}</div>}
+      <div className="mt-5 flex max-w-[350px] flex-col gap-2.5">
         <Label htmlFor={noteId} className="text-[15px] font-normal">
           Observação do colecionador (opcional)
         </Label>
@@ -121,6 +134,7 @@ function Field({ field, values, error, locked, onChange }: FieldProps) {
   const common = {
     id,
     'aria-invalid': error !== undefined,
+    'aria-label': spec.hideLabelOnDesktop === true ? spec.label : undefined,
     'aria-describedby':
       [error === undefined ? null : errorId, locked ? hintId : null]
         .filter((entry): entry is string => entry !== null)
@@ -174,7 +188,13 @@ function Field({ field, values, error, locked, onChange }: FieldProps) {
   }
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-[15px] font-normal">
+      <Label
+        htmlFor={id}
+        className={cn(
+          'text-[15px] font-normal',
+          spec.hideLabelOnDesktop === true && 'md:invisible',
+        )}
+      >
         <span>
           {spec.label}
           {spec.required ? (
@@ -200,32 +220,28 @@ function Field({ field, values, error, locked, onChange }: FieldProps) {
   )
 }
 
-interface WalletChoiceProps {
+interface SavedWalletsProps {
   wallets: Wallet[]
   selectedId: string | null
   useOther: boolean
   frozen: boolean
   onSelect: (walletId: string) => void
-  onUseOther: (value: boolean) => void
 }
 
 const shortAddress = (address: string): string =>
   address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
 
 /**
- * Escolha da carteira (D4/D5): carteiras cadastradas como rádios ("Carteira conectada" no mobile) e
- * "Usar outra carteira?" para uma carteira avulsa só deste pedido. Sem carteira cadastrada os campos
- * ficam editáveis e não há o que escolher.
+ * Carteiras cadastradas como rádios (D4; "Carteira conectada" no mobile). Sem carteira cadastrada os
+ * campos ficam editáveis e há só um aviso; com "Usar outra carteira?" marcado a lista some (D5).
  */
-export function WalletChoice({
+export function SavedWallets({
   wallets,
   selectedId,
   useOther,
   frozen,
   onSelect,
-  onUseOther,
-}: WalletChoiceProps) {
-  const checkboxId = useId()
+}: SavedWalletsProps) {
   if (wallets.length === 0) {
     return (
       <p className="text-body text-text-secondary">
@@ -233,53 +249,67 @@ export function WalletChoice({
       </p>
     )
   }
+  if (useOther) return null
   return (
-    <div className="flex flex-col gap-4">
-      {useOther ? null : (
-        <fieldset disabled={frozen} className="flex flex-col gap-3">
-          <legend className="mb-1 text-[15px] font-bold">Carteira cadastrada</legend>
-          {wallets.map((wallet) => (
-            <label
-              key={wallet.id}
-              aria-label={`${wallet.nickname}, rede ${NETWORK_LABELS[wallet.network]}`}
-              className={cn(
-                'flex cursor-pointer items-center gap-4 rounded-[14px] border bg-surface-card px-5 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                selectedId === wallet.id ? 'border-primary' : 'border-transparent',
-              )}
-            >
-              <input
-                type="radio"
-                name="saved-wallet"
-                value={wallet.id}
-                checked={selectedId === wallet.id}
-                onChange={() => {
-                  onSelect(wallet.id)
-                }}
-                className="size-4 accent-primary"
-              />
-              <span className="flex min-w-0 flex-col">
-                <span className="text-base font-bold">{wallet.nickname}</span>
-                <span className="text-[13px] text-text-secondary">
-                  {shortAddress(wallet.address)} · Rede {NETWORK_LABELS[wallet.network]}
-                </span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <div className="flex items-center gap-2.5">
-        <Checkbox
-          id={checkboxId}
-          checked={useOther}
-          disabled={frozen}
-          onCheckedChange={(checked) => {
-            onUseOther(checked === true)
-          }}
-        />
-        <Label htmlFor={checkboxId} className="text-[15px] font-normal">
-          Usar outra carteira?
-        </Label>
-      </div>
+    <fieldset disabled={frozen} className="flex flex-col gap-3">
+      <legend className="mb-1 text-[15px] font-bold max-md:text-[17px]">
+        <span className="md:hidden">Carteira conectada</span>
+        <span className="max-md:hidden">Carteira cadastrada</span>
+      </legend>
+      {wallets.map((wallet) => (
+        <label
+          key={wallet.id}
+          aria-label={`${wallet.nickname}, rede ${NETWORK_LABELS[wallet.network]}`}
+          className={cn(
+            'flex cursor-pointer items-center gap-4 rounded-[14px] border bg-surface-card px-5 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring max-md:min-h-[92px] max-md:rounded-[20px] max-md:py-4',
+            selectedId === wallet.id ? 'border-primary' : 'border-transparent',
+          )}
+        >
+          <input
+            type="radio"
+            name="saved-wallet"
+            value={wallet.id}
+            checked={selectedId === wallet.id}
+            onChange={() => {
+              onSelect(wallet.id)
+            }}
+            className="size-4 accent-primary"
+          />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-base font-bold max-md:text-[18px]">{wallet.nickname}</span>
+            <span className="text-[13px] text-text-secondary">
+              {shortAddress(wallet.address)} · Rede {NETWORK_LABELS[wallet.network]}
+            </span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+interface UseOtherWalletProps {
+  checked: boolean
+  frozen: boolean
+  onChange: (value: boolean) => void
+}
+
+/** "Usar outra carteira?" (D5): o anel do quadro é uma caixa de seleção redonda. */
+export function UseOtherWallet({ checked, frozen, onChange }: UseOtherWalletProps) {
+  const checkboxId = useId()
+  return (
+    <div className="flex items-center gap-3">
+      <Checkbox
+        id={checkboxId}
+        checked={checked}
+        disabled={frozen}
+        onCheckedChange={(value) => {
+          onChange(value === true)
+        }}
+        className="size-[14.5px] rounded-full border-[1.5px] border-primary bg-transparent data-checked:bg-primary [&_svg]:size-2.5"
+      />
+      <Label htmlFor={checkboxId} className="text-[15px] font-normal">
+        Usar outra carteira?
+      </Label>
     </div>
   )
 }

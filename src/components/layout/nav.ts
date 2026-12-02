@@ -1,20 +1,8 @@
 import type { LinkProps } from '@tanstack/react-router'
-import { PATHS, type PendingPath } from '@/lib/paths'
+import { PATHS } from '@/lib/paths'
 
-/**
- * Alvo de um link de navegação: as rotas que já existem na árvore (checadas pelo compilador) mais
- * `cart` e `profile` (`PendingPath`), que ainda não têm tela (Passos 11 e 12). Uma string qualquer não
- * é um `NavTarget`. Quando as duas rotas existirem, esta união vira só `LinkProps['to']`.
- */
-export type NavTarget = LinkProps['to'] | PendingPath
-
-/**
- * `Link` aceita uma `string` qualquer em `to`, mas recusa o `PendingPath` marcado: este helper
- * entrega o alvo já validado como `NavTarget` na forma que o `Link` entende.
- */
-export function linkTo(target: NavTarget): string {
-  return target ?? PATHS.home
-}
+/** Alvo de um link de navegação: só rotas que existem na árvore (checadas pelo compilador). */
+export type NavTarget = LinkProps['to']
 
 export type NavSection = 'home' | 'market'
 

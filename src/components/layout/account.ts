@@ -4,5 +4,7 @@
  */
 export interface AccountSummary {
   name: string
+  /** Avatar do perfil (data URL no mock); `null`/ausente = sem avatar. */
+  avatarUrl?: string | null
   onLogout: () => void
 }
