@@ -13,8 +13,10 @@ import { RouteAnnouncer } from './RouteAnnouncer'
 // Not in the app's generated route tree, hence typed as a plain string.
 const OTHER_PATH = '/outra' as string
 const SAME_TITLE_PATH = '/mesma' as string
+const LOGIN_PATH = '/login' as string
+const REGISTER_PATH = '/register' as string
 
-async function setup(initialPath = '/') {
+async function setup(initialPath = '/', withAuthDialog = false) {
   const rootRoute = createRootRoute({
     component: () => (
       <>
@@ -22,6 +24,7 @@ async function setup(initialPath = '/') {
         <main id="conteudo" tabIndex={-1}>
           <Outlet />
         </main>
+        {withAuthDialog ? <div data-auth-dialog="" /> : null}
       </>
     ),
   })
@@ -40,8 +43,18 @@ async function setup(initialPath = '/') {
     path: '/mesma',
     component: () => <title>Outra página · Kurio</title>,
   })
+  const login = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/login',
+    component: () => <title>Entrar · Kurio</title>,
+  })
+  const register = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/register',
+    component: () => <title>Criar conta · Kurio</title>,
+  })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([home, other, sameTitle]),
+    routeTree: rootRoute.addChildren([home, other, sameTitle, login, register]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   })
   await router.load()
@@ -124,5 +137,58 @@ describe('RouteAnnouncer', () => {
 
     expect(screen.getByTestId('route-announcer')).toBeEmptyDOMElement()
     expect(screen.getByRole('main')).not.toHaveFocus()
+  })
+
+  describe('with the auth dialog open', () => {
+    it('does not move focus to the main content when switching login and register', async () => {
+      const router = await setup(LOGIN_PATH, true)
+      screen.getByRole('main').blur()
+
+      await act(async () => {
+        await router.navigate({ to: REGISTER_PATH })
+      })
+
+      await waitFor(() => {
+        expect(screen.getByTestId('route-announcer')).toHaveTextContent('Criar conta · Kurio')
+      })
+      expect(screen.getByRole('main')).not.toHaveFocus()
+    })
+
+    it('still announces the title when the dialog opens from another page', async () => {
+      const router = await setup('/', true)
+
+      await act(async () => {
+        await router.navigate({ to: LOGIN_PATH })
+      })
+
+      await waitFor(() => {
+        expect(screen.getByTestId('route-announcer')).toHaveTextContent('Entrar · Kurio')
+      })
+      expect(screen.getByRole('main')).not.toHaveFocus()
+    })
+
+    it('moves focus to the main content when leaving the auth screens', async () => {
+      const router = await setup(LOGIN_PATH, true)
+
+      await act(async () => {
+        await router.navigate({ to: OTHER_PATH })
+      })
+
+      await waitFor(() => {
+        expect(screen.getByRole('main')).toHaveFocus()
+      })
+    })
+
+    it('moves focus on the mobile page (no dialog in the DOM) when opening /login', async () => {
+      const router = await setup('/', false)
+
+      await act(async () => {
+        await router.navigate({ to: LOGIN_PATH })
+      })
+
+      await waitFor(() => {
+        expect(screen.getByRole('main')).toHaveFocus()
+      })
+    })
   })
 })

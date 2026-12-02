@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderWithRouter } from '@/test/render-with-router'
 import { SiteHeader } from './SiteHeader'
 
@@ -73,6 +73,47 @@ describe('SiteHeader', () => {
 
     const login = await screen.findByRole('link', { name: 'Entrar' })
     expect(login).toHaveAttribute('href', '/login')
+  })
+
+  describe('account', () => {
+    it('shows the user name and a logout action instead of "Entrar"', async () => {
+      const onLogout = vi.fn()
+      const user = userEvent.setup()
+      await renderWithRouter(<SiteHeader account={{ name: 'Ana Ribeiro', onLogout }} />)
+
+      expect(await screen.findByText('Ana Ribeiro')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+      expect(onLogout).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps plain /login on the home page (nothing to return to)', async () => {
+      await renderWithRouter(<SiteHeader />, { path: '/' })
+
+      expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+    })
+
+    it('carries the current page as redirect off the home page', async () => {
+      await renderWithRouter(<SiteHeader />, { path: '/nft/nft_001?x=1' })
+
+      expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute(
+        'href',
+        '/login?redirect=%2Fnft%2Fnft_001%3Fx%3D1',
+      )
+    })
+
+    it('does not carry a redirect from the auth screens themselves (it would loop)', async () => {
+      await renderWithRouter(<SiteHeader />, { path: '/register?redirect=%2Fcart' })
+
+      expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+    })
+
+    it('does not carry a redirect for unknown pages', async () => {
+      await renderWithRouter(<SiteHeader />, { path: '/rota-que-nao-existe' })
+
+      expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+    })
   })
 
   describe('cart', () => {
@@ -201,6 +242,36 @@ describe('SiteHeader', () => {
         })
         expect(trigger).not.toHaveFocus()
       })
+    })
+
+    it('offers the logout action in the menu for a logged-in user', async () => {
+      const onLogout = vi.fn()
+      const user = userEvent.setup()
+      await renderWithRouter(<SiteHeader account={{ name: 'Ana Ribeiro', onLogout }} />)
+
+      await user.click(await screen.findByRole('button', { name: 'Abrir menu' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Menu' })
+      expect(within(dialog).getByText('Ana Ribeiro')).toBeInTheDocument()
+      expect(within(dialog).queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Sair' }))
+
+      expect(onLogout).toHaveBeenCalledTimes(1)
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
+    })
+
+    it('carries the redirect on the menu sign-in link', async () => {
+      const user = userEvent.setup()
+      await renderWithRouter(<SiteHeader />, { path: '/cart' })
+
+      await user.click(await screen.findByRole('button', { name: 'Abrir menu' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Menu' })
+
+      expect(within(dialog).getByRole('link', { name: 'Entrar' })).toHaveAttribute(
+        'href',
+        '/login?redirect=%2Fcart',
+      )
     })
 
     it('keeps the section nav as the only navigation landmark while closed', async () => {

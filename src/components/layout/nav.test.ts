@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getActiveNavItem, NAV_ITEMS } from './nav'
+import { isKnownPath, PATHS } from '@/lib/paths'
+import { getActiveNavItem, getActiveTab, NAV_ITEMS, type NavTarget } from './nav'
 
 describe('getActiveNavItem', () => {
   it.each(['/', '/login', '/register', '/account/profile', '/account/wallets'])(
@@ -42,5 +43,41 @@ describe('NAV_ITEMS', () => {
       'Início',
       'Mercado',
     ])
+  })
+})
+
+describe('PATHS-derived targets (no duplicated literals)', () => {
+  it('points the interactive items at PATHS.home', () => {
+    expect(NAV_ITEMS.flatMap((item) => (item.to ? [item.to.to] : []))).toEqual([
+      PATHS.home,
+      PATHS.home,
+    ])
+  })
+
+  it('derives the section prefixes from PATHS', () => {
+    for (const prefix of [PATHS.login, PATHS.register, PATHS.account]) {
+      expect(getActiveNavItem(`${prefix}/x`)).toBe('home')
+    }
+    for (const prefix of [PATHS.nft, PATHS.cart, PATHS.checkout, PATHS.orders]) {
+      expect(getActiveNavItem(`${prefix}/x`)).toBe('market')
+    }
+    expect(getActiveTab(PATHS.cart)).toBe('cart')
+    expect(getActiveTab(PATHS.account)).toBe('account')
+    expect(getActiveTab(PATHS.home)).toBe('home')
+  })
+})
+
+describe('NavTarget', () => {
+  it('does not accept an arbitrary string (compile-time)', () => {
+    // @ts-expect-error uma string qualquer não é uma rota nem um PendingPath
+    const invalid: NavTarget = '/rota-que-nao-existe'
+    const valid: NavTarget = PATHS.cart
+    expect([invalid, valid]).toHaveLength(2)
+  })
+
+  it('points every header item at a known route', () => {
+    for (const item of NAV_ITEMS) {
+      if (item.to !== null) expect(isKnownPath(String(item.to.to))).toBe(true)
+    }
   })
 })

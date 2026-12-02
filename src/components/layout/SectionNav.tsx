@@ -1,9 +1,10 @@
 import { useRouterState } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { PATHS } from '@/lib/paths'
 import underlineSrc from '@/assets/figma/nav-active-underline.svg'
 import { ComingSoon } from './ComingSoon'
 import { NavLink } from './NavLink'
-import { getActiveNavItem, NAV_ITEMS } from './nav'
+import { getActiveNavItem, linkTo, NAV_ITEMS } from './nav'
 
 interface SectionNavProps {
   orientation: 'horizontal' | 'vertical'
@@ -39,11 +40,11 @@ export function SectionNav({ orientation, label, onNavigate, className }: Sectio
             <li key={item.label} className={cn(isHorizontal && 'flex')}>
               {target ? (
                 <NavLink
-                  to={target.to}
+                  to={linkTo(target.to)}
                   hash={target.hash}
                   isCurrent={isActive}
                   onClick={() => {
-                    onNavigate?.(target.to)
+                    onNavigate?.(target.to ?? PATHS.home)
                   }}
                   className={cn(
                     itemClasses,

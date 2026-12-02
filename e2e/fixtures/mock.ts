@@ -28,12 +28,16 @@ async function callMock<T>(
   method: string,
   path: string,
   body?: unknown,
+  extraHeaders: Record<string, string> = {},
 ): Promise<MockResponse<T>> {
   const result = await page.evaluate(
-    async ({ api, verb, target, payload }) => {
+    async ({ api, verb, target, payload, extra }) => {
       const response = await fetch(`${api}${target}`, {
         method: verb,
-        headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
+        headers: {
+          ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...extra,
+        },
         body: payload === undefined ? undefined : JSON.stringify(payload),
       })
       const text = await response.text()
@@ -43,7 +47,7 @@ async function callMock<T>(
         headers: Object.fromEntries(response.headers.entries()),
       }
     },
-    { api: API, verb: method, target: path, payload: body },
+    { api: API, verb: method, target: path, payload: body, extra: extraHeaders },
   )
   return result as MockResponse<T>
 }
@@ -78,7 +82,7 @@ export interface MockControl {
   /** `fetch` da página (passa pelo Service Worker), para asserções sobre o REST do mock. */
   fetchApi: <T = unknown>(
     path: string,
-    init?: { method?: string; body?: unknown },
+    init?: { method?: string; body?: unknown; headers?: Record<string, string> },
   ) => Promise<MockResponse<T>>
 }
 
@@ -120,7 +124,8 @@ function createControl(page: Page): MockControl {
       const payload = blockReconnectMs === undefined ? undefined : { blockReconnectMs }
       await expectStatus(callMock(page, 'POST', '/__mock/socket/disconnect', payload), 204)
     },
-    fetchApi: (path, init) => callMock(page, init?.method ?? 'GET', path, init?.body),
+    fetchApi: (path, init) =>
+      callMock(page, init?.method ?? 'GET', path, init?.body, init?.headers),
   }
 }
 

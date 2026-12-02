@@ -3,7 +3,7 @@ import badgeSrc from '@/assets/figma/cart-badge.svg'
 import cartSrc from '@/assets/figma/icon-cart.svg'
 import { PATHS } from '@/lib/paths'
 import { NavLink } from './NavLink'
-import { formatCartBadge, getCartLabel, isVisibleCartCount } from './nav'
+import { formatCartBadge, getCartLabel, isVisibleCartCount, linkTo } from './nav'
 
 interface CartLinkProps {
   /** Items in the cart; the badge renders only when this is a positive integer. */
@@ -15,7 +15,7 @@ interface CartLinkProps {
 export function CartLink({ count, className }: CartLinkProps) {
   return (
     <NavLink
-      to={PATHS.cart}
+      to={linkTo(PATHS.cart)}
       aria-label={getCartLabel(count)}
       className={cn(
         'inline-flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-raised',

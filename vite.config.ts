@@ -1,15 +1,36 @@
+import { rmSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
+import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
+/**
+ * `public/mockServiceWorker.js` é copiado para todo build; só o build de demonstração (mocks) o usa.
+ * Em produção ele é removido do `dist`: nenhum artefato do MSW chega ao público.
+ */
+function dropMockServiceWorker(keep: boolean): Plugin {
+  let outDir = ''
+  return {
+    name: 'kurio:drop-mock-service-worker',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      if (!keep) rmSync(path.join(outDir, 'mockServiceWorker.js'), { force: true })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [
     // O plugin do roteador precisa vir ANTES do plugin do React.
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    dropMockServiceWorker(loadEnv(mode, process.cwd(), 'VITE_').VITE_ENABLE_MOCKS === 'true'),
   ],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
@@ -26,7 +47,13 @@ export default defineConfig({
     alias: { ws: path.resolve(import.meta.dirname, './src/test/ws-global.ts') },
     coverage: {
       provider: 'v8',
-      include: ['src/lib/**', 'src/contracts/**', 'src/mocks/**'],
+      include: [
+        'src/lib/**',
+        'src/contracts/**',
+        'src/mocks/**',
+        'src/realtime/**',
+        'src/features/auth/**/*.ts',
+      ],
       exclude: [
         '**/*.test.{ts,tsx}',
         'src/routeTree.gen.ts',
@@ -36,9 +63,12 @@ export default defineConfig({
         'src/mocks/domain/avatar-browser.ts',
         // Infraestrutura de testes.
         'src/mocks/test/**',
+        // Barris de reexportação, sem lógica.
+        'src/realtime/index.ts',
+        'src/features/auth/index.ts',
       ],
       reporter: ['text', 'html'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },
-})
+}))

@@ -8,7 +8,8 @@
  *
  * Isentos: `src/main.tsx` (único lugar que pode carregar `@/mocks/enable`, por `import()` dinâmico
  * atrás de `import.meta.env.VITE_ENABLE_MOCKS === 'true'`) e `src/test/**` (helpers de teste).
- * Testes dentro das pastas (`*.test.ts`) seguem as regras da pasta.
+ * Testes dentro das pastas (`*.test.ts`) seguem as regras da pasta, exceto os de `features/`, `routes/`,
+ * `app/` e `realtime/`, que podem importar `@/mocks/test/**` e `@/mocks/seed/constants` (MSW em Node).
  *
  * Padrões com prefixo `**` (asteriscos duplos e barra) casam também os caminhos relativos (`../x`);
  * `@/x` cobre o alias.
@@ -18,6 +19,20 @@ const MOCKS_MESSAGE =
   'Dados fictícios ficam só em src/mocks. Apenas src/main.tsx o carrega, por import() dinâmico atrás de VITE_ENABLE_MOCKS.'
 const noMocks = [
   { group: ['@/mocks', '@/mocks/**', '**/mocks', '**/mocks/**'], message: MOCKS_MESSAGE },
+]
+
+/**
+ * Exceção para TESTES de integração das camadas de aplicação (Passo 7): o MSW em Node precisa do
+ * kit `@/mocks/test/**` e das fixtures públicas (`@/mocks/seed/constants`, folha sem dependências, a
+ * mesma que o e2e importa). Um `group` com `!` não serve: no estilo .gitignore, com a pasta-pai
+ * `@/mocks` excluída nada dentro dela volta. Por isso a exceção é um `regex`: recusa `@/mocks` e
+ * qualquer subcaminho, menos `test/**` e `seed/constants`, e todo caminho relativo até `mocks`.
+ */
+const noMocksExceptKit = [
+  {
+    regex: '^(@/mocks($|/(?!test(/|$)|seed/constants$))|(\\.{1,2}/)+mocks($|/))',
+    message: MOCKS_MESSAGE,
+  },
 ]
 
 const layer = (name, message) => [
@@ -76,19 +91,26 @@ const appRules = { patterns: [...noMocks, ...noFeatureInternals], syntax: [noDyn
  * a pasta tem `d` níveis abaixo da feature, então `d` ou mais `../` saem. O alias `@/…` é a forma
  * de importar de fora da feature.
  */
-const featureDepthBlocks = [1, 2, 3, 4, 5].map((depth) =>
-  restrict(`src/features/${'*/'.repeat(depth)}*.{ts,tsx}`, {
-    ...appRules,
-    patterns: [
-      ...appRules.patterns,
-      {
-        regex: `^(\\.\\./){${String(depth)}}`,
-        message:
-          'Import relativo que sai da feature: use o alias (@/lib, @/components) ou o index da outra feature.',
-      },
-    ],
-  }),
-)
+const featureDepthBlocks = (rules, fileGlob) =>
+  [1, 2, 3, 4, 5].map((depth) =>
+    restrict(`src/features/${'*/'.repeat(depth)}${fileGlob}`, {
+      ...rules,
+      patterns: [
+        ...rules.patterns,
+        {
+          regex: `^(\\.\\./){${String(depth)}}`,
+          message:
+            'Import relativo que sai da feature: use o alias (@/lib, @/components) ou o index da outra feature.',
+        },
+      ],
+    }),
+  )
+
+/** Testes de integração: as mesmas regras, com o kit de mocks de teste liberado. */
+const testAppRules = {
+  patterns: [...noMocksExceptKit, ...noFeatureInternals],
+  syntax: [noDynamicMocks],
+}
 
 const contractsOnlySiblings = {
   regex: '^(?!zod$|\\./[^/]+$)',
@@ -108,7 +130,7 @@ export const boundaryConfigs = [
   restrict('src/*.{ts,tsx}', { ...appRules, ignores: ['src/main.tsx'] }),
   // features/: o alias `@/features/*/*` e os relativos que saem da feature.
   restrict('src/features/**', appRules),
-  ...featureDepthBlocks,
+  ...featureDepthBlocks(appRules, '*.{ts,tsx}'),
   restrict('src/realtime/**', {
     patterns: [...noMocks, ...noFeatures, ...noComponents],
     syntax: [noDynamicMocks],
@@ -140,5 +162,13 @@ export const boundaryConfigs = [
   restrict('src/mocks/**', {
     patterns: [...noFeatures, ...noComponents, ...noRealtime],
     syntax: [noDynamicFeatures],
+  }),
+  // Exceção explícita para testes de integração com MSW (depois dos blocos por pasta: o último vence).
+  restrict(['src/routes/**/*.test.{ts,tsx}', 'src/app/**/*.test.{ts,tsx}'], testAppRules),
+  restrict('src/features/**/*.test.{ts,tsx}', testAppRules),
+  ...featureDepthBlocks(testAppRules, '*.test.{ts,tsx}'),
+  restrict('src/realtime/**/*.test.{ts,tsx}', {
+    patterns: [...noMocksExceptKit, ...noFeatures, ...noComponents],
+    syntax: [noDynamicMocks],
   }),
 ]

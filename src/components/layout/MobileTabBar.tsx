@@ -15,7 +15,7 @@ import { PATHS } from '@/lib/paths'
 import { ComingSoon } from './ComingSoon'
 import { MaskIcon } from './MaskIcon'
 import { NavLink } from './NavLink'
-import { getActiveTab, getCartLabel, type TabId } from './nav'
+import { getActiveTab, getCartLabel, linkTo, type NavTarget, type TabId } from './nav'
 
 interface MobileTabBarProps {
   /** Items in the cart; only used for the accessible name of the cart tab. */
@@ -29,7 +29,7 @@ function tabColor(isActive: boolean): string {
 }
 
 interface TabLinkProps {
-  to: string
+  to: NavTarget
   label: string
   icon: string
   tab: TabId
@@ -41,7 +41,7 @@ function TabLink({ to, label, icon, tab, active }: TabLinkProps) {
   return (
     <li className="flex items-center justify-center">
       <NavLink
-        to={to}
+        to={linkTo(to)}
         aria-label={label}
         isCurrent={isActive}
         className={cn(TAB_CLASSES, tabColor(isActive))}
@@ -96,7 +96,7 @@ export function MobileTabBar({ cartCount }: MobileTabBarProps) {
       />
 
       <ul className="relative grid h-full grid-cols-5 items-start pt-7">
-        <TabLink to="/" label="Início" icon={homeSrc} tab="home" active={active} />
+        <TabLink to={PATHS.home} label="Início" icon={homeSrc} tab="home" active={active} />
         <li className="flex items-center justify-center">
           <ComingSoon className={cn(TAB_CLASSES, 'text-text-secondary')}>
             <MaskIcon src={heartSrc} className="size-5" />
@@ -105,7 +105,7 @@ export function MobileTabBar({ cartCount }: MobileTabBarProps) {
         </li>
         <li className="relative">
           <NavLink
-            to="/"
+            to={PATHS.home}
             hash="busca"
             aria-label="Buscar"
             className="absolute -top-[60px] left-1/2 flex size-[65px] -translate-x-1/2 items-center justify-center rounded-full"

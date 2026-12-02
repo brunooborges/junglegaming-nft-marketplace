@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
+import { startSession } from '@/app/session'
 import './index.css'
 
 async function bootstrap(): Promise<void> {
@@ -17,6 +18,9 @@ async function bootstrap(): Promise<void> {
   } catch (error: unknown) {
     console.error('Falha ao iniciar o MSW; seguindo sem mocks.', error)
   }
+
+  // Sem await: o render não espera o `GET /auth/session`; o `beforeLoad` da raiz espera `ready()`.
+  void startSession()
 
   createRoot(container).render(
     <StrictMode>

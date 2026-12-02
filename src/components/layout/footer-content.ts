@@ -1,4 +1,5 @@
 import { PATHS } from '@/lib/paths'
+import type { NavTarget } from './nav'
 
 /** Static footer copy and link map from Figma (node 70492:696). Not catalog data. */
 
@@ -36,7 +37,7 @@ export const CONTACT = {
 export interface FooterEntry {
   label: string
   /** In-app path. */
-  to?: string
+  to?: NavTarget
   /** Collection slug: links to the catalog filtered by that collection. */
   collection?: string
 }

@@ -5,6 +5,7 @@ import instagramSrc from '@/assets/figma/social-instagram.svg'
 import linkedinSrc from '@/assets/figma/social-linkedin.svg'
 import twitterSrc from '@/assets/figma/social-twitter.svg'
 import youtubeSrc from '@/assets/figma/social-youtube.svg'
+import { PATHS } from '@/lib/paths'
 import {
   CONTACT,
   COPYRIGHT,
@@ -15,6 +16,7 @@ import {
   type FooterEntry,
 } from './footer-content'
 import { ComingSoon } from './ComingSoon'
+import { linkTo } from './nav'
 import { NewsletterForm } from './NewsletterForm'
 
 const SOCIAL_ICONS = [
@@ -31,14 +33,14 @@ const FOOTER_LINK =
 function FooterEntryItem({ entry }: { entry: FooterEntry }) {
   if (entry.to !== undefined) {
     return (
-      <Link to={entry.to} className={FOOTER_LINK}>
+      <Link to={linkTo(entry.to)} className={FOOTER_LINK}>
         {entry.label}
       </Link>
     )
   }
   if (entry.collection !== undefined) {
     return (
-      <Link to="/" search={{ collections: entry.collection }} className={FOOTER_LINK}>
+      <Link to={PATHS.home} search={{ collections: entry.collection }} className={FOOTER_LINK}>
         {entry.label}
       </Link>
     )

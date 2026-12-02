@@ -1,3 +1,21 @@
+import type { LinkProps } from '@tanstack/react-router'
+import { PATHS, type PendingPath } from '@/lib/paths'
+
+/**
+ * Alvo de um link de navegação: as rotas que já existem na árvore (checadas pelo compilador) mais
+ * `cart` e `profile` (`PendingPath`), que ainda não têm tela (Passos 11 e 12). Uma string qualquer não
+ * é um `NavTarget`. Quando as duas rotas existirem, esta união vira só `LinkProps['to']`.
+ */
+export type NavTarget = LinkProps['to'] | PendingPath
+
+/**
+ * `Link` aceita uma `string` qualquer em `to`, mas recusa o `PendingPath` marcado: este helper
+ * entrega o alvo já validado como `NavTarget` na forma que o `Link` entende.
+ */
+export function linkTo(target: NavTarget): string {
+  return target ?? PATHS.home
+}
+
 export type NavSection = 'home' | 'market'
 
 export interface NavItem {
@@ -5,19 +23,19 @@ export interface NavItem {
   /** Section this item represents; used to derive the active item from the route. */
   section: NavSection | null
   /** Link target, or `null` for items that are out of scope and must not fake functionality. */
-  to: { to: string; hash?: string } | null
+  to: { to: NavTarget; hash?: string } | null
 }
 
 /** Header/menu items from Figma. Criadores and Aprenda are out of scope (brief §3): no target. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Início', section: 'home', to: { to: '/' } },
-  { label: 'Mercado', section: 'market', to: { to: '/', hash: 'catalogo' } },
+  { label: 'Início', section: 'home', to: { to: PATHS.home } },
+  { label: 'Mercado', section: 'market', to: { to: PATHS.home, hash: 'catalogo' } },
   { label: 'Criadores', section: null, to: null },
   { label: 'Aprenda', section: null, to: null },
 ]
 
-const HOME_PREFIXES = ['/login', '/register', '/account']
-const MARKET_PREFIXES = ['/nft', '/cart', '/checkout', '/orders']
+const HOME_PREFIXES: readonly string[] = [PATHS.login, PATHS.register, PATHS.account]
+const MARKET_PREFIXES: readonly string[] = [PATHS.nft, PATHS.cart, PATHS.checkout, PATHS.orders]
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -33,7 +51,8 @@ function normalize(pathname: string): string {
  */
 export function getActiveNavItem(pathname: string): NavSection | null {
   const path = normalize(pathname)
-  if (path === '/' || HOME_PREFIXES.some((prefix) => matchesPrefix(path, prefix))) return 'home'
+  if (path === PATHS.home || HOME_PREFIXES.some((prefix) => matchesPrefix(path, prefix)))
+    return 'home'
   if (MARKET_PREFIXES.some((prefix) => matchesPrefix(path, prefix))) return 'market'
   return null
 }
@@ -43,9 +62,9 @@ export type TabId = 'home' | 'cart' | 'account'
 
 export function getActiveTab(pathname: string): TabId | null {
   const path = normalize(pathname)
-  if (path === '/') return 'home'
-  if (matchesPrefix(path, '/cart')) return 'cart'
-  if (matchesPrefix(path, '/account')) return 'account'
+  if (path === PATHS.home) return 'home'
+  if (matchesPrefix(path, PATHS.cart)) return 'cart'
+  if (matchesPrefix(path, PATHS.account)) return 'account'
   return null
 }
 

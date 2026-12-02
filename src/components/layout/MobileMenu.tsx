@@ -12,10 +12,18 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import type { AccountSummary } from './account'
 import { SectionNav } from './SectionNav'
+import { useLoginRedirect } from './use-login-redirect'
+
+interface MobileMenuProps {
+  /** Logged-in user; `null`/omitted shows the "Entrar" action instead. */
+  account?: AccountSummary | null
+}
 
 /** Below md the section nav collapses into a focus-trapped Sheet opened by the menu button. */
-export function MobileMenu() {
+export function MobileMenu({ account }: MobileMenuProps) {
+  const redirect = useLoginRedirect()
   const [open, setOpen] = useState(false)
   const router = useRouter()
   // True while the sheet is closing because a link to *another path* was followed.
@@ -58,18 +66,36 @@ export function MobileMenu() {
           onNavigate={handleNavigate}
           className="px-2"
         />
-        <div className="mt-auto p-4">
-          <Button asChild className="w-full">
-            <Link
-              to={PATHS.login}
-              onClick={() => {
-                handleNavigate(PATHS.login)
-              }}
-            >
-              <img src={loginSrc} alt="" className="h-[17px] w-[17.8px]" />
-              Entrar
-            </Link>
-          </Button>
+        <div className="mt-auto flex flex-col gap-3 p-4">
+          {account ? (
+            <>
+              <p className="truncate text-body text-foreground">{account.name}</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setOpen(false)
+                  account.onLogout()
+                }}
+              >
+                Sair
+              </Button>
+            </>
+          ) : (
+            <Button asChild className="w-full">
+              <Link
+                to={PATHS.login}
+                search={{ redirect }}
+                onClick={() => {
+                  handleNavigate(PATHS.login)
+                }}
+              >
+                <img src={loginSrc} alt="" className="h-[17px] w-[17.8px]" />
+                Entrar
+              </Link>
+            </Button>
+          )}
         </div>
       </SheetContent>
     </Sheet>
