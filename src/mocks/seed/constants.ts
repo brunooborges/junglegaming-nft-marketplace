@@ -4,7 +4,7 @@
  */
 
 /** Incrementar sempre que a seed mudar: bancos persistidos de outra versão são recriados. */
-export const SEED_VERSION = 1
+export const SEED_VERSION = 2
 
 /** Âncora de tempo da seed (docs/contracts.md §8); nada na seed usa `Date.now()`. */
 export const SEED_EPOCH = '2026-06-01T12:00:00.000Z'

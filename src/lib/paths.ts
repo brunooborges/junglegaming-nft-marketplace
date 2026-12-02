@@ -26,6 +26,15 @@ export const PATHS = {
 } as const
 
 /**
+ * Detalhe de um NFT. A rota `/nft/$nftId` nasce no Passo 9; até lá o caminho é `PendingPath`
+ * (o `Link` tipado ainda não a conhece).
+ * TODO(step-9): trocar por `to="/nft/$nftId"` com `params` e remover esta função.
+ */
+export function nftPath(id: string): PendingPath {
+  return `${PATHS.nft}/${encodeURIComponent(id)}` as PendingPath
+}
+
+/**
  * Rotas conhecidas (ARCHITECTURE.md §3), usadas para validar `redirect`. `:x` casa um segmento e
  * `*` (no fim) casa um ou mais. Login e cadastro ficam de fora: um `redirect` para eles faria laço.
  */

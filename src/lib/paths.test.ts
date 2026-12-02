@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  nftPath,
   isAuthPath,
   isKnownPath,
   isPrivatePath,
@@ -89,5 +90,16 @@ describe('isAuthPath', () => {
 
   it.each(['/', '/loginx', '/checkout', '//login', '/login//'])('is false for %s', (pathname) => {
     expect(isAuthPath(pathname)).toBe(false)
+  })
+})
+
+describe('nftPath', () => {
+  it('builds the detail path of an NFT and encodes the id as one segment', () => {
+    expect(nftPath('nft_001')).toBe('/nft/nft_001')
+    expect(nftPath('a/b c')).toBe('/nft/a%2Fb%20c')
+  })
+
+  it('always yields a known route', () => {
+    expect(isKnownPath(nftPath('nft_042'))).toBe(true)
   })
 })

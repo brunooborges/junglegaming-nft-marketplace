@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { NftDetailSchema, OrderSchema, WalletSchema, isValidWalletAddress } from '@/contracts'
 import { sha256Hex } from '@/lib/hash'
@@ -29,7 +31,7 @@ const seed = buildSeed()
 const nfts = Object.values(seed.nfts)
 
 /** Sobe a versão da seed junto: o hash fixado abaixo trava mudanças acidentais de dados. */
-const PINNED_SEED_SHA256 = '73dfe3d7dddf48cac985f0d55ca276c53c34f0776fa031bad4a2e6c4d073f236'
+const PINNED_SEED_SHA256 = 'ddfc87212cd6489901ff2b9ab37be62890af88f05cd8d7f992e31e6eb82c35b4'
 
 function toDetail(nft: NftRecord): unknown {
   return {
@@ -66,7 +68,7 @@ describe('buildSeed determinism', () => {
   })
 
   it('matches the pinned digest (bump SEED_VERSION and re-pin when the seed changes)', async () => {
-    expect(SEED_VERSION).toBe(1)
+    expect(SEED_VERSION).toBe(2)
     expect(await sha256Hex(serializeState(seed))).toBe(PINNED_SEED_SHA256)
   })
 
@@ -150,6 +152,19 @@ describe('seed catalog invariants', () => {
       expect(nft.images[0]?.src).toMatch(/^\/images\/nfts\/art-\d{2}\.webp$/)
       expect(nft.attributes.length).toBeGreaterThanOrEqual(2)
       expect(nft.contractAddress).toMatch(/^0x[0-9a-f]{40}$/)
+    }
+  })
+
+  it('cycles over the four artworks that exist in public/ (S8-q), no broken image path', () => {
+    const sources = new Set(nfts.flatMap((n) => n.images.map((image) => image.src)))
+    expect([...sources].sort()).toEqual([
+      '/images/nfts/art-01.webp',
+      '/images/nfts/art-02.webp',
+      '/images/nfts/art-03.webp',
+      '/images/nfts/art-04.webp',
+    ])
+    for (const src of sources) {
+      expect(existsSync(path.join(process.cwd(), 'public', src))).toBe(true)
     }
   })
 

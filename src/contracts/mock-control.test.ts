@@ -21,7 +21,7 @@ describe('mock control contracts', () => {
   it('accepts MOCK-2 state with the additive available list (S5-Q2)', () => {
     const state = {
       scenarios: ['slow'],
-      seedVersion: 1,
+      seedVersion: 2,
       now: '2026-06-01T12:00:00.000Z',
       available: [...SCENARIO_IDS],
     }

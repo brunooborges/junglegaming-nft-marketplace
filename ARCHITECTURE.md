@@ -345,6 +345,11 @@ A preencher no Step 17 (medianas de 3 execuções por página × perfil, LCP/CLS
 | FG17 | Ícone de senha: `icon-hide.svg` (desktop) / `icon-hide-mobile.svg` (mobile) enquanto oculta; olho aberto (lucide) quando visível, em botão `aria-pressed` | O Figma só desenha o estado oculto |
 | FG18 | Divisor entre as abas "Entrar \| Criar conta" em `text-accent` (o coral `#F0805F` não é token); botão do cadastro mobile "Criar perfil" (desktop "Criar conta") | Sem token coral; cópia dos quadros |
 | FG19 | Aviso permanente "Login social indisponível nesta demonstração." sob os botões sociais desabilitados (FG6) e overlay escurecido no diálogo (`bg-ink/80`, do shadcn) | O Figma não tem aviso nem overlay; sem eles o botão pareceria funcionar |
+| FG20 | Campo de busca em todas as larguras (`<input id="busca">` acima da barra de abas); o Figma só desenha a busca no mobile | O brief exige busca e as âncoras `/#busca` do cabeçalho e da tab bar (S3-3) precisam existir no desktop |
+| FG21 | Não há "trilho de destaques" no Figma: CAT-2 alimenta o banner "NFT EM DESTAQUE" da barra lateral (lg+, nome e preço reais no lugar de "OFERTA LIMITADA", sumindo quando `featured` é `null`) e as obras dos dois banners promocionais (`items[0..1]`); os "collection checkboxes" ganham a caixa de seleção visível (`Checkbox` do shadcn) | O contrato não tem oferta nem prazo, e o texto prometeria o que o dado não sustenta; a caixa dá affordance a um multisseletor |
+| FG22 | Sem preço antigo riscado e sem ações de hover (carrinho, favorito, lupa) nos cartões | `NftSummary` não tem preço anterior; carrinho e favoritos são dos Passos 9 e 11 |
+| FG23 | Sem a etiqueta "RARO"; um cartão sem estoque mostra "Esgotado", vindo de `status` | Nenhum campo do contrato sustenta raridade e inventá-la seria dado falso |
+| FG24 | Rótulo da faixa de preço no formatador de §12 (`Preço: 0.02 - 12.30 ETH`, ponto decimal, mínimo 2 casas), não o do Figma (`0,02 - 12,30`); a grade tem 3 colunas a partir de 768 px (o Figma mobile tem 2 escalonadas e o desktop 3) | O próprio Figma mostra os preços dos cartões com ponto (`1.19 ETH`): uma regra só para todo valor em ETH; 768 px é derivado (FG2) |
 
 Itens "em breve" usam `opacity-75` sobre essas cores: `text-secondary` a 75 % fica 5,75:1 sobre ink, 5,42:1 sobre card, 5,10:1 sobre raised e 4,83:1 sobre dark; `foreground` a 75 % fica entre 8,1:1 e 9,8:1. **Não** usar `ComingSoon` com o token `secondary` (#B39463), que cai para 3,6–4,2:1 a 75 %.
 
@@ -387,7 +392,28 @@ A preencher no Step 18: ajustes finais de assets e contraste.
 | S7-h | `/login` e `/register` são filhas do layout sem caminho `_auth` (foco contínuo ao alternar), não dois arquivos independentes. |
 | S7-i | Os guards revalidam a sessão no servidor a cada navegação para rota privada (uma requisição), para perceber expiração sem esperar o próximo request. |
 
-A preencher nos Steps 8–14: decisões adicionais tomadas na implementação.
+| S8-a | `routes/index.tsx` não tem loader bloqueante: só `prefetchCatalog` (`queryClient.query(...)` sem `await` e sem lançar). Um loader aguardado mostraria o `RoutePending` a cada filtro e anularia o `keepPreviousData`. |
+| S8-b | `validateSearch` é uma função tipada (`parseCatalogSearch`), com `.catch` por campo, chaves desconhecidas descartadas (inclui `?scenario=`) e saída canônica de `normalizeCatalogQuery`. O roteador mescla a busca crua com a validada (`{ ...crua, ...validada }`), então uma chave omitida volta com o valor cru: quem lê a busca (loader e componente) normaliza de novo; `parseCatalogSearch` é idempotente. A URL crua só vira canônica na próxima navegação. |
+| S8-c | Serializador padrão do roteador (JSON). `q`, `priceMin` e `priceMax` aceitam número (`?q=123` digitado à mão vira número no parse). |
+| S8-d | `collections` e `chains` aceitam string, CSV ou lista; itens inválidos caem um a um; uma string só vira `[slug]` (M7/L10; o rodapé não mudou). O tipo de entrada (`CatalogSearchInput`) aceita string para o `Link`. |
+| S8-e | `priceMin > priceMax` na URL: os valores são trocados. |
+| S8-f | `pageSize` fixo em 12, fora da URL. Página além da última: `replace` para a última, sem nova entrada de histórico. |
+| S8-g | Filtro, aba e ordenação empurram entrada no histórico; a busca digitada (debounce de 300 ms; Enter confirma na hora) a substitui. Toda mudança que não é a própria página zera `page` (`applyPatch`). Mudança externa de URL cancela o debounce e ressincroniza o rascunho (`useSearchDraft`). |
+| S8-h | `HomePage({ withTitle, search, onSearchChange })` não conhece o roteador; a rota entrega a busca e o `navigate`. Sem `onSearchChange` (plano de fundo do login) a página fica inerte. Abas e paginação são `Link` reais com a busca absoluta (`activeOptions.exact`; o item ativo leva a própria busca para o roteador marcá-lo com `aria-current="page"`). |
+| S8-i | Abas = `<nav aria-label="Seções do catálogo">` de links (trocam a URL, não painéis), não `tablist`. |
+| S8-j | `id="busca"` no campo (recebe foco com o hash `#busca`); `id="catalogo"` no contêiner da grade, que existe também em carregamento, vazio e erro (âncora estável). |
+| S8-k | A barra lateral é `hidden lg:flex`; abaixo de lg o botão "Filtros" abre um `Sheet` à esquerda com o mesmo `FiltersPanel` (montado só aberto: sem controles duplicados; fecha ao chegar em lg). Coleção e rede aplicam na hora; a faixa de preço só em "Aplicar". |
+| S8-l | O banner é texto editorial estático (`home-content.ts`); o `<h1>` sr-only "Marketplace de NFTs" continua (e2e e título dependem dele). `hero-ape.png` (1,9 MB) foi removido: o banner usa os WebP de `public/images/nfts`. |
+| S8-m | Destaques: `featured` na barra lateral; `items[0..1]` nos banners promocionais. "Explorar" leva a `/#catalogo`; "Ler mais" do blog é `ComingSoon`. |
+| S8-n | Cartão leva a `nftPath(id)` (`PendingPath`, `TODO(step-9)`); a rota `/nft/$nftId` ainda não existe (404 até o Passo 9). |
+| S8-o | Faixa de preço: passos inteiros de 0,01 ETH calculados em `bigint` (`price-range.ts`); URL e API carregam a `DecimalString`; limite igual ao da faixa inteira sai da URL. Rótulo no formatador de §12 (FG24). |
+| S8-p | Arte (S5-Q1, desvio de "16 arquivos"): o Figma só tem 4 obras; `IMAGE_POOL_SIZE = 4`, `SEED_VERSION` 2 (bancos persistidos refazem a seed), resumo da seed refixado; imagens com `width`/`height` reais (640) e só o banner e a 1ª fileira carregam já (`loading="eager"`). |
+| S8-q | `signal` do Query segue ao Axios (`fetchNfts(query, signal)`); a key leva a consulta normalizada, então uma resposta atrasada de outra consulta nunca cai na key atual. `keepPreviousData` só mostra o último sucesso de outra key; em erro, o painel de erro substitui a grade. Listas saem como parâmetro repetido (`paramsSerializer: { indexes: null }`). |
+| S8-r | Retry padrão (2) e, esgotado, "Tentar novamente" chama `refetch()` (`flaky-then-ok` exige os dois). Falha das facets: aviso e botão dentro do painel de filtros; falha dos destaques: o banner some e os promos ficam só com texto. |
+| S8-s | Indicador de segundo plano: `isFetching && !isPending` (`role="status"`, "Atualizando resultados…"), grade com `aria-busy` e opacidade reduzida; contagem de resultados anunciada num live region `polite` sempre montado. |
+| S8-t | Cobertura: `src/features/catalog/**/*.ts` entra no `vite.config.ts` (componentes `.tsx` são cobertos por testes de componente e de rota, não contados). O kit de teste do MSW passa a expor `server` (`server.use` para respostas controladas). |
+
+A preencher nos Steps 9–14: decisões adicionais tomadas na implementação.
 
 ## 18. Limitações conhecidas
 

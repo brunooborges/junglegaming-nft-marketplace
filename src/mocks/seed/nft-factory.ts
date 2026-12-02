@@ -49,8 +49,10 @@ export function buildEditions(nftId: string, rows: readonly EditionRow[]): Editi
   })
 }
 
-export const IMAGE_POOL_SIZE = 16
-const IMAGE_SIZE = 800
+/** O Figma só tem 4 obras distintas (S8-q): a seed as reutiliza em ciclo. Arquivos em `public/images/nfts`. */
+export const IMAGE_POOL_SIZE = 4
+/** Lado real dos WebP (640x640). */
+const IMAGE_SIZE = 640
 
 export function poolImage(index: number, alt: string): ImageRef {
   const number = String((index % IMAGE_POOL_SIZE) + 1).padStart(2, '0')

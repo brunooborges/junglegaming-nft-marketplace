@@ -53,6 +53,7 @@ export default defineConfig(({ mode }) => ({
         'src/mocks/**',
         'src/realtime/**',
         'src/features/auth/**/*.ts',
+        'src/features/catalog/**/*.ts',
       ],
       exclude: [
         '**/*.test.{ts,tsx}',
@@ -66,6 +67,7 @@ export default defineConfig(({ mode }) => ({
         // Barris de reexportação, sem lógica.
         'src/realtime/index.ts',
         'src/features/auth/index.ts',
+        'src/features/catalog/index.ts',
       ],
       reporter: ['text', 'html'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

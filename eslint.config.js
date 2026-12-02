@@ -40,7 +40,8 @@ export default defineConfig(
   },
   {
     files: ['src/**/*.tsx'],
-    ignores: ['src/components/ui/**', 'src/routes/**'],
+    // `*test-utils.tsx`: helpers de teste (componente auxiliar + função de render), fora do HMR.
+    ignores: ['src/components/ui/**', 'src/routes/**', 'src/**/*test-utils.tsx'],
     plugins: { 'react-refresh': reactRefresh },
     rules: {
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],

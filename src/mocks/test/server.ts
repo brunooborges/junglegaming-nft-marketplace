@@ -31,6 +31,8 @@ export interface TestIdentity {
 export interface MockTestKit {
   app: MockApp
   identity: TestIdentity
+  /** O servidor MSW: `server.use(...)` troca um handler só até o fim do teste (ex.: respostas fora de ordem). */
+  server: ReturnType<typeof setupServer>
 }
 
 export interface MockTestOptions {
@@ -90,5 +92,5 @@ export function setupMockServer(options: MockTestOptions = {}): MockTestKit {
     server.close()
   })
 
-  return { app, identity }
+  return { app, identity, server }
 }
