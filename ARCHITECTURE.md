@@ -271,7 +271,12 @@ stateDiagram-v2
 
 - Semântica: landmarks (`header`, `nav`, `main`, `footer`), headings hierárquicos, listas reais no catálogo.
 - Formulários: `<label>` explícito, erros com `aria-describedby` + `aria-invalid`, foco no primeiro inválido ao enviar, mensagens do servidor mapeadas por campo.
-- Foco: Dialog/Sheet do shadcn (Radix) com focus trap e retorno de foco; foco movido para o `h1` na troca de rota.
+- Foco: Dialog/Sheet do shadcn (Radix) com focus trap e retorno de foco; em navegação cliente para outro caminho o foco vai para `#conteudo` (`<main tabindex="-1">`) e o novo título é anunciado em um live region `polite` (`RouteAnnouncer`); o live region é esvaziado e preenchido no frame seguinte, então títulos idênticos em páginas consecutivas são anunciados de novo; nada acontece no primeiro carregamento nem em mudanças só de hash/search. O menu mobile (Sheet) devolve o foco ao botão quando o link escolhido aponta para o caminho atual (só hash, ou mesma página), pois nesse caso o `RouteAnnouncer` não age; para outro caminho o foco fica com o `RouteAnnouncer`.
+- Foco não encoberto (WCAG 2.4.11): `html` reserva `scroll-padding-bottom` igual à altura da tab bar fixa (+ área segura) abaixo de `md`, e 0 a partir de `md`; verificado em e2e com Tab real pelo rodapé em 390 px.
+- Landmarks de navegação com nomes distintos: "Seções do site" (cabeçalho), "Menu principal" (Sheet mobile) e "Navegação rápida" (tab bar).
+- Live regions de formulário (newsletter) ficam montados desde o primeiro render (`role="alert"` para o erro, `role="status"` para o aviso) e só o texto muda; vazios não ocupam espaço.
+- Erros de rota: `RouteError` registra o erro com `console.error` (`[route-error]`) e mostra texto neutro, sem detalhes técnicos; 404 e erro compartilham os tokens tipográficos (`feedback-styles.ts`).
+- Toasts: rótulo da região "Notificações" sem dica de atalho; botão de fechar "Fechar notificação" (preservado mesmo com `toastOptions` do chamador); erros usam `notifyError` (8 s, contra 4 s dos demais).
 - Feedback: um live region `polite` para mutations e eventos de tempo real; `assertive` só para falhas de pagamento ou sessão.
 - Estado não depende só de cor (ícone + texto em issues, edições desabilitadas com motivo).
 - Skeletons com dimensões fixas (sem CLS) e shimmer desligado com `prefers-reduced-motion`.
@@ -293,7 +298,19 @@ A preencher no Step 17 (medianas de 3 execuções por página × perfil, LCP/CLS
 | FG5 | Campos de carteira do checkout travados quando há carteira cadastrada (D4)                                     | Brief exige usar carteiras cadastradas; o Figma desenha inputs editáveis                       |
 | FG6 | Login social (mobile `70522:3186`) inerte, com aviso de indisponível                                           | Fora do escopo; não pode simular sucesso                                                       |
 
-A preencher no Step 3 e no Step 18: substituições de assets, fontes e ajustes de contraste.
+| FG7 | Cabeçalho com 56 px de altura e itens centralizados verticalmente (o Figma tem ~46 px com itens alinhados ao topo, sem respiro) | Alvos de toque de 40 px e respiro vertical; sublinhado do item ativo coincide com o divisor |
+| FG8 | Divisor do cabeçalho é uma linha CSS de 1 px em `primary/30`, não o `header-divider.svg` | O SVG tem traço de 0,3 px e `preserveAspectRatio="none"`: esticado a 1 px ficaria 3x mais forte |
+| FG9 | Criadores e Aprenda no cabeçalho usam `text-secondary` (Figma: `foreground`) e são texto não interativo com "(em breve)" para leitores de tela | Itens fora do escopo não podem simular funcionalidade; aparência "desabilitada" |
+| FG10 | Cor `destructive` (#F2766B) não existe no Figma; adicionada para erros de formulário | AA >= 5,4:1 sobre ink, surface-card, surface-raised e surface-dark |
+| FG11 | Tab bar mobile: ícones pintados com `mask` + `currentColor` (os SVGs trazem a cor fixa; o ativo precisa de accent e o inativo de text-secondary) | Estado ativo derivado da rota |
+| FG12 | Cabeçalho mobile (< 768 px) com wordmark + botão de menu (Sheet) não existe no Figma; derivado | Os frames mobile só definem a tab bar |
+| FG13 | Roboto Mono: só subconjuntos latin e latin-ext, pesos 400/500/700 (`@fontsource/roboto-mono@5.3.0`, `font-display: swap`) | pt-BR cabe em latin; evita baixar cirílico/grego/vietnamita |
+
+Itens "em breve" usam `opacity-75` sobre essas cores: `text-secondary` a 75 % fica 5,75:1 sobre ink, 5,42:1 sobre card, 5,10:1 sobre raised e 4,83:1 sobre dark; `foreground` a 75 % fica entre 8,1:1 e 9,8:1. **Não** usar `ComingSoon` com o token `secondary` (#B39463), que cai para 3,6–4,2:1 a 75 %.
+
+Contraste (WCAG AA, texto >= 4,5:1) verificado para os pares de tokens usados: `text-secondary` #CFB28C sobre ink 9,5, card 8,7, dark 7,4; `secondary` #B39463 (placeholder) sobre ink 6,7, card 6,1, dark 5,2; `text-accent` #E89B55 sobre ink 8,5, card 7,7, dark 6,6; ink sobre `primary` #D28A4C 6,9 (botões). Nenhuma substituição de cor foi necessária.
+
+A preencher no Step 18: ajustes finais de assets e contraste.
 
 ## 17. Decisões de UX
 
@@ -308,6 +325,15 @@ A preencher no Step 3 e no Step 18: substituições de assets, fontes e ajustes 
 | D4  | Checkout: com carteira cadastrada, os campos da carteira vêm dela e ficam travados; sem carteira cadastrada, ficam editáveis. Campos do coletor editáveis, pré-preenchidos do perfil. |
 | D5  | "Usar outra carteira?" libera os campos para uma carteira avulsa válida só para este pedido (não é salva); contrato `WalletSelection` (`saved` ou `oneOff`).                          |
 | D6  | Linhas de um pedido pendente ficam travadas no carrinho (`CART_ITEM_LOCKED`) até o desfecho.                                                                                          |
+
+| S3-1 | Itens fora do escopo (Criadores, Aprenda, Favoritos na tab bar, entradas editoriais/suporte/atividade do rodapé, redes sociais): **não interativos**, renderizados por `ComingSoon` com três sinais: opacidade 75 % (dica visual que existe em toque, onde `title` não aparece; contraste >= 4,8:1 em todas as superfícies, ver §16), `title="Em breve"` e "(em breve)" para leitores de tela. Redes sociais: imagem decorativa (`alt=""`) + nome em texto sr-only, em vez de `img alt` dentro de lista. Nunca simulam sucesso nem apontam para páginas falsas. |
+| S3-2 | Cabeçalho: item ativo derivado da rota (`getActiveNavItem`): Início em `/`, login, cadastro e conta; Mercado em detalhe, carrinho, checkout e pedido (notas do Figma). `aria-current` é decidido pelo layout (`NavLink`), não pelo casamento de caminho do roteador, porque Início, Mercado e Buscar compartilham `/`. |
+| S3-3 | Buscar (cabeçalho e botão central da tab bar) é link para `/#busca`; Mercado aponta para `/#catalogo`. Os steps do catálogo (8) devem criar esses âncoras (`id="busca"` no campo de busca, `id="catalogo"` na grade). |
+| S3-4 | Contador do carrinho: prop `cartCount`, badge só com inteiro > 0, rótulo "Carrinho, N itens"; acima de 99 o badge mostra "99+" e o rótulo mantém o número exato. O valor virá da query do carrinho (Step 11). |
+| S3-5 | Newsletter do rodapé (fora do escopo, brief §3): valida o e-mail (Zod) e responde "Newsletter indisponível nesta demonstração. Seu e-mail não foi enviado."; nunca mostra sucesso. |
+| S3-6 | Rodapé: "Meu perfil" -> `/account/profile`; Coleções -> `/?collections=<slug>`; "Lista de interesse" e demais entradas são texto (não existe tela de favoritos na arquitetura). E-mail `mailto:contato@email.com` e telefone `tel:+551140028922` são links reais. |
+| S3-7 | Rotas ainda inexistentes (`/login`, `/cart`, `/account/profile`) ficam em `src/lib/paths.ts` tipadas como `string`; estreitar para literais quando cada rota existir. |
+| S3-8 | Toaster (Sonner) montado uma vez na raiz, `aria-live="polite"`, rótulo "Notificações" (sem a dica de atalho do Sonner), posicionado acima da tab bar no mobile; toasts de erro via `notifyError` duram 8 s. Falhas críticas (`assertive`) ficam para os steps de pagamento/sessão. |
 
 A preencher nos Steps 8–14: decisões adicionais tomadas na implementação.
 

@@ -45,4 +45,13 @@ describe('NotFound', () => {
     await screen.findByRole('heading', { level: 1 })
     expect(document.title).toBe('Página não encontrada · Kurio')
   })
+
+  it('asks search engines not to index the page', async () => {
+    renderNotFound()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex',
+    )
+  })
 })

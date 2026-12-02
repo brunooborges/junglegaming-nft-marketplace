@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
-import { enableMocks } from '@/mocks/enable'
 import './index.css'
 
 async function bootstrap(): Promise<void> {
@@ -9,7 +8,12 @@ async function bootstrap(): Promise<void> {
   if (!container) throw new Error('Elemento #root não encontrado em index.html')
 
   try {
-    await enableMocks()
+    // A condição precisa estar aqui, em volta do import dinâmico: só assim o Vite a resolve em
+    // build e o chunk do MSW não entra no bundle de produção (verificado em dist/assets).
+    if (import.meta.env.VITE_ENABLE_MOCKS === 'true') {
+      const { enableMocks } = await import('@/mocks/enable')
+      await enableMocks(true)
+    }
   } catch (error: unknown) {
     console.error('Falha ao iniciar o MSW; seguindo sem mocks.', error)
   }

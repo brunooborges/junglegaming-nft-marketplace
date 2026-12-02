@@ -18,6 +18,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
+      // Sem frame tablet no Figma: 768 px deriva do desktop (ARCHITECTURE.md §16, FG2).
+      name: 'tablet',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } },
+    },
+    {
       // Perfil mobile do Chrome em 390x844 (largura de referência do Figma).
       name: 'mobile-chromium',
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },

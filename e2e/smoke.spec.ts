@@ -10,6 +10,8 @@ test('home page loads and shows the main heading', async ({ page }) => {
 
 test('skip link moves focus to the main content', async ({ page }) => {
   await page.goto('/')
+  // The SPA renders after the script runs: pressing Tab earlier would find nothing to focus.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
   await page.keyboard.press('Tab')
   const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo' })

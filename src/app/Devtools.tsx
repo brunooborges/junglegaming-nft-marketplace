@@ -1,15 +1,22 @@
 import { lazy, Suspense } from 'react'
 
-// Carregadas por import dinâmico: não entram no bundle de produção.
-const RouterDevtools = lazy(() =>
-  import('@tanstack/react-router-devtools').then((m) => ({ default: m.TanStackRouterDevtools })),
-)
-const QueryDevtools = lazy(() =>
-  import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
-)
+// `import.meta.env.DEV` is a build-time constant: in production Rollup removes these branches
+// together with the dynamic imports, so no devtools chunk is emitted at all.
+const RouterDevtools = import.meta.env.DEV
+  ? lazy(() =>
+      import('@tanstack/react-router-devtools').then((m) => ({
+        default: m.TanStackRouterDevtools,
+      })),
+    )
+  : null
+const QueryDevtools = import.meta.env.DEV
+  ? lazy(() =>
+      import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
+    )
+  : null
 
 export function Devtools() {
-  if (!import.meta.env.DEV) return null
+  if (!RouterDevtools || !QueryDevtools) return null
 
   return (
     <Suspense fallback={null}>
