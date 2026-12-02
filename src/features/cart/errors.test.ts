@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type ApiErrorInit } from '@/lib/http/api-error'
-import { addToCartErrorMessage, isStockError } from './errors'
+import {
+  addToCartErrorMessage,
+  cartActionErrorMessage,
+  couponErrorMessage,
+  isStockError,
+  shouldRefreshCart,
+} from './errors'
 
 function apiError(init: Partial<ApiErrorInit> & Pick<ApiErrorInit, 'code'>): ApiError {
   return new ApiError({ kind: 'http', status: 409, message: 'mensagem do servidor', ...init })
@@ -78,5 +84,85 @@ describe('isStockError', () => {
     expect(isStockError(apiError({ code: 'QUANTITY_EXCEEDS_AVAILABLE' }))).toBe(true)
     expect(isStockError(apiError({ code: 'NFT_NOT_FOUND', status: 404 }))).toBe(false)
     expect(isStockError(new Error('x'))).toBe(false)
+  })
+})
+
+describe('cartActionErrorMessage', () => {
+  it('explains a quantity above the stock with the real limit', () => {
+    const error = apiError({
+      code: 'QUANTITY_EXCEEDS_AVAILABLE',
+      details: { available: 2, maxPerOrder: 5, inCart: 2 },
+    })
+    expect(cartActionErrorMessage(error)).toBe('Quantidade acima do disponível: o máximo é 2.')
+    expect(cartActionErrorMessage(apiError({ code: 'QUANTITY_EXCEEDS_AVAILABLE' }))).toBe(
+      'Quantidade acima do disponível para esta edição.',
+    )
+  })
+
+  it('explains locked and missing lines', () => {
+    expect(cartActionErrorMessage(apiError({ code: 'CART_ITEM_LOCKED' }))).toBe(
+      'Este item está em processamento em um pedido e não pode ser alterado.',
+    )
+    expect(cartActionErrorMessage(apiError({ code: 'CART_ITEM_NOT_FOUND', status: 404 }))).toBe(
+      'Este item já não está no carrinho.',
+    )
+  })
+
+  it('falls back to the transport message for network failures and to a generic one otherwise', () => {
+    const network = new ApiError({
+      kind: 'network',
+      code: 'NETWORK_ERROR',
+      message: 'Sem conexão.',
+    })
+    expect(cartActionErrorMessage(network)).toBe('Sem conexão.')
+    expect(cartActionErrorMessage(new Error('x'))).toBe(
+      'Não foi possível atualizar o carrinho. Tente novamente.',
+    )
+    expect(cartActionErrorMessage(apiError({ code: 'FORBIDDEN', status: 403 }))).toBe(
+      'Não foi possível atualizar o carrinho. Tente novamente.',
+    )
+  })
+
+  it('refreshes the cart after stock, lock and missing-line conflicts only', () => {
+    expect(shouldRefreshCart(apiError({ code: 'CART_ITEM_NOT_FOUND', status: 404 }))).toBe(true)
+    expect(shouldRefreshCart(apiError({ code: 'CART_ITEM_LOCKED' }))).toBe(true)
+    expect(shouldRefreshCart(apiError({ code: 'QUANTITY_EXCEEDS_AVAILABLE' }))).toBe(true)
+    expect(shouldRefreshCart(apiError({ code: 'COUPON_INVALID', status: 400 }))).toBe(false)
+    expect(shouldRefreshCart(new Error('x'))).toBe(false)
+  })
+})
+
+describe('couponErrorMessage', () => {
+  it('maps each coupon failure by code', () => {
+    expect(couponErrorMessage(apiError({ code: 'COUPON_INVALID', status: 400 }))).toBe(
+      'Cupom inválido. Confira o código e tente de novo.',
+    )
+    expect(couponErrorMessage(apiError({ code: 'COUPON_EXPIRED', status: 400 }))).toBe(
+      'Este cupom expirou.',
+    )
+  })
+
+  it('shows the minimum subtotal formatted as money', () => {
+    const error = apiError({
+      code: 'COUPON_MIN_SUBTOTAL',
+      status: 400,
+      details: { minSubtotal: '1.0' },
+    })
+    expect(couponErrorMessage(error)).toBe('Este cupom exige um subtotal mínimo de 1.00 ETH.')
+    expect(couponErrorMessage(apiError({ code: 'COUPON_MIN_SUBTOTAL', status: 400 }))).toBe(
+      'O subtotal do carrinho não atinge o mínimo deste cupom.',
+    )
+  })
+
+  it('uses a generic message for anything else', () => {
+    expect(couponErrorMessage(new Error('x'))).toBe(
+      'Não foi possível aplicar o cupom. Tente novamente.',
+    )
+    const offline = new ApiError({
+      kind: 'network',
+      code: 'NETWORK_ERROR',
+      message: 'Sem conexão.',
+    })
+    expect(couponErrorMessage(offline)).toBe('Sem conexão.')
   })
 })

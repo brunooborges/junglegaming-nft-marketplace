@@ -129,6 +129,44 @@ describe('createSocketManager', () => {
     expect(sockets.current()).toBeNull()
   })
 
+  it('leaves no half-open connection on the server when it closes in the same tick it opened', async () => {
+    const sockets = manager()
+
+    // Abre e fecha na mesma volta, como o efeito duplo do StrictMode (carry-over do Passo 6).
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      sockets.connect(null)
+      sockets.disconnect()
+    }
+    await settle()
+
+    expect(app.socket.size()).toBe(0)
+  })
+
+  it('opens its WebSocket through the CURRENT global, not the one that existed at import time', () => {
+    // O MSW troca `globalThis.WebSocket` depois que o engine.io foi avaliado (build de demo).
+    const opened: string[] = []
+    class SpySocket extends EventTarget {
+      constructor(url: string | URL) {
+        super()
+        opened.push(String(url))
+      }
+      close(): void {
+        // sem conexão real
+      }
+    }
+    vi.stubGlobal('WebSocket', SpySocket)
+    const sockets = createSocketManager({ url: 'http://localhost:3000' })
+
+    try {
+      sockets.connect(null)
+      expect(opened).toHaveLength(1)
+      expect(opened[0]).toMatch(/^ws:\/\/localhost:3000\/socket\.io\/\?.*transport=websocket/)
+    } finally {
+      sockets.disconnect()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('does nothing visible when disconnect is called without a socket', () => {
     const sockets = manager()
     const listener = vi.fn()

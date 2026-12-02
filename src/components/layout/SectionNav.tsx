@@ -22,18 +22,14 @@ export function SectionNav({ orientation, label, onNavigate, className }: Sectio
 
   return (
     <nav aria-label={label} className={className}>
-      <ul
-        className={cn(
-          'flex',
-          isHorizontal ? 'h-full items-stretch gap-6 lg:gap-10' : 'flex-col gap-1',
-        )}
-      >
+      <ul className={cn('flex', isHorizontal ? 'items-start gap-6 lg:gap-10' : 'flex-col gap-1')}>
         {NAV_ITEMS.map((item) => {
           const target = item.to
           const isActive = item.section !== null && item.section === active
           const itemClasses = cn(
             'relative flex items-center',
-            isHorizontal ? 'h-full text-base' : 'min-h-12 px-3 text-body-lg',
+            // Figma: texto de 22 px no topo da linha de 24 px do cabeçalho; o sublinhado termina na base (69 px).
+            isHorizontal ? 'h-[45px] items-start text-base/[22px]' : 'min-h-12 px-3 text-body-lg',
           )
 
           return (

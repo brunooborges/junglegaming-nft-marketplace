@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NftCard } from '@/features/catalog'
 import { relatedQueryOptions } from '../queries'
+import { SECTION_HEADING } from './section-heading'
 
 interface RelatedSectionProps {
   nftId: string
@@ -9,7 +10,9 @@ interface RelatedSectionProps {
 }
 
 const RELATED_COUNT = 4
-const GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 md:gap-x-6'
+// Figma: cartões de 219,5 px com 26 px de intervalo, alinhados à esquerda (a faixa tem 5; o contrato devolve até 4).
+const GRID =
+  'grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 md:gap-x-6 min-[78rem]:grid-cols-[repeat(4,219.5px)] min-[78rem]:gap-x-[26px]'
 
 /**
  * CAT-5: até quatro NFTs (mesma coleção, depois mesma rede), com o mesmo cartão do catálogo. É
@@ -41,17 +44,17 @@ export function RelatedSection({ nftId, collectionSlug }: RelatedSectionProps) {
   const title = isSameCollection ? 'Mais desta coleção' : 'Você também pode gostar'
 
   return (
-    <section aria-labelledby="relacionados-titulo" className="mt-12 flex flex-col gap-6">
-      <h2
-        id="relacionados-titulo"
-        className="border-b border-border pb-3 text-body-lg font-bold text-text-accent"
-      >
+    <section
+      aria-labelledby="relacionados-titulo"
+      className="mt-12 flex flex-col gap-6 lg:mt-[90px]"
+    >
+      <h2 id="relacionados-titulo" className={SECTION_HEADING}>
         {title}
       </h2>
       <ul aria-label={title} className={GRID}>
         {data.items.map((item) => (
           <li key={item.id}>
-            <NftCard nft={item} />
+            <NftCard nft={item} related />
           </li>
         ))}
       </ul>

@@ -17,36 +17,31 @@ interface SiteHeaderProps {
   account?: AccountSummary | null
 }
 
+/** Ícone de 20 px do Figma; a área de toque (40 px) vem do pseudo-elemento, sem mexer no espaçamento. */
+const ICON_LINK =
+  'relative isolate inline-flex size-5 items-center justify-center after:absolute after:-inset-2.5 after:-z-10 after:rounded-lg after:transition-colors hover:after:bg-surface-raised'
+
 export function SiteHeader({ cartCount, account }: SiteHeaderProps) {
   const redirect = useLoginRedirect()
 
   return (
     <header className="bg-background">
-      <div className="relative container-page flex h-14 items-center justify-between gap-4">
-        <div className="flex flex-1 items-center">
+      <div className="relative container-page flex h-14 items-center justify-between gap-4 md:h-[69px] md:items-start md:pt-6">
+        <div className="flex flex-1 items-center md:mt-2 md:items-start lg:w-40 lg:flex-none">
           <NavLink
             to={PATHS.home}
             aria-label="Kurio, ir para o início"
-            className="rounded-sm text-sm font-bold tracking-wordmark text-foreground"
+            className="rounded-sm text-sm/4 font-bold tracking-wordmark text-foreground"
           >
             KURIO
           </NavLink>
         </div>
 
-        <SectionNav
-          orientation="horizontal"
-          label="Seções do site"
-          className="hidden h-full md:block"
-        />
+        <SectionNav orientation="horizontal" label="Seções do site" className="hidden md:block" />
 
-        <div className="flex flex-1 items-center justify-end gap-3">
-          <div className="hidden items-center gap-3 md:flex">
-            <NavLink
-              to={PATHS.home}
-              hash="busca"
-              aria-label="Buscar"
-              className="inline-flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-raised"
-            >
+        <div className="flex flex-1 items-center justify-end gap-3 lg:flex-none">
+          <div className="hidden items-center gap-3 md:flex lg:gap-7">
+            <NavLink to={PATHS.home} hash="busca" aria-label="Buscar" className={ICON_LINK}>
               <img src={searchSrc} alt="" className="size-5" />
             </NavLink>
             <CartLink count={cartCount} />
@@ -63,9 +58,9 @@ export function SiteHeader({ cartCount, account }: SiteHeaderProps) {
                 </Button>
               </>
             ) : (
-              <Button asChild className="h-[35px] gap-1 px-3 font-medium">
+              <Button asChild className="h-[35px] w-[100px] gap-1 px-0 font-medium">
                 <Link to={PATHS.login} search={{ redirect }}>
-                  <img src={loginSrc} alt="" className="h-[17px] w-[17.8px]" />
+                  <img src={loginSrc} alt="" className="size-5" />
                   Entrar
                 </Link>
               </Button>
@@ -76,7 +71,7 @@ export function SiteHeader({ cartCount, account }: SiteHeaderProps) {
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-primary/30 md:inset-x-6"
+          className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-primary/30 md:inset-x-6 md:origin-bottom md:scale-y-50 md:bg-primary/[0.62]"
         />
       </div>
     </header>

@@ -92,7 +92,11 @@ export function RegisterForm({ layout, onSuccess }: RegisterFormProps) {
       <p role="alert" className="text-center text-caption text-destructive empty:sr-only">
         {errors.form}
       </p>
-      <Button type="submit" disabled={isPending} className={`${SUBMIT_CLASS[layout]} mt-3`}>
+      <Button
+        type="submit"
+        disabled={isPending}
+        className={`${SUBMIT_CLASS[layout]} ${layout === 'page' ? 'mt-7' : 'mt-3'}`}
+      >
         {isPending ? 'Criando…' : layout === 'page' ? 'Criar perfil' : 'Criar conta'}
       </Button>
     </form>

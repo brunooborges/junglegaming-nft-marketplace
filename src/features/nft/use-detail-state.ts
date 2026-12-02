@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Edition, NftDetail } from '@/contracts'
 import { useAddToCart } from '@/features/cart'
@@ -19,7 +20,7 @@ export interface DetailState {
   isAdding: boolean
   /** Adiciona a edição e a quantidade escolhidas ao carrinho (CART-2). */
   addToCart: () => Promise<boolean>
-  /** "Comprar": hoje adiciona ao carrinho; o carrinho (Passo 11) passa a abrir em seguida. */
+  /** "Comprar": adiciona ao carrinho e, se o servidor aceitou, abre o carrinho. */
   buyNow: () => Promise<void>
 }
 
@@ -32,6 +33,7 @@ export interface DetailState {
 export function useDetailState(nft: NftDetail): DetailState {
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [requested, setRequested] = useState(1)
+  const navigate = useNavigate()
   const favorite = useFavorite(nft.id)
   const { addToCart: addItem, isPending: isAdding } = useAddToCart()
   useApplyPendingFavorite(nft.id)
@@ -71,8 +73,7 @@ export function useDetailState(nft: NftDetail): DetailState {
     isAdding,
     addToCart,
     buyNow: async () => {
-      // TODO(step-11): navegar para o carrinho depois de adicionar (a rota ainda não existe).
-      await addToCart()
+      if (await addToCart()) await navigate({ to: '/cart' })
     },
   }
 }

@@ -1,5 +1,6 @@
 import type { NftDetail } from '@/contracts'
 import { NETWORK_LABELS } from '../format'
+import { SECTION_HEADING, SECTION_HEADING_ACTIVE } from './section-heading'
 
 interface DetailsSectionProps {
   nft: NftDetail
@@ -19,12 +20,12 @@ export function DetailsSection({ nft }: DetailsSectionProps) {
     ['Contrato', nft.contractAddress],
   ]
   return (
-    <section aria-labelledby="detalhes-titulo" className="mt-12 flex flex-col gap-4">
-      <h2
-        id="detalhes-titulo"
-        className="border-b border-border pb-3 text-body-lg font-bold text-text-accent"
-      >
-        Detalhes do NFT
+    <section
+      aria-labelledby="detalhes-titulo"
+      className="mt-12 flex flex-col gap-4 lg:mt-[88px] lg:gap-[13px]"
+    >
+      <h2 id="detalhes-titulo" className={SECTION_HEADING}>
+        <span className={SECTION_HEADING_ACTIVE}>Detalhes do NFT</span>
       </h2>
       <dl className="grid gap-x-6 gap-y-3 text-body sm:grid-cols-[max-content_1fr]">
         {rows.map(([term, value]) => (

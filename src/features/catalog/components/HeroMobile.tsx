@@ -10,23 +10,24 @@ export function HeroMobile() {
   return (
     <section
       aria-label="Boas-vindas"
-      className="relative flex min-h-[190px] items-stretch gap-3 overflow-hidden rounded-[30px] bg-no-repeat p-4 md:hidden"
+      className="relative flex min-h-[190px] items-stretch gap-2 overflow-hidden rounded-[30px] bg-no-repeat px-4 py-0 md:hidden"
       style={{ backgroundImage: `url("${maskSrc}")`, backgroundSize: '100% 100%' }}
     >
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
-        <p className="text-caption/4 font-medium">{HERO_COPY.welcome}</p>
-        <h2 className="text-body-lg/[1.8125rem] font-bold">
+      {/* Figma 70395:240: textos de 12 px empilhados do topo (o `cn` descarta `text-xs` com classe de cor, então o tamanho vai literal). */}
+      <div className="flex min-w-0 flex-1 flex-col pt-1.5">
+        <p className="text-[12px]/4 font-medium">{HERO_COPY.welcome}</p>
+        <h2 className="mt-[5px] text-body-lg/[1.8125rem] font-bold">
           {HERO_COPY.mobileTitle.map((line) => (
             <span key={line} className="block">
               {line}
             </span>
           ))}
         </h2>
-        <p className="text-caption/[1.125rem] text-text-secondary">{HERO_COPY.mobileText}</p>
+        <p className="mt-[7px] text-[12px]/[18px] text-text-secondary">{HERO_COPY.mobileText}</p>
         <Link
           to="/"
           hash={CATALOG_ANCHOR_ID}
-          className="flex w-fit items-center gap-2 text-caption font-bold text-text-accent"
+          className="flex w-fit items-center gap-2 text-[12px]/4 font-bold text-text-accent"
         >
           {HERO_COPY.cta}
           <img
@@ -39,7 +40,7 @@ export function HeroMobile() {
           />
         </Link>
       </div>
-      <div className="relative w-[138px] shrink-0 self-center">
+      <div className="relative mt-2.5 w-[138px] shrink-0 self-start">
         <img
           src={ART_PATHS[0]}
           alt={HERO_COPY.imageAlt}
@@ -54,7 +55,7 @@ export function HeroMobile() {
           width={ART_SIZE}
           height={ART_SIZE}
           loading="eager"
-          className="absolute -bottom-3 -left-5 size-[58px] rounded-2xl border-2 border-ink object-cover"
+          className="absolute -bottom-2 left-3.5 size-[58px] rounded-2xl object-cover"
         />
       </div>
       <img
@@ -63,7 +64,7 @@ export function HeroMobile() {
         aria-hidden="true"
         width={33}
         height={7}
-        className="absolute bottom-2 left-1/2 -translate-x-1/2"
+        className="absolute bottom-1.5 left-1/2 -translate-x-1/2"
       />
     </section>
   )

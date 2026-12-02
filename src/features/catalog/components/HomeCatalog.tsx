@@ -94,7 +94,10 @@ export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps)
   const featured = highlights.data?.featured ?? null
 
   return (
-    <section aria-label="Catálogo" className="container-page flex flex-col gap-6 py-6 md:py-10">
+    <section
+      aria-label="Catálogo"
+      className="container-page flex flex-col gap-4 py-6 max-md:px-6 max-md:pt-10 md:gap-6 md:py-10 lg:pt-6 lg:pb-10"
+    >
       <SearchField
         urlQuery={search.q}
         onCommit={commitQuery}
@@ -110,8 +113,9 @@ export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps)
       />
       {intro}
       <div className="grid gap-12 lg:grid-cols-[310px_1fr]">
-        <aside aria-label="Filtros" className="hidden flex-col gap-12 lg:flex">
+        <aside aria-label="Filtros" className="hidden flex-col gap-6 lg:flex">
           <FiltersPanel
+            hideBoxes
             search={search}
             facets={facets}
             onChange={(next) => {
@@ -121,7 +125,7 @@ export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps)
           {featured ? <FeaturedBanner nft={featured} /> : null}
           {highlights.isPending ? <Skeleton className="h-[470px] w-full" /> : null}
         </aside>
-        <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8 max-md:gap-4 lg:gap-[27px]">
           <CatalogToolbar
             search={search}
             onChange={(next) => {

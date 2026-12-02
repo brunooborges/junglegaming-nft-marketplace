@@ -7,7 +7,7 @@ const EAGER_CARDS = 3
 
 /** Duas colunas com a da direita 32 px mais baixa (Figma mobile); três colunas retas a partir de md. */
 const GRID_CLASS =
-  'grid grid-cols-2 gap-x-4 gap-y-4 pb-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10 md:pb-0 lg:gap-y-[72px] [&>*:nth-child(even)]:translate-y-8 md:[&>*:nth-child(even)]:translate-y-0'
+  'grid grid-cols-2 gap-x-4 gap-y-4 pb-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10 md:pb-0 lg:gap-x-[34px] lg:gap-y-[76px] [&>*:nth-child(even)]:translate-y-8 md:[&>*:nth-child(even)]:translate-y-0'
 
 interface CatalogGridProps {
   items: readonly NftSummary[]

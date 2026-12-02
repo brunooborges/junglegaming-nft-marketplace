@@ -1,4 +1,10 @@
-import { io, type ManagerOptions, type Socket, type SocketOptions } from 'socket.io-client'
+import {
+  io,
+  WebSocket as EngineWebSocket,
+  type ManagerOptions,
+  type Socket,
+  type SocketOptions,
+} from 'socket.io-client'
 import { env } from '@/lib/env'
 
 /**
@@ -7,6 +13,22 @@ import { env } from '@/lib/env'
  * expiração, e o Passo 10 registra os listeners no socket atual. Um socket por identidade: o
  * anterior é fechado e perde todos os listeners antes de o novo existir.
  */
+
+/**
+ * Transporte `websocket` do engine.io que resolve `globalThis.WebSocket` a CADA conexão. O engine.io
+ * guarda o construtor quando o módulo é avaliado; o MSW (build de demo) troca `globalThis.WebSocket`
+ * depois disso (`enableMocks` roda antes do render, não antes dos imports), então sem isto o app abria
+ * um WebSocket de verdade, recusado pelo servidor estático. Mesmo nome (`websocket`) e mesmo protocolo.
+ */
+class LateBoundWebSocket extends EngineWebSocket {
+  override createSocket(uri: string, protocols: string | string[] | undefined): WebSocket {
+    return protocols === undefined ? new WebSocket(uri) : new WebSocket(uri, protocols)
+  }
+}
+
+/** Fábrica padrão: `io` com o transporte de ligação tardia (as opções recebidas seguem `transports: ['websocket']`). */
+const defaultFactory: SocketFactory = (url, options) =>
+  io(url, { ...options, transports: [LateBoundWebSocket] })
 
 export type SocketFactory = (
   url: string,
@@ -54,7 +76,7 @@ function releaseSocket(socket: Socket): void {
 }
 
 export function createSocketManager(options: SocketManagerOptions = {}): SocketManager {
-  const factory: SocketFactory = options.factory ?? io
+  const factory: SocketFactory = options.factory ?? defaultFactory
   const listeners = new Set<SocketListener>()
   let socket: Socket | null = null
   let generation = 0

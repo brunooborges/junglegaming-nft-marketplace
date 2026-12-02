@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { Slider as SliderPrimitive } from 'radix-ui'
 
 /**
- * Slider de uma ou duas alças. Faixa de repouso em `border-soft`, trecho ativo em `primary` e alças
+ * Slider de uma ou duas alças. Faixa e trecho ativo, ambos em `primary` (como no Figma: as alças marcam o intervalo) e alças
  * de 21 px com anel de 3 px na cor da página (Figma, faixa de preço). O nome acessível de cada alça
  * vem de `thumbLabels` (uma por valor).
  */
@@ -35,7 +35,7 @@ function Slider({
     >
       <SliderPrimitive.Track
         data-slot="slider-track"
-        className="relative h-1 w-full grow overflow-hidden rounded-full bg-border-soft"
+        className="relative h-1 w-full grow overflow-hidden rounded-full bg-primary"
       >
         <SliderPrimitive.Range data-slot="slider-range" className="absolute h-full bg-primary" />
       </SliderPrimitive.Track>

@@ -50,7 +50,7 @@ export function FavoriteButton({ favorite, variant }: FavoriteButtonProps) {
     <Button
       {...common}
       variant="outline"
-      className="h-10 w-[130px] gap-2 border-primary px-0 text-body font-medium text-text-accent aria-disabled:opacity-70"
+      className="h-10 w-[130px] gap-2 border-primary px-0 text-[14px] font-medium text-text-accent aria-disabled:opacity-70"
     >
       {icon}
       Favoritar

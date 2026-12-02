@@ -18,7 +18,7 @@ export function CartLink({ count, className }: CartLinkProps) {
       to={linkTo(PATHS.cart)}
       aria-label={getCartLabel(count)}
       className={cn(
-        'inline-flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-raised',
+        'relative isolate inline-flex h-6 w-[31px] items-center justify-start after:absolute after:-inset-2.5 after:-z-10 after:rounded-lg after:transition-colors hover:after:bg-surface-raised',
         className,
       )}
     >

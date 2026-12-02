@@ -1,7 +1,7 @@
 /**
  * Caminhos das rotas do app. `login`, `register` e `checkout` já existem na árvore de rotas
- * (Passo 7) e são literais: o `to` do TanStack volta a ser checado pelo compilador. `cart`
- * (Passo 11) e `profile` (Passo 12) seguem como `string` até os arquivos de rota existirem;
+ * (Passo 7) e são literais: o `to` do TanStack volta a ser checado pelo compilador. `cart` virou
+ * literal no Passo 11; `profile` (Passo 14) segue como `string` até o arquivo de rota existir;
  * `account`, `nft` e `orders` são só prefixos de seção (não são rotas por si), usados em nav.ts.
  * O detalhe do NFT (`/nft/$nftId`, Passo 9) é uma rota real: links usam `to="/nft/$nftId"`.
  */
@@ -20,9 +20,8 @@ export const PATHS = {
   account: '/account',
   nft: '/nft',
   orders: '/orders',
-  // TODO(step-11): estreitar para '/cart' quando a rota existir.
-  cart: '/cart' as PendingPath,
-  // TODO(step-12): estreitar para '/account/profile' quando a rota existir.
+  cart: '/cart',
+  // TODO(step-14): estreitar para '/account/profile' quando a rota existir.
   profile: '/account/profile' as PendingPath,
 } as const
 

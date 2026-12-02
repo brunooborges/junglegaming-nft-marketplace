@@ -1,0 +1,159 @@
+import { Link } from '@tanstack/react-router'
+import { cn } from 'cn'
+import { PackageCheckIcon } from 'lucide-react'
+import type { Network, Order, WalletType } from '@/contracts'
+import { formatPrice } from '@/features/catalog'
+import { formatReceiptDate, shortHash } from '../receipt-format'
+
+const NETWORK_NAMES: Record<Network, string> = {
+  ethereum: 'Ethereum',
+  polygon: 'Polygon',
+  solana: 'Solana',
+}
+
+const WALLET_TYPE_NAMES: Record<WalletType, string> = {
+  metamask: 'MetaMask',
+  walletconnect: 'WalletConnect',
+  coinbase: 'Coinbase Wallet',
+}
+
+interface ReceiptProps {
+  /** Pedido `confirmed`: o recibo é o snapshot (`items`, taxas, total e `receipt`), nunca o catálogo atual. */
+  order: Order
+  /** Modal sobre a tela (desktop) ou página (mobile). */
+  variant: 'modal' | 'page'
+  titleId: string
+}
+
+/**
+ * Recibo (Figma 11:4385). Só é montado para pedidos confirmados e vem do snapshot do pedido: mudar o
+ * preço no catálogo depois da compra não o altera. O hash da transação é texto: o explorador simulado
+ * (O2, `/explorer/tx/$hash`) não existe nesta versão e um link quebrado seria pior que nenhum.
+ */
+export function Receipt({ order, variant, titleId }: ReceiptProps) {
+  const receipt = order.receipt
+  if (receipt === null) return null
+  const isModal = variant === 'modal'
+  return (
+    <div className="flex flex-col">
+      <header className="flex flex-col items-center gap-3 px-6 pt-8 pb-5">
+        <PackageCheckIcon
+          aria-hidden="true"
+          className="size-[60px] text-primary"
+          strokeWidth={1.25}
+        />
+        <h1 id={titleId} className="text-center text-base font-bold text-text-secondary">
+          Seus NFTs agora estão na sua carteira
+        </h1>
+      </header>
+
+      <dl
+        className={cn(
+          'grid grid-cols-2 gap-x-4 gap-y-3 border-y border-primary/40 px-6 py-3 text-[13px] text-text-secondary',
+          isModal ? 'md:grid-cols-[1.4fr_1fr_1fr_1fr] md:divide-x md:divide-primary/60' : '',
+        )}
+      >
+        <MetaCell label="ID da transação">
+          <span title={receipt.txHash}>{shortHash(receipt.txHash)}</span>
+        </MetaCell>
+        <MetaCell label="Data">{formatReceiptDate(receipt.confirmedAt)}</MetaCell>
+        <MetaCell label="Total">{formatPrice(order.total)}</MetaCell>
+        <MetaCell label="Carteira">{WALLET_TYPE_NAMES[order.wallet.walletType]}</MetaCell>
+      </dl>
+
+      <section aria-labelledby={`${titleId}-detalhes`} className="px-6 pt-5 pb-2 md:px-[44px]">
+        <h2 id={`${titleId}-detalhes`} className="text-[13px] font-bold">
+          Detalhes da transação
+        </h2>
+        <table className="mt-3 w-full text-left">
+          <thead>
+            <tr className="border-b border-primary/50 text-[13px]">
+              <th scope="col" className="pb-2 font-bold">
+                NFTs
+              </th>
+              <th scope="col" className="pb-2 text-center font-bold">
+                Edições
+              </th>
+              <th scope="col" className="pb-2 text-right font-bold">
+                Subtotal
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item) => (
+              <tr key={item.cartItemId}>
+                <td className="py-2 pr-2">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={item.image.src}
+                      alt=""
+                      width={item.image.width}
+                      height={item.image.height}
+                      className="size-[54px] shrink-0 rounded-[5px] object-cover"
+                    />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="text-[14px] font-bold">{item.name}</span>
+                      <span className="text-[12px] text-secondary">
+                        Edição: {item.editionLabel}
+                      </span>
+                    </div>
+                  </div>
+                </td>
+                <td className="py-2 text-center text-[13px] text-text-secondary">
+                  (x {item.quantity})
+                </td>
+                <td className="py-2 text-right text-[14px] font-bold text-text-accent">
+                  {formatPrice(item.lineTotal)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <dl className="mt-2 flex flex-col gap-1 border-b border-primary/50 pb-3 text-[14px]">
+          {order.coupon === null ? null : (
+            <div className="flex justify-between gap-4">
+              <dt>Desconto ({order.coupon.code})</dt>
+              <dd>(-) {formatPrice(order.discount)}</dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-4">
+            <dt>Taxa de rede</dt>
+            <dd>{formatPrice(order.networkFee)}</dd>
+          </div>
+          <div className="flex justify-between gap-4 font-bold">
+            <dt>Total</dt>
+            <dd className="text-text-accent">{formatPrice(order.total)}</dd>
+          </div>
+        </dl>
+
+        <p className="mt-3 text-center text-[13px] text-text-secondary">
+          Transação confirmada na {NETWORK_NAMES[order.network]}. A propriedade foi transferida para
+          sua carteira conectada e registrada na rede.
+        </p>
+        <p className="mt-2 text-center text-[12px] break-all text-secondary">
+          Hash da transação: <span data-testid="tx-hash">{receipt.txHash}</span>
+        </p>
+        <div className="flex justify-center py-5">
+          <Link
+            to="/"
+            hash="catalogo"
+            className="inline-flex h-[44px] items-center rounded-[4px] bg-primary px-5 text-[15px] font-bold text-primary-foreground hover:bg-primary/85"
+          >
+            Continuar explorando
+          </Link>
+        </div>
+      </section>
+      <div aria-hidden="true" className="h-[10px] bg-primary" />
+    </div>
+  )
+}
+
+function MetaCell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 md:px-4 md:first:pl-0">
+      <dt className="font-bold">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}

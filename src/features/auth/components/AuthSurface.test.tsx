@@ -70,7 +70,7 @@ describe('AuthSurface', () => {
       </AuthProvider>,
     )
 
-    expect(await screen.findByRole('heading', { name: 'Entrar na sua conta' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByText('Fundo')).not.toBeInTheDocument()
   })

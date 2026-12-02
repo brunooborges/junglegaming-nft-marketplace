@@ -17,14 +17,17 @@ export function PromoCards() {
   const items = highlights.data?.items ?? []
 
   return (
-    <section aria-label="Destaques editoriais" className="container-page py-6 md:py-10">
-      <ul className="grid gap-6 lg:grid-cols-2">
+    <section
+      aria-label="Destaques editoriais"
+      className="container-page py-6 md:py-10 lg:pt-14 lg:pb-[57px]"
+    >
+      <ul className="grid gap-6 lg:grid-cols-2 min-[78rem]:grid-cols-[repeat(2,586px)] min-[78rem]:justify-between">
         {PROMOS.map((promo, index) => {
           const art = items[index]?.image
           return (
             <li
               key={promo.title}
-              className="relative flex min-h-[250px] flex-col overflow-hidden rounded-lg bg-surface-card bg-no-repeat sm:flex-row"
+              className="relative flex min-h-[250px] flex-col overflow-hidden rounded-lg bg-surface-card bg-no-repeat sm:flex-row lg:h-[250px]"
               style={{ backgroundImage: `url("${maskSrc}")`, backgroundSize: '100% 100%' }}
             >
               {art ? (

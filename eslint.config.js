@@ -16,6 +16,8 @@ export default defineConfig(
       'test-results',
       'src/routeTree.gen.ts',
       'public/mockServiceWorker.js',
+      // Capturas e scripts de apoio dos agentes (não são código do produto).
+      '.claude',
     ],
   },
   js.configs.recommended,

@@ -31,7 +31,7 @@ export function SearchField({ urlQuery, onCommit, action }: SearchFieldProps) {
   }, [hash])
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-2 md:gap-4">
       <form
         role="search"
         className="relative flex-1 md:max-w-xl"
@@ -58,7 +58,7 @@ export function SearchField({ urlQuery, onCommit, action }: SearchFieldProps) {
           onChange={(event) => {
             setDraft(event.target.value)
           }}
-          className="h-[45px] rounded-[10px] border-transparent bg-surface-card pl-11 font-bold"
+          className="h-[45px] rounded-[10px] border-transparent bg-surface-card pl-11 font-bold lg:h-12"
         />
       </form>
       {action}

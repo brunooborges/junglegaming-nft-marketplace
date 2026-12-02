@@ -39,6 +39,8 @@ const CLOSE_TRY_AGAIN_LATER = 1013
  * connect_error" (`control.test.ts`) quebra se uma atualização mudar isso.
  */
 const REFUSE_DELAY_MS = 50
+/** `WebSocket.CLOSING`: a partir daqui o socket da página não volta a abrir. */
+const WEBSOCKET_CLOSING = 2
 
 export interface SocketHost {
   db: MockDb
@@ -95,6 +97,14 @@ function createPeer(connection: Connection): SocketPeer {
   }
 }
 
+/** O `WebSocket` da página já está fechando ou fechado. */
+function hasClosed(client: Connection['client']): boolean {
+  const pageSocket: unknown = Reflect.get(client, 'socket')
+  if (!(pageSocket instanceof EventTarget)) return false
+  const state: unknown = Reflect.get(pageSocket, 'readyState')
+  return typeof state === 'number' && state >= WEBSOCKET_CLOSING
+}
+
 /** Heartbeat, token do CONNECT e limpeza no fechamento de um socket já registrado nas salas. */
 function watchClient(client: Connection['client'], peer: SocketPeer, rooms: Rooms): void {
   const heartbeat = setInterval(() => {
@@ -105,10 +115,14 @@ function watchClient(client: Connection['client'], peer: SocketPeer, rooms: Room
     if (packet.kind === 'connect') peer.token = packet.token
     else if (packet.kind === 'disconnect') rooms.leave(peer)
   })
-  client.addEventListener('close', () => {
+  const cleanup = (): void => {
     clearInterval(heartbeat)
     rooms.leave(peer)
-  })
+  }
+  client.addEventListener('close', cleanup)
+  // O cliente pode fechar antes de o MSW entregar a conexão (abre e fecha na mesma volta, como o
+  // efeito duplo do StrictMode): o evento `close` já passou e nunca chegaria ao ouvinte acima.
+  if (hasClosed(client)) cleanup()
 }
 
 /** Dono da sessão válida agora, ou `null` (visitante, token inválido ou expirado). */

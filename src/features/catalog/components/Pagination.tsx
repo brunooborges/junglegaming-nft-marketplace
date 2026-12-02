@@ -43,7 +43,7 @@ export function Pagination({ search, page, totalPages }: PaginationProps) {
   )
 
   return (
-    <nav aria-label="Paginação" className="flex flex-wrap justify-end gap-2">
+    <nav aria-label="Paginação" className="flex flex-wrap justify-end gap-2 lg:mt-[53px]">
       {page > 1 ? arrow('Página anterior', page - 1, 'rotate-90') : null}
       {pageWindow(page, totalPages).map((item, index) =>
         item === 'gap' ? (

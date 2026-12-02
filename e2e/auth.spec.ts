@@ -9,6 +9,26 @@ import { expect, PUBLIC_FIXTURES, test } from './fixtures/mock'
 const ana = PUBLIC_FIXTURES.users.a
 const bia = PUBLIC_FIXTURES.users.b
 const DIALOG_MIN_WIDTH = 768
+/** Rascunho de checkout válido (Passo 12): o que a página lê; um valor fora do schema seria descartado. */
+const VALID_DRAFT = JSON.stringify({
+  version: 1,
+  form: {
+    displayName: '',
+    username: '',
+    profileName: '',
+    email: '',
+    ensName: '',
+    referralCode: '',
+    note: '',
+    network: '',
+    address: '',
+    secondaryEnsOrAddress: '',
+    walletType: '',
+  },
+  walletId: null,
+  useOther: false,
+  attempt: null,
+})
 const EDITION = { nftId: 'nft_001', editionId: 'nft_001-1of10', quantity: 1 }
 
 interface StoredSession {
@@ -123,7 +143,7 @@ test.describe('surface by viewport', () => {
   test('alternates between login and register keeping the redirect', async ({ page }) => {
     const scope = await openAuth(page, '/login?redirect=%2Fcart')
 
-    await scope.getByRole('link', { name: /^(Criar conta|Crie uma)$/ }).click()
+    await scope.getByRole('link', { name: /^(Criar conta|Crie uma conta)$/ }).click()
 
     await expect(page).toHaveURL(/\/register\?redirect=%2Fcart$/)
     await expect(authScope(page)).toBeVisible()
@@ -268,12 +288,12 @@ test.describe('session lifecycle', () => {
     await expect(page).toHaveURL(/\/checkout$/)
     const headers = await bearer(page)
     await mock.fetchApi('/cart/items', { method: 'POST', body: EDITION, headers })
-    await page.evaluate(() => {
-      sessionStorage.setItem('kurio:checkout:usr_a', JSON.stringify({ step: 'review' }))
-    })
+    await page.evaluate((draft) => {
+      sessionStorage.setItem('kurio:checkout:usr_a', draft)
+    }, VALID_DRAFT)
 
     // Navegação cliente para o início e de volta (histórico) com a sessão já expirada no servidor.
-    await page.getByRole('link', { name: 'Início', exact: true }).click()
+    await page.getByRole('link', { name: 'KURIO, ir para o início' }).first().click()
     await expect(page).toHaveURL(/\/$/)
     await mock.expireSessions()
     await page.goBack()
@@ -287,7 +307,7 @@ test.describe('session lifecycle', () => {
 
     await expect(page).toHaveURL(/\/checkout$/)
     const draft = await page.evaluate(() => sessionStorage.getItem('kurio:checkout:usr_a'))
-    expect(draft).toBe(JSON.stringify({ step: 'review' }))
+    expect(draft).toBe(VALID_DRAFT)
     const cart = await mock.fetchApi<{ items: { nftId: string }[] }>('/cart', {
       headers: await bearer(page),
     })
@@ -300,9 +320,9 @@ test.describe('session lifecycle', () => {
     await page.clock.install()
     await loginAs(page, ana, '/checkout')
     await expect(page).toHaveURL(/\/checkout$/)
-    await page.evaluate(() => {
-      sessionStorage.setItem('kurio:checkout:usr_a', JSON.stringify({ step: 'review' }))
-    })
+    await page.evaluate((draft) => {
+      sessionStorage.setItem('kurio:checkout:usr_a', draft)
+    }, VALID_DRAFT)
 
     // `fastForward`, nunca `pauseAt`: pausar o relógio congelaria o atraso do MSW.
     await page.clock.fastForward('01:01:00')

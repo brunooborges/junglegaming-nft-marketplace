@@ -47,7 +47,7 @@ export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
   const currentSort = search.sort ?? 'recent'
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <nav aria-label="Seções do catálogo" className="flex flex-wrap gap-x-4 gap-y-2 md:gap-x-5">
         {CATALOG_TABS.map((tab) => (
           <Link
@@ -57,17 +57,18 @@ export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
             resetScroll={false}
             activeOptions={{ exact: true }}
             className={cn(
-              'border-b-2 py-1 text-sm font-medium transition-colors md:text-[15px]',
+              // Figma: texto de 20 px, sublinhado de 2 px a 1 px do texto e com ~86 % da largura.
+              'relative -mt-px pb-[3px] text-sm/[18px] font-medium transition-colors md:mt-0 md:pb-[5px] md:text-[15px]/[18px]',
               tab === currentTab
-                ? 'border-primary text-text-accent'
-                : 'border-transparent text-foreground hover:text-text-accent',
+                ? "text-text-accent after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:content-[''] lg:after:w-[86%]"
+                : 'text-foreground hover:text-text-accent',
             )}
           >
             {TAB_LABELS[tab]}
           </Link>
         ))}
       </nav>
-      <div className="flex shrink-0 items-center gap-1 text-[15px] whitespace-nowrap">
+      <div className="flex shrink-0 items-center gap-1 text-[15px]/5 whitespace-nowrap">
         <span id={sortLabelId} className="text-text-secondary">
           Ordenar por:
         </span>
@@ -79,7 +80,7 @@ export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
         >
           <SelectTrigger
             aria-labelledby={sortLabelId}
-            className="h-auto border-0 bg-transparent px-2 py-1 text-[15px]"
+            className="h-auto border-0 bg-transparent px-2 py-1 text-[15px]/5 lg:px-0 lg:py-0 lg:data-[size=default]:h-5"
           >
             <SelectValue />
           </SelectTrigger>

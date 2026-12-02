@@ -12,4 +12,4 @@ export {
   type SessionStatus,
 } from './session-manager'
 export { authApi } from './api'
-export { createSessionStorage, INTENT_KEY } from './session-storage'
+export { checkoutDraftKey, createSessionStorage, INTENT_KEY } from './session-storage'

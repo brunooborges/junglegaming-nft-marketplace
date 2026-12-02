@@ -204,6 +204,11 @@ test.describe('cart', () => {
     await plus.click()
     await buyButton(page).click()
     await expect(toast(page, /Adicionado ao carrinho/)).toBeVisible()
+    // Comprar abre o carrinho (Passo 11): volta ao detalhe para tentar de novo.
+    await expect(page).toHaveURL(/\/cart$/)
+    await page.goBack()
+    await editions(page).getByRole('radio', { name: '1/10' }).click()
+    await plus.click()
 
     await buyButton(page).click()
 

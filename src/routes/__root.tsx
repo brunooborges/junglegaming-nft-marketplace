@@ -10,6 +10,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import type { AccountSummary } from '@/components/layout/account'
 import { Toaster } from '@/components/ui/sonner'
 import { useAuth, useSessionUser, type SessionManager } from '@/features/auth'
+import { useCartCount } from '@/features/cart'
 import { isAuthPath, isNftDetailPath } from '@/lib/paths'
 
 export interface RouterContext {
@@ -32,6 +33,7 @@ function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { status, logout } = useAuth()
   const user = useSessionUser()
+  const cartCount = useCartCount()
   const hideChromeOnMobile =
     isAuthPath(pathname) || isNftDetailPath(pathname) ? 'max-md:hidden' : undefined
   const account: AccountSummary | null =
@@ -45,7 +47,9 @@ function RootLayout() {
       : null
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // A casca da página tem no máximo 1440 px (o quadro do Figma), centrada; o fundo `ink` do body
+    // preenche o resto. O conteúdo de 1200 px fica dentro (`container-page`).
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col">
       <a
         href={`#${MAIN_CONTENT_ID}`}
         className="sr-only z-50 rounded-md bg-background px-3 py-2 text-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -53,7 +57,7 @@ function RootLayout() {
         Pular para o conteúdo
       </a>
       <div className={cn(hideChromeOnMobile)}>
-        <SiteHeader account={account} />
+        <SiteHeader account={account} cartCount={cartCount} />
       </div>
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
@@ -62,7 +66,7 @@ function RootLayout() {
         <SiteFooter />
       </div>
       <div className={cn(hideChromeOnMobile)}>
-        <MobileTabBar />
+        <MobileTabBar cartCount={cartCount} />
       </div>
       <RouteAnnouncer />
       <Toaster />

@@ -57,6 +57,8 @@ export default defineConfig(({ mode }) => ({
         'src/features/nft/**/*.ts',
         'src/features/favorites/**/*.ts',
         'src/features/cart/**/*.ts',
+        'src/features/checkout/**/*.ts',
+        'src/features/orders/**/*.ts',
       ],
       exclude: [
         '**/*.test.{ts,tsx}',
@@ -74,6 +76,9 @@ export default defineConfig(({ mode }) => ({
         'src/features/nft/index.ts',
         'src/features/favorites/index.ts',
         'src/features/cart/index.ts',
+        'src/features/checkout/index.ts',
+        'src/features/orders/index.ts',
+        'src/features/checkout/test-fixtures.ts',
       ],
       reporter: ['text', 'html'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

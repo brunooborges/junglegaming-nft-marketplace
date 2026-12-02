@@ -10,15 +10,16 @@ export function BlogSection() {
   return (
     <section
       aria-labelledby="blog-title"
-      className="container-page flex flex-col gap-8 py-6 md:py-10"
+      className="container-page flex flex-col gap-8 py-6 md:py-10 lg:gap-[38px] lg:pb-24"
     >
-      <header className="flex flex-col items-center gap-3 text-center">
+      <header className="flex flex-col items-center gap-3 text-center lg:gap-2.5">
         <h2 id="blog-title" className="text-[28px]/9 font-bold">
           {BLOG_COPY.title}
         </h2>
         <p className="text-body text-text-secondary">{BLOG_COPY.subtitle}</p>
       </header>
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Figma: 4 cartões de 268 px alinhados à esquerda dentro dos 1200 px. */}
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 min-[78rem]:grid-cols-[repeat(4,268px)]">
         {BLOG_POSTS.map((post) => (
           <li key={post.title} className="overflow-hidden rounded-lg bg-surface-card">
             <article className="flex h-full flex-col">
@@ -35,9 +36,9 @@ export function BlogSection() {
                 <p className="text-xs font-medium text-text-secondary">
                   {post.date} &nbsp;|&nbsp; {post.readTime}
                 </p>
-                <h3 className="text-base font-bold">{post.title}</h3>
-                <p className="text-xs/5 font-medium text-text-secondary">{post.excerpt}</p>
-                <ComingSoon className="mt-auto pt-2 text-xs font-bold text-text-accent">
+                <h3 className="-mb-px text-base/[21.5px] font-bold">{post.title}</h3>
+                <p className="text-xs/4 font-medium text-text-secondary">{post.excerpt}</p>
+                <ComingSoon className="mt-auto text-xs font-bold text-text-accent">
                   Ler mais →
                 </ComingSoon>
               </div>

@@ -5,7 +5,7 @@ import { createSocketManager } from '@/realtime'
 
 /**
  * Singletons da sessão, fora do React: o roteador (guards) e a árvore (AuthProvider) usam o mesmo
- * gerenciador. O socket é o do app; o Passo 10 registra os listeners nele.
+ * gerenciador. O socket é o do app: a sessão o abre e fecha, e o `RealtimeProvider` registra os listeners.
  */
 export const socketManager = createSocketManager()
 

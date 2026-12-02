@@ -40,8 +40,8 @@ export function QuantityStepper({
   const atMax = value >= max
   const showNote = limitNote !== null && atMax && !disabled
   const buttonSize = isBar
-    ? 'size-6 after:absolute after:-inset-2 after:content-[""]'
-    : 'size-[33px]'
+    ? 'h-[30px] w-5 after:absolute after:-inset-2 after:content-[""]'
+    : 'h-[48.5px] w-[31px]'
   const iconSize = isBar ? 'size-4' : 'size-[26.4px]'
 
   return (
@@ -63,7 +63,7 @@ export function QuantityStepper({
         <output
           aria-label="Quantidade"
           className={cn(
-            'min-w-6 text-center tabular-nums',
+            isBar ? 'min-w-6 text-center tabular-nums' : 'min-w-[15px] text-center tabular-nums',
             isBar ? 'text-[18px] font-medium' : 'text-[20px]',
           )}
         >

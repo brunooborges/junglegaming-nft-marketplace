@@ -23,7 +23,12 @@ export function Gallery({ images, layout }: GalleryProps) {
   return (
     // `flex-col-reverse`: as miniaturas vêm primeiro no DOM (ordem de Tab) e aparecem abaixo da imagem.
     <div
-      className={cn('flex gap-4', isDesktop ? 'flex-col-reverse lg:flex-row' : 'flex-col-reverse')}
+      className={cn(
+        'flex gap-4',
+        isDesktop
+          ? 'flex-col-reverse lg:min-h-[448px] lg:flex-row lg:items-center lg:gap-7'
+          : 'flex-col-reverse',
+      )}
     >
       {images.length > 1 ? (
         <RadioGroup.Root
@@ -32,7 +37,10 @@ export function Gallery({ images, layout }: GalleryProps) {
           onValueChange={(value) => {
             setIndex(Number(value))
           }}
-          className={cn('flex', isDesktop ? 'gap-4 lg:flex-col' : 'justify-center gap-3')}
+          className={cn(
+            'flex',
+            isDesktop ? 'gap-4 lg:flex-col lg:self-start' : 'justify-center gap-3',
+          )}
         >
           {images.map((image, position) => (
             <RadioGroup.Item

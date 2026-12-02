@@ -53,8 +53,8 @@ export function DetailMobile({ nft, state }: DetailMobileProps) {
   return (
     <div className="flex min-h-dvh flex-col pb-52">
       {/* A folha cobre 36 px da base do herói: com miniaturas, o herói ganha esse espaço a mais. */}
-      <div className={cn('relative px-7 pt-[66px]', nft.images.length > 1 && 'pb-9')}>
-        <div className="absolute inset-x-5 top-4 flex items-center justify-between">
+      <div className={cn('relative pt-[66px] pr-[25px] pl-7', nft.images.length > 1 && 'pb-9')}>
+        <div className="absolute inset-x-0 top-[23px] flex items-center justify-between pr-[25px] pl-7">
           <BackButton />
           <FavoriteButton favorite={state.favorite} variant="icon" />
         </div>
@@ -71,15 +71,17 @@ export function DetailMobile({ nft, state }: DetailMobileProps) {
           </h1>
           <Rating rating={nft.rating} variant="pill" />
         </div>
-        <p className="text-[15px] leading-6 text-text-secondary">{nft.description}</p>
+        <p className="text-[14px] leading-6 text-text-secondary">{nft.description}</p>
         <EditionSelector
-          compact
           editions={nft.editions}
           selectedId={edition?.id ?? null}
           onSelect={state.selectEdition}
         />
         {canBuy ? null : <p className="text-body font-bold text-destructive">Esgotado</p>}
-        <MetaLines nft={nft} className="mt-1 flex flex-col gap-2 text-[15px] text-secondary" />
+        <MetaLines
+          nft={nft}
+          className="mt-1 flex flex-col gap-[9.5px] text-[15px] text-secondary"
+        />
       </section>
 
       <div className="px-6">
@@ -89,7 +91,7 @@ export function DetailMobile({ nft, state }: DetailMobileProps) {
 
       <section
         aria-label="Comprar"
-        className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-5 rounded-t-[40px] bg-surface-card px-6 pt-5 pb-[max(2.25rem,env(safe-area-inset-bottom))] shadow-[0_0_10px_rgb(10_6_4/0.45)]"
+        className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-5 rounded-t-[40px] bg-surface-card px-6 pt-5 pb-[max(2.125rem,env(safe-area-inset-bottom))] shadow-[0_0_10px_rgb(10_6_4/0.45)]"
       >
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

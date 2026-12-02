@@ -54,7 +54,7 @@ export function SocialBlock({ layout }: { layout: AuthLayout }) {
       {/* No diálogo, a linha do divisor vai de borda a borda (Figma): anula o padding lateral do pai. */}
       <div
         className={cn(
-          'flex items-center gap-3 text-[13px] text-foreground',
+          'flex items-center gap-3 text-[13px]/4 text-foreground',
           layout === 'dialog' && '-mx-20',
         )}
       >
@@ -62,7 +62,7 @@ export function SocialBlock({ layout }: { layout: AuthLayout }) {
         <span>Ou continue com</span>
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>
-      <div className={cn('flex flex-col', layout === 'page' ? 'mt-3 gap-4' : 'mt-6 gap-3')}>
+      <div className={cn('flex flex-col', layout === 'page' ? 'mt-3 gap-4' : 'mt-3 gap-3')}>
         <Button
           type="button"
           variant="outline"
@@ -83,7 +83,7 @@ export function SocialBlock({ layout }: { layout: AuthLayout }) {
           <img src={facebookSrc} alt="" className="size-5" />
           Continuar com Facebook
         </Button>
-        <p id={NOTICE_ID} className="text-center text-caption text-text-secondary">
+        <p id={NOTICE_ID} className="text-center text-[13px]/4 text-text-secondary">
           {SOCIAL_UNAVAILABLE_NOTICE}
         </p>
       </div>

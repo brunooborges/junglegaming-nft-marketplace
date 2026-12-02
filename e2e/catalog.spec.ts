@@ -78,7 +78,8 @@ async function openFilters(page: Page): Promise<Filters> {
 
 async function toggle(page: Page, option: RegExp | string): Promise<void> {
   const { scope, close } = await openFilters(page)
-  await scope.getByRole('checkbox', { name: option }).click()
+  // `force`: na barra lateral do desktop a caixa não é desenhada (Figma); o clique cai no rótulo.
+  await scope.getByRole('checkbox', { name: option }).click({ force: true })
   await close()
 }
 

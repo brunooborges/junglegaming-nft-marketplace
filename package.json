@@ -20,6 +20,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:update": "playwright test --update-snapshots",
+    "visual:compare": "playwright test -c playwright.visual.config.ts",
     "lhci": "lhci autorun"
   },
   "dependencies": {
@@ -52,6 +53,7 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.12",
     "@types/node": "26.6.6",
+    "@types/pngjs": "6.0.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
@@ -63,6 +65,8 @@
     "globals": "17.14.0",
     "jsdom": "31.0.1",
     "msw": "2.15.0",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",
     "shadcn": "4.23.1",

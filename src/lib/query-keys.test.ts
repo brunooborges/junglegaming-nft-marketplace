@@ -6,6 +6,8 @@ describe('qk (ARCHITECTURE §6)', () => {
     expect(qk.session()).toEqual(['session'])
     expect(qk.catalog.facets()).toEqual(['catalog', 'facets'])
     expect(qk.catalog.highlights()).toEqual(['catalog', 'highlights'])
+    expect(qk.catalog.lists()).toEqual(['catalog', 'list'])
+    expect(qk.nft.all()).toEqual(['nft'])
     expect(qk.nft.detail('nft_001')).toEqual(['nft', 'nft_001'])
     expect(qk.nft.related('nft_001')).toEqual(['nft', 'nft_001', 'related'])
   })
@@ -103,5 +105,14 @@ describe('qk (ARCHITECTURE §6)', () => {
     const params = { cartVersion: 1, network: null, walletId: null, junk: 'x' }
 
     expect(qk.quote(owner, params)[3]).toEqual({ cartVersion: 1, network: null, walletId: null })
+  })
+  it('separates one-off wallets of the same network by walletKey (S12)', () => {
+    const owner = qk.owner.user('usr_a')
+    const base = { cartVersion: 1, network: 'ethereum', walletId: null } as const
+
+    expect(JSON.stringify(qk.quote(owner, { ...base, walletKey: 'oneoff:ethereum:0xa' }))).not.toBe(
+      JSON.stringify(qk.quote(owner, { ...base, walletKey: 'oneoff:ethereum:0xb' })),
+    )
+    expect(qk.quote(owner, base)[3]).toEqual(base)
   })
 })

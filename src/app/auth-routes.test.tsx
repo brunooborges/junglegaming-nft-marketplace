@@ -195,7 +195,7 @@ describe('/login and /register on mobile (full page)', () => {
     stubViewport(false)
     await open('/login?redirect=%2Fcart')
 
-    const link = await screen.findByRole('link', { name: 'Crie uma' })
+    const link = await screen.findByRole('link', { name: 'Crie uma conta' })
 
     expect(link).toHaveAttribute('href', '/register?redirect=%2Fcart')
   })
@@ -204,7 +204,7 @@ describe('/login and /register on mobile (full page)', () => {
     stubViewport(false)
     await open('/login')
 
-    expect(await screen.findByRole('heading', { name: 'Entrar na sua conta' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible()
     expect(screen.getByText('Login social indisponível nesta demonstração.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Continuar com Facebook' })).toBeDisabled()
@@ -222,9 +222,9 @@ describe('guards on the real route tree', () => {
     expect(router.state.location.search).toEqual({ redirect: '/checkout' })
   })
 
-  it('shows the inert checkout placeholder to an authenticated user', async () => {
+  it('lets an authenticated user into the private checkout (no redirect to the login)', async () => {
     stubViewport(true)
-    await open(
+    const { router } = await open(
       '/checkout',
       createFakeSession({
         status: 'authenticated',
@@ -232,11 +232,9 @@ describe('guards on the real route tree', () => {
       }),
     )
 
-    expect(await screen.findByRole('heading', { name: 'Pagamento' })).toBeVisible()
-    expect(screen.getByText('O pagamento ainda não está disponível nesta versão.')).toBeVisible()
-    expect(
-      screen.queryByRole('button', { name: /pagar|comprar|confirmar/i }),
-    ).not.toBeInTheDocument()
+    // Sem servidor nesta suíte, a tela fica no próprio esqueleto de carga (a lógica é testada no checkout).
+    expect(await screen.findByRole('status', { name: 'Carregando pagamento' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/checkout')
   })
 
   it('redirects an authenticated user away from /login', async () => {

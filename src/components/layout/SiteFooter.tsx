@@ -68,12 +68,13 @@ function LinkColumn({ column, id }: { column: FooterColumn; id: string }) {
 function FeaturesBand() {
   return (
     <div className="bg-surface-card">
-      <div className="container-page grid gap-8 py-8 md:grid-cols-2 md:px-8 lg:grid-cols-[repeat(3,1fr)_1.35fr] lg:gap-0">
+      {/* Figma 70492:696: faixa de 1200x250, padding 32; colunas de 265 px e a newsletter de 357 px. */}
+      <div className="grid gap-8 px-4 py-8 md:grid-cols-2 md:px-8 lg:h-[250px] lg:grid-cols-[repeat(3,1fr)_1.35fr] lg:gap-0 lg:py-0 lg:pt-8 lg:pr-3.5 min-[78rem]:grid-cols-[264.5px_265.5px_266px_357px]">
         {FOOTER_FEATURES.map((feature, index) => (
           <section
             key={feature.title}
             className={cn(
-              'flex flex-col gap-3 lg:px-4',
+              'flex flex-col gap-3 lg:self-start lg:px-4',
               index > 0 && 'lg:border-l lg:border-primary',
             )}
           >
@@ -83,12 +84,12 @@ function FeaturesBand() {
             >
               {feature.letter}
             </span>
-            <h2 className="text-[17px]/5 font-bold">{feature.title}</h2>
+            <h2 className="text-[17px]/4 font-bold">{feature.title}</h2>
             <p className="max-w-[204px] text-body text-text-secondary">{feature.text}</p>
           </section>
         ))}
-        <section className="flex flex-col gap-3 lg:border-l lg:border-primary lg:px-4">
-          <h2 className="text-body-lg/5 font-bold">Antecipe-se ao próximo lançamento</h2>
+        <section className="flex flex-col gap-3 lg:gap-4 lg:self-start lg:border-l lg:border-primary lg:px-4">
+          <h2 className="text-body-lg/4 font-bold">Antecipe-se ao próximo lançamento</h2>
           <NewsletterForm />
         </section>
       </div>
@@ -99,9 +100,9 @@ function FeaturesBand() {
 function BrandBand() {
   return (
     <div className="bg-surface-dark">
-      <div className="container-page grid gap-4 py-8 text-body sm:grid-cols-2 md:px-8 lg:grid-cols-4 lg:gap-8">
+      <div className="grid gap-4 px-4 py-8 text-body sm:grid-cols-2 md:px-8 lg:h-[88px] lg:grid-cols-4 lg:items-center lg:gap-8 lg:py-0 min-[78rem]:grid-cols-[repeat(3,210.5px)_228px] min-[78rem]:gap-x-[92px]">
         <p className="text-sm font-bold tracking-wordmark">KURIO</p>
-        <p>
+        <p className="whitespace-nowrap">
           Feito para colecionadores,
           <br />
           criadores e cultura
@@ -145,7 +146,7 @@ function SocialAndWallets() {
         <h2 id="footer-wallets" className="text-body-lg/4 font-bold">
           Carteiras compatíveis
         </h2>
-        <p className="flex h-[26px] w-fit items-center rounded-lg border border-border-soft bg-surface-dark px-3 text-tiny font-bold tracking-wordmark whitespace-pre text-text-accent">
+        <p className="flex h-[26px] w-fit items-center rounded-md border border-border-soft bg-surface-dark px-3 text-tiny font-bold tracking-[0.1px] whitespace-pre text-text-accent lg:w-[228px] lg:justify-center lg:px-0">
           {WALLETS_CHIP}
         </p>
       </section>
@@ -155,11 +156,11 @@ function SocialAndWallets() {
 
 export function SiteFooter() {
   return (
-    <footer>
+    <footer className="md:container-page">
       <FeaturesBand />
       <BrandBand />
       <div className="bg-surface-card">
-        <div className="container-page grid grid-cols-2 gap-x-8 gap-y-10 py-8 md:px-8 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 px-4 py-8 md:px-8 lg:h-[236px] lg:grid-cols-4 min-[78rem]:grid-cols-[repeat(3,210.5px)_228px] min-[78rem]:gap-x-[92px]">
           {FOOTER_COLUMNS.map((column, index) => (
             <LinkColumn key={column.title} column={column} id={`footer-col-${String(index)}`} />
           ))}
@@ -167,7 +168,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="bg-background pb-tabbar">
-        <p className="container-page py-0.5 text-center text-body/[30px]">{COPYRIGHT}</p>
+        <p className="px-4 py-0.5 text-center text-body/[30px] lg:pt-1.5 lg:pb-6">{COPYRIGHT}</p>
       </div>
     </footer>
   )

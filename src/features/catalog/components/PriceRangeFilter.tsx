@@ -29,8 +29,9 @@ export function PriceRangeFilter({ range, applied, onApply }: PriceRangeFilterPr
   const isUnchanged = low === appliedLow && high === appliedHigh
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <Slider
+        className="ml-3 h-[21px] w-auto py-0"
         min={bounds.minStep}
         max={bounds.maxStep}
         step={1}
@@ -41,11 +42,13 @@ export function PriceRangeFilter({ range, applied, onApply }: PriceRangeFilterPr
         }}
         thumbLabels={['Preço mínimo', 'Preço máximo']}
       />
-      <p className="text-[15px] text-text-secondary">{formatPriceRangeLabel(low, high)}</p>
+      <p className="px-3 pt-px text-[15px] text-text-secondary">
+        {formatPriceRangeLabel(low, high)}
+      </p>
       <Button
         type="button"
         size="sm"
-        className="h-auto w-fit px-3 py-2 text-base font-bold"
+        className="ml-3 h-auto w-fit border-0 px-3 py-2 text-base/5 font-bold"
         disabled={isUnchanged}
         onClick={() => {
           onApply(stepsToPriceFilter(low, high, bounds))

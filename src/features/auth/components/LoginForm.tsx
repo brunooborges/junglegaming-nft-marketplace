@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { useState } from 'react'
 import { ComingSoon } from '@/components/layout/ComingSoon'
 import { Button } from '@/components/ui/button'
@@ -56,7 +57,15 @@ export function LoginForm({ layout, onSuccess }: LoginFormProps) {
         error={errors.fields.password}
         layout={layout}
       />
-      <ComingSoon className="self-end text-body text-text-accent">Esqueceu a senha?</ComingSoon>
+      <ComingSoon
+        className={cn(
+          // 14/20 do Figma. Tamanho literal: o `cn` descarta `text-body` quando há uma classe de cor.
+          '-mt-0.5 self-end text-[14px]/5 text-text-accent',
+          layout === 'page' ? 'mb-[26px]' : 'mb-2.5',
+        )}
+      >
+        Esqueceu a senha?
+      </ComingSoon>
       <p role="alert" className="text-center text-caption text-destructive empty:sr-only">
         {errors.form}
       </p>
