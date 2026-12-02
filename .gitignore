@@ -26,3 +26,5 @@ Thumbs.db
 
 # TanStack Router generator cache
 .tanstack/
+
+.vercel

@@ -3,6 +3,7 @@
  * (Passo 7) e são literais: o `to` do TanStack volta a ser checado pelo compilador. `cart`
  * (Passo 11) e `profile` (Passo 12) seguem como `string` até os arquivos de rota existirem;
  * `account`, `nft` e `orders` são só prefixos de seção (não são rotas por si), usados em nav.ts.
+ * O detalhe do NFT (`/nft/$nftId`, Passo 9) é uma rota real: links usam `to="/nft/$nftId"`.
  */
 /**
  * Caminho de uma rota que ainda não existe na árvore (o `to` tipado do TanStack o recusaria). É uma
@@ -24,15 +25,6 @@ export const PATHS = {
   // TODO(step-12): estreitar para '/account/profile' quando a rota existir.
   profile: '/account/profile' as PendingPath,
 } as const
-
-/**
- * Detalhe de um NFT. A rota `/nft/$nftId` nasce no Passo 9; até lá o caminho é `PendingPath`
- * (o `Link` tipado ainda não a conhece).
- * TODO(step-9): trocar por `to="/nft/$nftId"` com `params` e remover esta função.
- */
-export function nftPath(id: string): PendingPath {
-  return `${PATHS.nft}/${encodeURIComponent(id)}` as PendingPath
-}
 
 /**
  * Rotas conhecidas (ARCHITECTURE.md §3), usadas para validar `redirect`. `:x` casa um segmento e
@@ -77,6 +69,11 @@ function matchesPattern(pathname: string, pattern: string): boolean {
 
 export function isKnownPath(pathname: string): boolean {
   return KNOWN_ROUTE_PATTERNS.some((pattern) => matchesPattern(pathname, pattern))
+}
+
+/** Detalhe de um NFT (`/nft/$nftId`): no mobile ele tem tela própria, sem cabeçalho, rodapé nem tab bar. */
+export function isNftDetailPath(pathname: string): boolean {
+  return matchesPattern(pathname, '/nft/:id')
 }
 
 export function isPrivatePath(pathname: string): boolean {

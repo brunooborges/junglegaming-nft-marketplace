@@ -1,7 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { linkTo } from '@/components/layout/nav'
 import type { NftSummary } from '@/contracts'
-import { nftPath } from '@/lib/paths'
 import { formatPrice } from '../format-price'
 
 interface NftCardProps {
@@ -11,15 +9,16 @@ interface NftCardProps {
 }
 
 /**
- * Cartão do catálogo. Leva ao detalhe (rota do Passo 9). Sem preço antigo nem etiqueta de raridade:
- * o contrato não tem esses campos (FG22, FG23); "Esgotado" vem do `status` real. Ações de hover
- * (carrinho, favorito) são dos Passos 9 e 11.
+ * Cartão do catálogo (também usado nos relacionados do detalhe). Leva a `/nft/$nftId`. Sem preço antigo nem etiqueta de raridade:
+ * o contrato não tem esses campos (FG22, FG23); "Esgotado" vem do `status` real. Sem ações de hover
+ * (carrinho, favorito): o detalhe é o lugar delas.
  */
 export function NftCard({ nft, priority = false }: NftCardProps) {
   const price = formatPrice(nft.price)
   return (
     <Link
-      to={linkTo(nftPath(nft.id))}
+      to="/nft/$nftId"
+      params={{ nftId: nft.id }}
       aria-label={`${nft.name}, ${price}`}
       className="group flex flex-col gap-3 rounded-[20px] outline-offset-4"
     >

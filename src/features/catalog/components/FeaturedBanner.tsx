@@ -1,7 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { linkTo } from '@/components/layout/nav'
 import type { NftSummary } from '@/contracts'
-import { nftPath } from '@/lib/paths'
 import { formatPrice } from '../format-price'
 
 interface FeaturedBannerProps {
@@ -16,7 +14,8 @@ interface FeaturedBannerProps {
 export function FeaturedBanner({ nft }: FeaturedBannerProps) {
   return (
     <Link
-      to={linkTo(nftPath(nft.id))}
+      to="/nft/$nftId"
+      params={{ nftId: nft.id }}
       aria-label={`NFT em destaque: ${nft.name}, ${formatPrice(nft.price)}`}
       className="group relative flex flex-col gap-3 overflow-hidden rounded-lg bg-linear-[180deg,rgb(210_138_76/0.1),rgb(210_138_76/0.03)] pt-5"
     >

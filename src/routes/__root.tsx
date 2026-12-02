@@ -10,7 +10,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import type { AccountSummary } from '@/components/layout/account'
 import { Toaster } from '@/components/ui/sonner'
 import { useAuth, useSessionUser, type SessionManager } from '@/features/auth'
-import { isAuthPath } from '@/lib/paths'
+import { isAuthPath, isNftDetailPath } from '@/lib/paths'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -24,12 +24,16 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: NotFound,
 })
 
-/** Abaixo de md as telas de login/cadastro são páginas cheias, sem cabeçalho, rodapé nem tab bar (Figma). */
+/**
+ * Abaixo de md as telas de login/cadastro e o detalhe do NFT (herói + barra de compra) são páginas
+ * cheias, sem cabeçalho, rodapé nem tab bar (Figma).
+ */
 function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { status, logout } = useAuth()
   const user = useSessionUser()
-  const hideChromeOnMobile = isAuthPath(pathname) ? 'max-md:hidden' : undefined
+  const hideChromeOnMobile =
+    isAuthPath(pathname) || isNftDetailPath(pathname) ? 'max-md:hidden' : undefined
   const account: AccountSummary | null =
     status === 'authenticated'
       ? {

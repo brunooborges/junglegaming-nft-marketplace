@@ -1,0 +1,105 @@
+import { Link } from '@tanstack/react-router'
+import { Button } from '@/components/ui/button'
+import type { NftDetail } from '@/contracts'
+import { quantityLimitNote } from '../edition'
+import { formatEth } from '../format'
+import type { DetailState } from '../use-detail-state'
+import { DetailsSection } from './DetailsSection'
+import { EditionSelector } from './EditionSelector'
+import { FavoriteButton } from './FavoriteButton'
+import { Gallery } from './Gallery'
+import { MetaLines } from './MetaLines'
+import { QuantityStepper } from './QuantityStepper'
+import { Rating } from './Rating'
+import { RelatedSection } from './RelatedSection'
+import { ShareLinks } from './ShareLinks'
+
+interface DetailDesktopProps {
+  nft: NftDetail
+  state: DetailState
+}
+
+/** Detalhe a partir de 768 px: duas colunas (galeria | informações) em lg+, empilhado em md. */
+export function DetailDesktop({ nft, state }: DetailDesktopProps) {
+  const { edition, quantity, cap, isAdding } = state
+  const canBuy = edition !== null
+
+  return (
+    <div className="container-page pt-6 pb-16">
+      <nav aria-label="Trilha de navegação" className="text-[15px] font-bold">
+        <ol className="flex gap-1.5">
+          <li>
+            <Link to="/" className="hover:text-text-accent">
+              Início
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link to="/" hash="catalogo" className="hover:text-text-accent">
+              Mercado
+            </Link>
+          </li>
+        </ol>
+      </nav>
+
+      <section aria-labelledby="nft-titulo" className="mt-4 flex flex-col gap-8 lg:flex-row">
+        <Gallery images={nft.images.length > 0 ? nft.images : [nft.image]} layout="desktop" />
+
+        <div className="flex min-w-0 flex-1 flex-col gap-4 lg:justify-between">
+          <div className="flex flex-col gap-3">
+            <h1 id="nft-titulo" className="text-[28px] leading-9 font-bold">
+              {nft.name}
+            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
+              <p className="text-[22px] font-bold text-text-accent">{formatEth(state.unitPrice)}</p>
+              <Rating rating={nft.rating} variant="stars" />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <p className="text-[15px] font-bold">Sobre este NFT:</p>
+            <p className="text-body leading-6 text-text-secondary">{nft.description}</p>
+          </div>
+
+          <EditionSelector
+            editions={nft.editions}
+            selectedId={edition?.id ?? null}
+            onSelect={state.selectEdition}
+          />
+          {canBuy ? null : <p className="text-body font-bold text-destructive">Esgotado</p>}
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <QuantityStepper
+              variant="inline"
+              value={quantity}
+              max={cap}
+              disabled={!canBuy}
+              limitNote={quantityLimitNote(edition)}
+              onDecrease={state.decrease}
+              onIncrease={state.increase}
+            />
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                disabled={!canBuy}
+                aria-disabled={isAdding || undefined}
+                aria-busy={isAdding}
+                onClick={() => void state.buyNow()}
+                className="h-10 w-[130px] rounded-md px-0 text-body font-bold uppercase aria-disabled:opacity-70"
+              >
+                Comprar
+              </Button>
+              <FavoriteButton favorite={state.favorite} variant="button" />
+            </div>
+          </div>
+
+          <MetaLines nft={nft} className="flex flex-col gap-1 text-[15px] text-secondary" />
+          <ShareLinks />
+        </div>
+      </section>
+
+      <DetailsSection nft={nft} />
+      <RelatedSection nftId={nft.id} collectionSlug={nft.collection.slug} />
+    </div>
+  )
+}

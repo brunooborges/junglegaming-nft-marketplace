@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  nftPath,
   isAuthPath,
   isKnownPath,
+  isNftDetailPath,
   isPrivatePath,
   KNOWN_ROUTE_PATTERNS,
   PATHS,
@@ -93,13 +93,19 @@ describe('isAuthPath', () => {
   })
 })
 
-describe('nftPath', () => {
-  it('builds the detail path of an NFT and encodes the id as one segment', () => {
-    expect(nftPath('nft_001')).toBe('/nft/nft_001')
-    expect(nftPath('a/b c')).toBe('/nft/a%2Fb%20c')
+describe('isNftDetailPath', () => {
+  it('matches the detail route and only it', () => {
+    expect(isNftDetailPath('/nft/nft_001')).toBe(true)
+    expect(isNftDetailPath('/nft/nft_001/')).toBe(true)
+    expect(isNftDetailPath('/nft/a%2Fb%20c')).toBe(true)
+    expect(isNftDetailPath('/nft')).toBe(false)
+    expect(isNftDetailPath('/nft/')).toBe(false)
+    expect(isNftDetailPath('/nft/a/b')).toBe(false)
+    expect(isNftDetailPath('/')).toBe(false)
+    expect(isNftDetailPath('/cart')).toBe(false)
   })
 
-  it('always yields a known route', () => {
-    expect(isKnownPath(nftPath('nft_042'))).toBe(true)
+  it('is a known route (valid as a login redirect)', () => {
+    expect(isKnownPath('/nft/nft_042')).toBe(true)
   })
 })
