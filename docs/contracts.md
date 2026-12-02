@@ -103,6 +103,7 @@ deste contrato: corpo não-JSON, proxy ou código desconhecido; o status HTTP é
 | `WALLET_ROLE_TAKEN`                                                                 | 409  | Slot principal/secundária já ocupado                  | Erro no formulário                                                           |
 | `WALLET_ADDRESS_DUPLICATE`                                                          | 409  | Endereço igual ao do outro slot                       | Erro no campo `address`                                                      |
 | `PRIMARY_WALLET_REQUIRED`                                                           | 409  | Secundária sem principal                              | Mensagem com link para principal                                             |
+| `ORDER_NOT_PENDING`                                                                 | 409  | Liquidação (MOCK-5) de pedido já terminal             | Só no controle do mock; nunca exibido ao usuário                             |
 | `INTERNAL_ERROR`                                                                    | 500  | Falha inesperada                                      | Estado de erro + "Tentar novamente"                                          |
 | `SERVICE_UNAVAILABLE`                                                               | 503  | Falha transitória, `retryAfterMs`                     | Retry automático (queries), depois erro + "Tentar novamente"                 |
 
@@ -746,10 +747,10 @@ Disponível somente com `VITE_ENABLE_MOCKS=true` (dev, demo e testes). Também e
 | #       | Endpoint                                         | Request                                                 | Efeito                                                                                                                 |
 | ------- | ------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | MOCK-1  | `POST /__mock/reset`                             | `{ scenarios?: ScenarioId[] }`                          | Restaura a seed byte a byte, limpa sessões, chaves de idempotência, cotações e conexões; rearma cenários one-shot; 204 |
-| MOCK-2  | `GET /__mock/state`                              | —                                                       | 200 `{ scenarios, seedVersion, now }`                                                                                  |
+| MOCK-2  | `GET /__mock/state`                              | —                                                       | 200 `{ scenarios, seedVersion, now, available }` (`available`: todos os `ScenarioId`, para o painel de dev)            |
 | MOCK-3  | `PUT /__mock/scenarios`                          | `{ scenarios: ScenarioId[] }`                           | Ativa cenários (rearmando os one-shot); 204                                                                            |
 | MOCK-4  | `PATCH /__mock/nfts/:nftId`                      | `{ editions: { id; price?; available?; status? }[] }`   | Muta o NFT, incrementa `version`, emite `nft.updated`; 200 `NftDetail`                                                 |
-| MOCK-5  | `POST /__mock/orders/:orderId/settle`            | `{ status: 'confirmed' \| 'declined'; declineReason? }` | Liquida pedido pendente agora; 200 `Order` (terminal → 409)                                                            |
+| MOCK-5  | `POST /__mock/orders/:orderId/settle`            | `{ status: 'confirmed' \| 'declined'; declineReason? }` | Liquida pedido pendente agora; 200 `Order` (terminal → 409 `ORDER_NOT_PENDING`)                                        |
 | MOCK-6  | `POST /__mock/wallet-connections/:id/disconnect` | —                                                       | Derruba a conexão, emite `wallet.disconnected`; 204                                                                    |
 | MOCK-7  | `POST /__mock/socket/duplicate-last`             | `{ type?: string }`                                     | Reemite o último envelope (mesmo `eventId`); 204                                                                       |
 | MOCK-8  | `POST /__mock/socket/stale`                      | `{ nftId }`                                             | Emite `nft.updated` com `version − 1` e snapshot anterior (novo `eventId`); 204                                        |
@@ -784,6 +785,8 @@ por ativação.
 | `payment-pending-long`       | Pedidos novos ficam `pending` até MOCK-5                                                                                                        | 10                                  |
 | `wallet-rejected`            | `POST /wallet-connections` → 409 `WALLET_REJECTED`                                                                                              | 6 (variação de checkout)            |
 | `wallet-disconnect`          | Conexões caem 2000 ms após criadas (emite `wallet.disconnected`); `POST /orders` → 409 `WALLET_DISCONNECTED`                                    | 6 (variação de checkout)            |
+
+Notas de MOCK-4: `status` é aplicado edição a edição. `sold_out` zera `available`; `unavailable` pausa a edição (`PAUSED`, preço `null`); `available` só limpa o motivo e exige que a edição tenha preço (senão 400 `VALIDATION_ERROR`). `available` **não** é alterado por `status: 'available'`: com `available: 0` a edição continua lida como `sold_out`, porque o status é derivado do estoque. Envie `available` junto para repor estoque.
 
 Fluxos naturais, sem cenário: conflito de cadastro (e-mail de A ou B) → §9.3; NFT inexistente
 (`nft_999`) → §9.2; cupom inválido/expirado (`NAOEXISTE`, `EXPIRED20`) → §9.5; acesso não autorizado

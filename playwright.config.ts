@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 4173
+// Porta própria do build de demonstração (com MSW): um `vite preview` antigo na 4173 (build sem
+// mocks) nunca é reaproveitado por engano.
+const PORT = 4174
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,16 +22,19 @@ export default defineConfig({
     {
       // Sem frame tablet no Figma: 768 px deriva do desktop (ARCHITECTURE.md §16, FG2).
       name: 'tablet',
+      testIgnore: /(^|[\\/])mocks\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } },
     },
     {
       // Perfil mobile do Chrome em 390x844 (largura de referência do Figma).
       name: 'mobile-chromium',
+      testIgnore: /(^|[\\/])mocks\.spec\.ts$/,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     },
   ],
   webServer: {
-    command: `pnpm build && pnpm exec vite preview --port ${PORT} --strictPort`,
+    // Build de demonstração (com MSW): o e2e fala com o servidor mock; `pnpm build` não o inclui.
+    command: `pnpm build:demo && pnpm exec vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

@@ -22,8 +22,17 @@ export default defineConfig({
     css: false,
     coverage: {
       provider: 'v8',
-      include: ['src/lib/**', 'src/contracts/**'],
-      exclude: ['**/*.test.{ts,tsx}', 'src/routeTree.gen.ts', 'src/test/**'],
+      include: ['src/lib/**', 'src/contracts/**', 'src/mocks/**'],
+      exclude: [
+        '**/*.test.{ts,tsx}',
+        'src/routeTree.gen.ts',
+        'src/test/**',
+        // Sem teste de unidade: dependem do navegador (Service Worker, canvas) e rodam no e2e.
+        'src/mocks/browser.ts',
+        'src/mocks/domain/avatar-browser.ts',
+        // Infraestrutura de testes.
+        'src/mocks/test/**',
+      ],
       reporter: ['text', 'html'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },

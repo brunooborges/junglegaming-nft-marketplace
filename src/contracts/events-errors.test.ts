@@ -186,12 +186,13 @@ describe('error contract', () => {
       'SESSION_EXPIRED',
       'QUOTE_STALE',
       'WALLET_DISCONNECTED',
+      'ORDER_NOT_PENDING',
       'INTERNAL_ERROR',
       'SERVICE_UNAVAILABLE',
     ]) {
       expect(ERROR_CODES).toContain(code)
     }
-    expect(ERROR_CODES).toHaveLength(43)
+    expect(ERROR_CODES).toHaveLength(44)
   })
 
   it('keeps client-only codes separate from server codes', () => {
