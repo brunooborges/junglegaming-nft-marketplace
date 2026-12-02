@@ -54,7 +54,7 @@ UI (routes + features) ──► TanStack Query ──► api fns ──► Axio
 ```
 src/
   main.tsx                 # await enableMocks() (se VITE_ENABLE_MOCKS) → render
-  app/                     # providers, router, queryClient, ErrorBoundary, Toaster/live region
+  app/                     # providers, router, ErrorBoundary, Toaster/live region
   routes/                  # file routes finas: validateSearch, beforeLoad, loader → componentes de features
   features/
     catalog/  nft/  favorites/  cart/  checkout/  orders/  auth/  profile/  wallets/
@@ -62,10 +62,10 @@ src/
       queries.ts           # queryOptions + hooks de mutation
       components/          # UI da feature
       index.ts             # API pública da feature
-  contracts/               # schemas Zod + tipos inferidos (common, auth, nft, cart, quote, order, profile, wallet, events, errors)
+  contracts/               # schemas Zod + tipos inferidos (common, auth, catalog [NFT + catálogo], favorites, cart, quote, order, profile, wallet, events, errors; index re-exporta tudo)
   lib/
-    http/                  # client.ts (Axios), api-error.ts, interceptors.ts
-    money.ts  query-keys.ts  storage.ts  ids.ts  redirect.ts  hash.ts
+    http/                  # client.ts (instância Axios + request/requestNoContent), api-error.ts, interceptors.ts, session-events.ts
+    env.ts  money.ts  query-keys.ts  catalog-query.ts  query-client.ts  ids.ts  storage.ts  redirect.ts  hash.ts
   realtime/                # socket.ts (fábrica), SocketProvider.tsx, event-reducer.ts, dedupe.ts, reconcile.ts
   components/
     ui/                    # shadcn retematizado
@@ -87,16 +87,25 @@ e2e/                       # Playwright: fixtures/, specs/, visual/ (testDir do 
 | `mocks/`             | `contracts`, `lib` (money, hash)                                                       | `features`, `components`, `realtime` |
 | `main.tsx`           | `mocks/browser` via `import()` dinâmico atrás de `VITE_ENABLE_MOCKS`                   | —                                    |
 
-Imposto por ESLint (`no-restricted-imports` / `import/no-restricted-paths`).
+Imposto por ESLint (`eslint.boundaries.js`, importado por `eslint.config.js`): um bloco `no-restricted-imports` + `no-restricted-syntax` por pasta, valendo para o alias (`@/x`) **e** para caminhos relativos (`../x`). Além da tabela:
+
+- `mocks`, estático ou por `import()` dinâmico, só em `src/main.tsx`; nenhuma outra pasta de código de aplicação (`routes`, `app`, `hooks`, `features`, `realtime`, `components`, `lib`, `contracts`, arquivos soltos de `src/`) o importa.
+- `lib/`: também não importa `components`, `realtime`, `routes`, `app` nem `react`/`react-dom`, e não carrega `features` nem por `import()`.
+- `realtime/`: não importa `features`, `components` nem `mocks`. `components/`: não importa `features` nem `mocks`.
+- `features/`, `routes/`, `app/` e `hooks/`: outra feature só pelo `index` (`@/features/x`, nunca `@/features/x/api` nem `../../x/api`); dentro de `features/x/…`, um import relativo que sobe até `features/` é proibido (use o alias).
+- `contracts/`: só `zod` e arquivos irmãos (`./x`); testes de `contracts/` também podem usar `vitest`.
+- `mocks/`: não importa `features`, `components` nem `realtime` (nem por `import()`).
+
+**Isentos:** `src/main.tsx` (único arquivo que carrega `@/mocks/enable`, por `import()` atrás do literal `import.meta.env.VITE_ENABLE_MOCKS === 'true'`) e `src/test/**` (helpers de teste). Arquivos `*.test.ts(x)` dentro das pastas seguem as regras da pasta; um teste de `features/` que precise do MSW em Node deve ganhar uma exceção explícita no Passo 5+, não um import solto.
 
 ## 5. Fluxo de dados
 
 1. Rota valida search params (Zod, `.catch` para saneamento) e chama `queryClient.ensureQueryData` no `loader` quando útil.
 2. Componentes usam `useQuery(featureQueryOptions(...))` / `useMutation`.
 3. `api.ts` chama Axios com `signal` do Query; o interceptor adiciona `Authorization`, `X-Guest-Id`, `X-Request-Id`.
-4. Resposta 2xx → `schema.parse` → tipo inferido. Falha de schema → `ApiError{code:'SCHEMA_MISMATCH'}`.
-5. Erros → `ApiError { kind: 'http' | 'network' | 'timeout' | 'aborted' | 'schema', status?, code, message, fieldErrors?, details?, retryAfterMs?, requestId? }`.
-6. Interceptor de resposta: `SESSION_EXPIRED`, ou `UNAUTHENTICATED` em requisição que levava token, dispara `sessionExpired` (por código, nunca só pelo status: `INVALID_CREDENTIALS` e `INVALID_CURRENT_PASSWORD` não disparam).
+4. Resposta 2xx → `request(schema, config)` (`src/lib/http/client.ts`) faz `schema.safeParse` → tipo inferido. Falha de schema → `ApiError{kind:'schema', code:'SCHEMA_MISMATCH'}` (`details.issues` com caminho/código). Respostas 204 usam `requestNoContent`.
+5. Erros → `ApiError { kind: 'http' | 'network' | 'timeout' | 'aborted' | 'schema' | 'unknown', status?, code, message, fieldErrors?, details?, retryAfterMs?, requestId? }`. `network` = sem resposta do servidor (`ERR_NETWORK`, `ECONN*`, DNS); `unknown` = erro de programação ou de configuração (URL inválida, exceção do adaptador; código `UNKNOWN_ERROR`) e nunca é repetido. Corpo de erro fora do contrato (proxy, HTML) vira `INTERNAL_ERROR` / `SERVICE_UNAVAILABLE` / `NOT_FOUND` / `FORBIDDEN` conforme o status, ou `UNKNOWN_ERROR` nos demais; um corpo com a forma do contrato mas com `code` desconhecido também vira `UNKNOWN_ERROR`, mantendo a `message` do servidor. `retryAfterMs` vem do corpo ou do cabeçalho `Retry-After`. `details` tipado por código: `parseErrorDetails(code, details)` (`src/contracts/error-details.ts`).
+6. Interceptor de resposta: `SESSION_EXPIRED`, ou `UNAUTHENTICATED` em requisição que levava token, dispara `sessionExpired` (por código, nunca só pelo status: `INVALID_CREDENTIALS` e `INVALID_CURRENT_PASSWORD` não disparam). O evento carrega `token` (o Bearer que a requisição levou, ou `null`): o módulo de sessão ignora o evento se esse token não é mais o da sessão atual (401 atrasado). `Authorization` e `X-Guest-Id` só são enviados a URLs da API (relativas, ou de mesma origem que o `baseURL`), nunca a terceiros.
 7. UI renderiza estados: skeleton (primeira carga), dados, vazio, erro com "Tentar novamente", indicador de atualização em segundo plano (`isFetching && !isPending`).
 
 ## 6. Mapa de query keys
@@ -125,8 +134,9 @@ Imposto por ESLint (`no-restricted-imports` / `import/no-restricted-paths`).
 ## 7. Cache, retry e invalidação
 
 Padrões do `QueryClient`: `staleTime` 30 s, `gcTime` 5 min, `refetchOnWindowFocus: true`;
-`retry`: até 2 vezes apenas para `NETWORK_ERROR`, `TIMEOUT`, 500 e 503; nunca para outros 4xx;
-`retryDelay`: `retryAfterMs` se houver, senão `min(500 × 2^n, 8000) + jitter(0–250 ms)`. Timeout Axios 10 000 ms.
+`retry` (`shouldRetry` em `src/lib/query-client.ts`): até 2 vezes apenas para falhas transitórias, isto é, `NETWORK_ERROR`, `TIMEOUT` e os status 408, 429, 500, 502, 503 e 504; nunca para outros 4xx, `ABORTED`, `SCHEMA_MISMATCH` nem erros `unknown`. Mutations não repetem (`retry: false`);
+`retryDelay`: `retryAfterMs` se houver (limitado a 30 s), senão `min(500 × 2^n, 8000) + jitter(0–250 ms)`. Timeout Axios 10 000 ms.
+Queries com limite próprio (cotação: 1 vez) usam `retry: (n, e) => shouldRetry(n, e, 1)`.
 
 ### Queries
 
@@ -305,8 +315,11 @@ A preencher no Step 17 (medianas de 3 execuções por página × perfil, LCP/CLS
 | FG11 | Tab bar mobile: ícones pintados com `mask` + `currentColor` (os SVGs trazem a cor fixa; o ativo precisa de accent e o inativo de text-secondary) | Estado ativo derivado da rota |
 | FG12 | Cabeçalho mobile (< 768 px) com wordmark + botão de menu (Sheet) não existe no Figma; derivado | Os frames mobile só definem a tab bar |
 | FG13 | Roboto Mono: só subconjuntos latin e latin-ext, pesos 400/500/700 (`@fontsource/roboto-mono@5.3.0`, `font-display: swap`) | pt-BR cabe em latin; evita baixar cirílico/grego/vietnamita |
+| FG14 | `--foreground` do shadcn é alias de `--color-text-primary` (#F7F3EC); o Figma tem `color/foreground` (#F5F1EB) separado | Um único hex para o texto da página; a diferença é de 2 pontos por canal, sem efeito de contraste |
 
 Itens "em breve" usam `opacity-75` sobre essas cores: `text-secondary` a 75 % fica 5,75:1 sobre ink, 5,42:1 sobre card, 5,10:1 sobre raised e 4,83:1 sobre dark; `foreground` a 75 % fica entre 8,1:1 e 9,8:1. **Não** usar `ComingSoon` com o token `secondary` (#B39463), que cai para 3,6–4,2:1 a 75 %.
+
+**Nomes dos utilitários de cor.** Cada token do Figma entra em `@theme` como `--color-<nome>`, e o Tailwind gera os utilitários com o prefixo da propriedade: `--color-text-primary` vira `text-text-primary` (o primeiro `text-` é a propriedade cor-do-texto, o resto é o nome do token `text-primary`), `bg-text-primary`, `border-text-primary`; `--color-ink` vira `bg-ink`; `--color-surface-card` vira `bg-surface-card`. Os papéis do shadcn seguem como `text-foreground`, `bg-primary`, `border-border` etc.; `text-foreground` e `text-text-primary` resolvem para a mesma cor (FG14).
 
 Contraste (WCAG AA, texto >= 4,5:1) verificado para os pares de tokens usados: `text-secondary` #CFB28C sobre ink 9,5, card 8,7, dark 7,4; `secondary` #B39463 (placeholder) sobre ink 6,7, card 6,1, dark 5,2; `text-accent` #E89B55 sobre ink 8,5, card 7,7, dark 6,6; ink sobre `primary` #D28A4C 6,9 (botões). Nenhuma substituição de cor foi necessária.
 

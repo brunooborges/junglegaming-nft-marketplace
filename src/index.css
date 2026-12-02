@@ -12,9 +12,10 @@
  * Figma tokens (file XWgckTLLAmKLZf1GwxpIot, variables "color/*").
  * The design is dark only (ARCHITECTURE.md §16, FG4): there is no light palette.
  *
- * Tokens that share a name with shadcn roles (border, primary, secondary, foreground) live in
- * :root below, so each value is defined exactly once; the remaining Figma tokens are Tailwind
- * theme values and generate utilities (bg-ink, bg-surface-card, text-text-accent, ...).
+ * Tokens that share a name with shadcn roles (border, primary, secondary) live in :root below, so
+ * each value is defined exactly once; the remaining Figma tokens are Tailwind theme values and
+ * generate utilities (bg-ink, bg-surface-card, text-text-accent, ...). shadcn `--foreground` is an
+ * alias of `--color-text-primary` (no second hex for the page text colour); see ARCHITECTURE.md §16.
  */
 @theme {
   --color-ink: #140d0a;
@@ -53,7 +54,7 @@
 
   /* shadcn roles mapped to the Figma tokens above. */
   --background: var(--color-ink);
-  --foreground: #f5f1eb; /* color/foreground */
+  --foreground: var(--color-text-primary);
   --card: var(--color-surface-card);
   --card-foreground: var(--foreground);
   --popover: var(--color-surface-card);

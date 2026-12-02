@@ -66,7 +66,8 @@ type FieldError = {
 
 Códigos só do cliente (gerados pelo interceptor Axios, mesmo shape em `ApiError`): `NETWORK_ERROR`,
 `TIMEOUT` (Axios `timeout` 10 000 ms), `ABORTED` (AbortSignal; nunca exibido), `SCHEMA_MISMATCH`
-(resposta 2xx que falhou no Zod; tratada como erro, nunca `any`).
+(resposta 2xx que falhou no Zod; tratada como erro, nunca `any`) e `UNKNOWN_ERROR` (resposta de erro fora
+deste contrato: corpo não-JSON, proxy ou código desconhecido; o status HTTP é mantido em `ApiError.status`).
 
 | Código                                                                              | HTTP | Significado                                           | Tratamento na UI                                                             |
 | ----------------------------------------------------------------------------------- | ---- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -174,7 +175,7 @@ type CatalogFacets = {
   chains: { id: Network; name: string; count: number }[]
   priceRange: { min: DecimalString; max: DecimalString } // '0.02' .. '12.30'
 }
-type Highlights = { featured: NftSummary; items: NftSummary[] } // items: até 8
+type Highlights = { featured: NftSummary | null; items: NftSummary[] } // items: até 8; featured = null no cenário `catalog-empty`
 
 // ---- Conta
 type User = {
@@ -320,7 +321,7 @@ type WalletFields = {
   network: Network
   profileName: string
   address: string
-  secondaryEnsOrAddress: string | null
+  secondaryEnsOrAddress?: string | null // opcional: nas respostas vem como string | null; em requisições pode ser omitido ou null
   walletType: WalletType
   referralCode: string
   email: string
@@ -600,7 +601,11 @@ O mock reduz o avatar para 256×256 WebP e guarda como data URL (cabe no `localS
 type CreateWalletRequest =
   | ({ role: 'primary' | 'secondary'; sameAsPrimary?: false } & WalletFields)
   | { role: 'secondary'; sameAsPrimary: true }
-type UpdateWalletRequest = Partial<WalletFields> | { sameAsPrimary: boolean } // role é imutável
+type UpdateWalletRequest =
+  | Partial<WalletFields> // ≥ 1 campo; sem sameAsPrimary
+  | ({ sameAsPrimary: false } & WalletFields) // desfaz o espelhamento: todos os campos obrigatórios
+  | { sameAsPrimary: true } // espelha a principal; sem outros campos
+// role é imutável: enviar `role` → 400
 ```
 
 | #     | Endpoint                      | Auth | Request               | Sucesso          | Erros                                                                                                                                                               |
@@ -611,7 +616,9 @@ type UpdateWalletRequest = Partial<WalletFields> | { sameAsPrimary: boolean } //
 
 Exatamente um slot principal e um secundário (F2). `sameAsPrimary: true` na secundária
 ("Igual à carteira principal") espelha os campos da principal na leitura e não é selecionável
-separadamente no checkout. Trocar `sameAsPrimary` para `false` exige enviar todos os `WalletFields`.
+separadamente no checkout. Trocar `sameAsPrimary` para `false` exige enviar todos os `WalletFields` (`{ sameAsPrimary: false }` sozinho ou com campos parciais é 400); `{ sameAsPrimary: true }` não admite outros campos.
+`secondaryEnsOrAddress` é opcional (§3): pode ser omitido ou `null`; o formulário do cliente converte `""` em `null` antes de enviar (uma string vazia enviada falha como `ADDRESS_INVALID`).
+**Validação de endereço no PATCH:** o schema só valida o endereço contra a rede quando `network` e `address` vêm juntos no corpo. Um `PATCH` com `address` (ou `secondaryEnsOrAddress`) sem `network` é validado **pelo servidor contra a `network` armazenada** da carteira (o mock do Passo 5 deve fazê-lo), com `ADDRESS_INVALID` em caso de falha.
 **Checkout (D4):** com carteira cadastrada, os campos vêm dela e ficam travados (`kind:'saved'`); sem carteira cadastrada, ou com "Usar outra carteira?" marcado, os campos ficam editáveis e o pedido usa `kind:'oneOff'` (validação igual a WAL-2, sem salvar). A mesma `WalletSelection` vai para QUOTE-1, WC-1 e ORD-1; a cotação e o pedido verificam D1 com a `network` da carteira avulsa.
 Exclusão de carteira e troca de papéis estão fora do escopo (brief: consulta, cadastro, atualização).
 
@@ -757,7 +764,7 @@ por ativação.
 | ScenarioId                   | O que faz                                                                                                                                       | Teste §9                            |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | `default`                    | REST com latência fixa de 200 ms; pedidos confirmam 3000 ms após a criação; socket estável                                                      | 1, 2, 5, 6, 11; visuais; Lighthouse |
-| `catalog-empty`              | `GET /nfts` e `GET /highlights` vazios (facets mantêm contagens globais, O4)                                                                    | 1, 12                               |
+| `catalog-empty`              | `GET /nfts` vazio e `GET /highlights` → `{ featured: null, items: [] }` (facets mantêm contagens globais, O4)                                   | 1, 12                               |
 | `slow`                       | +2500 ms em todos os GET e em `POST /quotes`                                                                                                    | 12                                  |
 | `latency-variable`           | Latência pseudoaleatória 100–1500 ms (PRNG seed 42; sequência reinicia no reset)                                                                | 1                                   |
 | `out-of-order`               | `GET /nfts`: requisições ímpares 1500 ms, pares 150 ms (por ordem de chegada)                                                                   | 1                                   |

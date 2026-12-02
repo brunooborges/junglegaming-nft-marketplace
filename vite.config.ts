@@ -20,5 +20,12 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     css: false,
+    coverage: {
+      provider: 'v8',
+      include: ['src/lib/**', 'src/contracts/**'],
+      exclude: ['**/*.test.{ts,tsx}', 'src/routeTree.gen.ts', 'src/test/**'],
+      reporter: ['text', 'html'],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+    },
   },
 })
