@@ -1,9 +1,12 @@
 import {
+  MockDuplicateLastRequestSchema,
   MockExpireSessionsRequestSchema,
   MockPatchNftRequestSchema,
   MockResetRequestSchema,
   MockScenariosRequestSchema,
   MockSettleOrderRequestSchema,
+  MockSocketDisconnectRequestSchema,
+  MockStaleNftRequestSchema,
   MockStateSchema,
   NftDetailSchema,
   OrderSchema,
@@ -11,7 +14,7 @@ import {
 import type { MockApp } from '@/mocks/app'
 import { parseBody, route } from './route'
 
-/** MOCK-1..MOCK-6 e MOCK-10 (contracts §7). Sem auth, sem latência, nunca bloqueados por `offline`. */
+/** MOCK-1..MOCK-10 (contracts §7). Sem auth, sem latência, nunca bloqueados por `offline`. */
 export function controlHandlers(app: MockApp) {
   const { control } = app
 
@@ -58,6 +61,24 @@ export function controlHandlers(app: MockApp) {
 
     route(app, 'post', '/__mock/wallet-connections/:id/disconnect', 'MOCK-6', (ctx) => {
       control.disconnectConnection(ctx.param('id'))
+      return { status: 204 }
+    }),
+
+    route(app, 'post', '/__mock/socket/duplicate-last', 'MOCK-7', async (ctx) => {
+      const body = parseBody(MockDuplicateLastRequestSchema, await ctx.optionalJson())
+      control.duplicateLast(body.type)
+      return { status: 204 }
+    }),
+
+    route(app, 'post', '/__mock/socket/stale', 'MOCK-8', async (ctx) => {
+      const body = parseBody(MockStaleNftRequestSchema, await ctx.json())
+      control.staleNft(body.nftId)
+      return { status: 204 }
+    }),
+
+    route(app, 'post', '/__mock/socket/disconnect', 'MOCK-9', async (ctx) => {
+      const body = parseBody(MockSocketDisconnectRequestSchema, await ctx.optionalJson())
+      control.disconnectSockets(body.blockReconnectMs)
       return { status: 204 }
     }),
 

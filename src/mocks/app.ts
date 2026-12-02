@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'msw'
+import type { RequestHandler, WebSocketHandler } from 'msw'
 import { createControl, type MockControl } from '@/mocks/control/service'
 import { createMemoryStorage, type KeyValueStorage } from '@/mocks/db/persistence'
 import { createLock, type AsyncLock } from '@/mocks/db/lock'
@@ -7,6 +7,7 @@ import type { AvatarEncoder } from '@/mocks/domain/avatar'
 import { createUpkeep, type Upkeep } from '@/mocks/domain/upkeep'
 import { createHandlers } from '@/mocks/handlers'
 import { createScenarioRuntime, type ScenarioRuntime } from '@/mocks/scenarios/runtime'
+import { createSocketServer, type SocketServer } from '@/mocks/socket/server'
 
 export interface MockAppOptions {
   storage?: KeyValueStorage
@@ -30,15 +31,18 @@ export interface MockApp {
   scenarios: ScenarioRuntime
   options: ResolvedMockOptions
   control: MockControl
+  /** Servidor Socket.IO mock: salas, emissor de eventos e o handler `ws`. */
+  socket: SocketServer
   /** Manutenção preguiçosa: liquida pedidos vencidos e derruba conexões. Chamar dentro do lock. */
   upkeep: () => void
   /** Agenda uma manutenção no instante `atMs` (liquidação de pedido, queda de conexão). */
   schedule: (atMs: number) => void
   /** Agenda os timers de pedidos e conexões pendentes (boot). */
   scheduleAll: () => void
-  /** Cancela timers pendentes (testes). */
+  /** Cancela timers pendentes, fecha os sockets e desassina o emissor (testes). */
   dispose: () => void
-  handlers: RequestHandler[]
+  /** Handlers HTTP e o `ws` do Socket.IO, prontos para `setupWorker`/`setupServer`. */
+  handlers: (RequestHandler | WebSocketHandler)[]
 }
 
 const unsupportedEncoder: AvatarEncoder = () => Promise.reject(new Error('avatarEncoder ausente'))
@@ -62,8 +66,13 @@ export function createMockApp(options: MockAppOptions = {}): MockApp {
   app.upkeep = upkeep.run
   app.schedule = upkeep.schedule
   app.scheduleAll = upkeep.scheduleAll
-  app.dispose = upkeep.dispose
+
+  app.socket = createSocketServer(app)
+  app.dispose = () => {
+    upkeep.dispose()
+    app.socket.dispose()
+  }
   app.control = createControl(app, upkeep)
-  app.handlers = createHandlers(app)
+  app.handlers = [...createHandlers(app), app.socket.handler]
   return app
 }

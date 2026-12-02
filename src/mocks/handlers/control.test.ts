@@ -225,14 +225,10 @@ describe('MOCK-5, MOCK-6 and MOCK-10', () => {
     )
   })
 
-  it('does not implement the socket controls of Step 6 (MOCK-7/8/9)', async () => {
-    await expect(post('/__mock/socket/duplicate-last')).rejects.toMatchObject({
-      status: 404,
-      code: 'NOT_FOUND',
-    })
-    await expect(post('/__mock/socket/stale', { nftId: 'nft_001' })).rejects.toMatchObject({
-      status: 404,
-    })
-    await expect(post('/__mock/socket/disconnect')).rejects.toMatchObject({ status: 404 })
+  it('answers 204 to MOCK-9 even with no socket connected (nothing to close)', async () => {
+    await expect(post('/__mock/socket/disconnect')).resolves.toBeUndefined()
+    await expect(
+      post('/__mock/socket/disconnect', { blockReconnectMs: 10 }),
+    ).resolves.toBeUndefined()
   })
 })

@@ -1,5 +1,7 @@
 import {
+  EventSchema,
   SCENARIO_IDS,
+  type AppEvent,
   type MockPatchNftRequest,
   type MockSettleOrderRequest,
   type MockState,
@@ -20,7 +22,7 @@ import { getOwn } from '@/mocks/util/own'
 /**
  * Operações de controle do mock (contracts §7, MOCK-1..6 e 10). Mutam o **servidor mock** (DB e
  * mudanças publicadas), nunca a UI. Síncronas: o chamador as roda sob o lock (rotas `/__mock`
- * já rodam; `window.__mock` usa `lock.run`). MOCK-7/8/9 (socket) ficam para o Passo 6.
+ * já rodam; `window.__mock` usa `lock.run`). MOCK-7/8/9 e `emit` agem nos sockets do servidor mock.
  */
 
 export interface MockControl {
@@ -31,6 +33,14 @@ export interface MockControl {
   settleOrder: (orderId: string, request: MockSettleOrderRequest) => Order
   disconnectConnection: (connectionId: string) => void
   expireSessions: (userId?: string) => void
+  /** Hook `emit` (só `window.__mock`): entrega um envelope válido à sua audiência. */
+  emitEvent: (event: AppEvent) => void
+  /** MOCK-7. */
+  duplicateLast: (type?: string) => void
+  /** MOCK-8. */
+  staleNft: (nftId: string) => void
+  /** MOCK-9. */
+  disconnectSockets: (blockReconnectMs?: number) => void
 }
 
 function invalidField(path: string) {
@@ -40,19 +50,22 @@ function invalidField(path: string) {
 }
 
 export function createControl(app: MockApp, upkeep: Upkeep): MockControl {
-  const { db, scenarios } = app
+  const { db, scenarios, socket } = app
 
   return {
     reset(requested) {
       upkeep.dispose()
+      socket.reset()
       db.reset()
       if (requested === undefined) scenarios.rearm()
       else scenarios.activate(requested)
+      socket.syncScenarios()
       upkeep.scheduleAll()
     },
 
     setScenarios(requested) {
       scenarios.activate(requested)
+      socket.syncScenarios()
     },
 
     state() {
@@ -140,6 +153,22 @@ export function createControl(app: MockApp, upkeep: Upkeep): MockControl {
           if (userId === undefined || session.userId === userId) session.expiresAt = nowIso
         }
       })
+    },
+
+    emitEvent(event) {
+      socket.emit(EventSchema.parse(event))
+    },
+
+    duplicateLast(type) {
+      socket.duplicateLast(type)
+    },
+
+    staleNft(nftId) {
+      socket.stale(nftId)
+    },
+
+    disconnectSockets(blockReconnectMs) {
+      socket.disconnect(blockReconnectMs)
     },
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  AppEvent,
   MockPatchNftRequest,
   MockSettleOrderRequest,
   MockState,
@@ -22,6 +23,14 @@ export interface WindowMock {
   settleOrder: (orderId: string, request: MockSettleOrderRequest) => Promise<Order>
   disconnectConnection: (connectionId: string) => Promise<void>
   expireSessions: (userId?: string) => Promise<void>
+  /** Entrega um envelope (validado pelo contrato) às salas do servidor mock. */
+  emitEvent: (event: AppEvent) => Promise<void>
+  /** MOCK-7: reemite o último envelope (do tipo dado) com o mesmo `eventId`. */
+  duplicateLast: (type?: string) => Promise<void>
+  /** MOCK-8: `nft.updated` com `version − 1` e o snapshot anterior. */
+  staleNft: (nftId: string) => Promise<void>
+  /** MOCK-9: fecha os sockets; recusa reconexão por `blockReconnectMs`. */
+  disconnectSockets: (options?: { blockReconnectMs?: number }) => Promise<void>
 }
 
 declare global {
@@ -52,6 +61,22 @@ export function createWindowMock(app: MockApp): WindowMock {
     expireSessions: (userId) =>
       lock.run(() => {
         control.expireSessions(userId)
+      }),
+    emitEvent: (event) =>
+      lock.run(() => {
+        control.emitEvent(event)
+      }),
+    duplicateLast: (type) =>
+      lock.run(() => {
+        control.duplicateLast(type)
+      }),
+    staleNft: (nftId) =>
+      lock.run(() => {
+        control.staleNft(nftId)
+      }),
+    disconnectSockets: (options) =>
+      lock.run(() => {
+        control.disconnectSockets(options?.blockReconnectMs)
       }),
   }
 }

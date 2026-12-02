@@ -4,6 +4,9 @@ import { defineConfig, devices } from '@playwright/test'
 // mocks) nunca é reaproveitado por engano.
 const PORT = 4174
 
+// Specs do servidor mock (HTTP e Socket.IO) não dependem de viewport: só o projeto desktop os roda.
+const MOCK_ONLY_SPECS = /(^|[\\/])(mocks|socket)\.spec\.ts$/
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -22,13 +25,13 @@ export default defineConfig({
     {
       // Sem frame tablet no Figma: 768 px deriva do desktop (ARCHITECTURE.md §16, FG2).
       name: 'tablet',
-      testIgnore: /(^|[\\/])mocks\.spec\.ts$/,
+      testIgnore: MOCK_ONLY_SPECS,
       use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } },
     },
     {
       // Perfil mobile do Chrome em 390x844 (largura de referência do Figma).
       name: 'mobile-chromium',
-      testIgnore: /(^|[\\/])mocks\.spec\.ts$/,
+      testIgnore: MOCK_ONLY_SPECS,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     },
   ],

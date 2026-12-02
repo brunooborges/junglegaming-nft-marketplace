@@ -20,6 +20,10 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     css: false,
+    // `socket.io-client` (build Node) abre o socket com o pacote `ws`, que o MSW não vê. Inlined, o
+    // alias abaixo troca `ws` pela classe global `WebSocket` (a interceptada), como no navegador.
+    server: { deps: { inline: [/socket\.io-client/, /engine\.io-client/] } },
+    alias: { ws: path.resolve(import.meta.dirname, './src/test/ws-global.ts') },
     coverage: {
       provider: 'v8',
       include: ['src/lib/**', 'src/contracts/**', 'src/mocks/**'],

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MockDuplicateLastRequestSchema,
   MockPatchNftRequestSchema,
   MockResetRequestSchema,
   MockSettleOrderRequestSchema,
+  MockSocketDisconnectRequestSchema,
+  MockStaleNftRequestSchema,
   MockStateSchema,
   SCENARIO_IDS,
   ScenarioIdSchema,
@@ -36,5 +39,24 @@ describe('mock control contracts', () => {
     expect(MockPatchNftRequestSchema.safeParse({ editions: [] }).success).toBe(false)
     expect(MockSettleOrderRequestSchema.safeParse({ status: 'pending' }).success).toBe(false)
     expect(MockSettleOrderRequestSchema.safeParse({ status: 'declined' }).success).toBe(true)
+  })
+
+  it('validates the socket controls MOCK-7/8/9 (docs/contracts.md §7)', () => {
+    expect(MockDuplicateLastRequestSchema.safeParse({}).success).toBe(true)
+    expect(MockDuplicateLastRequestSchema.safeParse({ type: 'nft.updated' }).success).toBe(true)
+    expect(MockDuplicateLastRequestSchema.safeParse({ type: 3 }).success).toBe(false)
+
+    expect(MockStaleNftRequestSchema.safeParse({ nftId: 'nft_001' }).success).toBe(true)
+    expect(MockStaleNftRequestSchema.safeParse({}).success).toBe(false)
+    expect(MockStaleNftRequestSchema.safeParse({ nftId: '' }).success).toBe(false)
+
+    expect(MockSocketDisconnectRequestSchema.safeParse({}).success).toBe(true)
+    expect(MockSocketDisconnectRequestSchema.safeParse({ blockReconnectMs: 0 }).success).toBe(true)
+    expect(MockSocketDisconnectRequestSchema.safeParse({ blockReconnectMs: -1 }).success).toBe(
+      false,
+    )
+    expect(MockSocketDisconnectRequestSchema.safeParse({ blockReconnectMs: 1.5 }).success).toBe(
+      false,
+    )
   })
 })

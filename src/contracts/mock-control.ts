@@ -76,3 +76,17 @@ export type MockSettleOrderRequest = z.infer<typeof MockSettleOrderRequestSchema
 /** MOCK-10. */
 export const MockExpireSessionsRequestSchema = z.object({ userId: z.string().optional() })
 export type MockExpireSessionsRequest = z.infer<typeof MockExpireSessionsRequestSchema>
+
+/** MOCK-7: reemite o último envelope (do tipo dado, se houver) com o MESMO `eventId`. */
+export const MockDuplicateLastRequestSchema = z.object({ type: z.string().min(1).optional() })
+export type MockDuplicateLastRequest = z.infer<typeof MockDuplicateLastRequestSchema>
+
+/** MOCK-8: `nft.updated` antigo (`version − 1`) do NFT. */
+export const MockStaleNftRequestSchema = z.object({ nftId: z.string().min(1) })
+export type MockStaleNftRequest = z.infer<typeof MockStaleNftRequestSchema>
+
+/** MOCK-9: fecha os sockets; `blockReconnectMs` (padrão 0) recusa reconexões pelo período. */
+export const MockSocketDisconnectRequestSchema = z.object({
+  blockReconnectMs: z.number().int().min(0).optional(),
+})
+export type MockSocketDisconnectRequest = z.infer<typeof MockSocketDisconnectRequestSchema>

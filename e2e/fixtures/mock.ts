@@ -69,6 +69,12 @@ export interface MockControl {
   ) => Promise<Order>
   disconnectConnection: (connectionId: string) => Promise<void>
   expireSessions: (userId?: string) => Promise<void>
+  /** MOCK-7: reemite o último envelope (do tipo dado) com o mesmo `eventId`. */
+  duplicateLast: (type?: string) => Promise<void>
+  /** MOCK-8: `nft.updated` com `version − 1` e o snapshot anterior. */
+  staleNft: (nftId: string) => Promise<void>
+  /** MOCK-9: o servidor mock fecha os sockets e recusa reconexão por `blockReconnectMs`. */
+  disconnectSockets: (blockReconnectMs?: number) => Promise<void>
   /** `fetch` da página (passa pelo Service Worker), para asserções sobre o REST do mock. */
   fetchApi: <T = unknown>(
     path: string,
@@ -102,6 +108,17 @@ function createControl(page: Page): MockControl {
     expireSessions: async (userId) => {
       const payload = userId === undefined ? undefined : { userId }
       await expectStatus(callMock(page, 'POST', '/__mock/sessions/expire', payload), 204)
+    },
+    duplicateLast: async (type) => {
+      const payload = type === undefined ? undefined : { type }
+      await expectStatus(callMock(page, 'POST', '/__mock/socket/duplicate-last', payload), 204)
+    },
+    staleNft: async (nftId) => {
+      await expectStatus(callMock(page, 'POST', '/__mock/socket/stale', { nftId }), 204)
+    },
+    disconnectSockets: async (blockReconnectMs) => {
+      const payload = blockReconnectMs === undefined ? undefined : { blockReconnectMs }
+      await expectStatus(callMock(page, 'POST', '/__mock/socket/disconnect', payload), 204)
     },
     fetchApi: (path, init) => callMock(page, init?.method ?? 'GET', path, init?.body),
   }
