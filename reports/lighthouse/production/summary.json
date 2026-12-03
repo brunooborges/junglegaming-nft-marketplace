@@ -1,0 +1,70 @@
+{
+  "mobile": [
+    {
+      "url": "/",
+      "runs": 3,
+      "scores": {
+        "performance": 94,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "lcpMs": 2722,
+      "cls": 0,
+      "tbtMs": 141,
+      "lighthouseVersion": "13.6.0",
+      "protocol": "h2",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "url": "/nft/nft_001",
+      "runs": 3,
+      "scores": {
+        "performance": 94,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "lcpMs": 2951,
+      "cls": 0,
+      "tbtMs": 91,
+      "lighthouseVersion": "13.6.0",
+      "protocol": "h2",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    }
+  ],
+  "desktop": [
+    {
+      "url": "/",
+      "runs": 3,
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "lcpMs": 622,
+      "cls": 0,
+      "tbtMs": 0,
+      "lighthouseVersion": "13.6.0",
+      "protocol": "h2",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "url": "/nft/nft_001",
+      "runs": 3,
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "lcpMs": 605,
+      "cls": 0,
+      "tbtMs": 0,
+      "lighthouseVersion": "13.6.0",
+      "protocol": "h2",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    }
+  ]
+}

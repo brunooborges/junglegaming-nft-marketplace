@@ -4,14 +4,14 @@
       "url": "/",
       "runs": 3,
       "scores": {
-        "performance": 92,
+        "performance": 91,
         "accessibility": 100,
         "best-practices": 100,
         "seo": 100
       },
-      "lcpMs": 2710,
+      "lcpMs": 3119,
       "cls": 0,
-      "tbtMs": 177,
+      "tbtMs": 135,
       "lighthouseVersion": "13.6.0",
       "protocol": "h2",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
@@ -20,14 +20,14 @@
       "url": "/nft/nft_001",
       "runs": 3,
       "scores": {
-        "performance": 93,
+        "performance": 94,
         "accessibility": 100,
         "best-practices": 100,
         "seo": 100
       },
-      "lcpMs": 2815,
+      "lcpMs": 2767,
       "cls": 0,
-      "tbtMs": 119,
+      "tbtMs": 50,
       "lighthouseVersion": "13.6.0",
       "protocol": "h2",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
@@ -43,7 +43,7 @@
         "best-practices": 100,
         "seo": 100
       },
-      "lcpMs": 559,
+      "lcpMs": 632,
       "cls": 0,
       "tbtMs": 0,
       "lighthouseVersion": "13.6.0",
@@ -59,7 +59,7 @@
         "best-practices": 100,
         "seo": 100
       },
-      "lcpMs": 594,
+      "lcpMs": 612,
       "cls": 0,
       "tbtMs": 0,
       "lighthouseVersion": "13.6.0",

@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://junglegaming-fawn.vercel.app/",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\-2026_12_03_19_10_17-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\-2026_12_03_19_10_17-report.json",
+    "summary": {
+      "performance": 0.95,
+      "accessibility": 1,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "https://junglegaming-fawn.vercel.app/",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\-2026_12_03_19_10_34-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\-2026_12_03_19_10_34-report.json",
+    "summary": {
+      "performance": 0.92,
+      "accessibility": 1,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "https://junglegaming-fawn.vercel.app/nft/nft_001",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\nft_nft_001-2026_12_03_19_11_20-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\nft_nft_001-2026_12_03_19_11_20-report.json",
+    "summary": {
+      "performance": 0.94,
+      "accessibility": 1,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "https://junglegaming-fawn.vercel.app/nft/nft_001",
+    "isRepresentativeRun": false,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\nft_nft_001-2026_12_03_19_11_35-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\nft_nft_001-2026_12_03_19_11_35-report.json",
+    "summary": {
+      "performance": 0.93,
+      "accessibility": 1,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "https://junglegaming-fawn.vercel.app/",
+    "isRepresentativeRun": true,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\-2026_12_03_19_10_49-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\-2026_12_03_19_10_49-report.json",
+    "summary": {
+      "performance": 0.94,
+      "accessibility": 1,
+      "best-practices": 1,
+      "seo": 1
+    }
+  },
+  {
+    "url": "https://junglegaming-fawn.vercel.app/nft/nft_001",
+    "isRepresentativeRun": true,
+    "htmlPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\nft_nft_001-2026_12_03_19_11_05-report.html",
+    "jsonPath": "C:\\Desktop\\Programming\\06 - Teste Tecnico\\junglegaming\\reports\\lighthouse\\production\\mobile\\nft_nft_001-2026_12_03_19_11_05-report.json",
+    "summary": {
+      "performance": 0.94,
+      "accessibility": 1,
+      "best-practices": 1,
+      "seo": 1
+    }
+  }
+]

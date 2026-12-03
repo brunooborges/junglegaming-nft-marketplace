@@ -347,31 +347,43 @@ Medianas de 3 execuções por página e perfil, sobre o **build de demonstraçã
 
 | Perfil  | Página         | Perf | A11y |  BP | SEO | LCP (ms) | CLS | TBT (ms) |
 | ------- | -------------- | ---: | ---: | --: | --: | -------: | --: | -------: |
-| mobile  | `/`            |   92 |  100 | 100 | 100 |     2710 |   0 |      177 |
-| mobile  | `/nft/nft_001` |   93 |  100 | 100 | 100 |     2815 |   0 |      119 |
-| desktop | `/`            |  100 |  100 | 100 | 100 |      559 |   0 |        0 |
-| desktop | `/nft/nft_001` |  100 |  100 | 100 | 100 |      594 |   0 |        0 |
+| mobile  | `/`            |   91 |  100 | 100 | 100 |     3119 |   0 |      135 |
+| mobile  | `/nft/nft_001` |   94 |  100 | 100 | 100 |     2767 |   0 |       50 |
+| desktop | `/`            |  100 |  100 | 100 | 100 |      632 |   0 |        0 |
+| desktop | `/nft/nft_001` |  100 |  100 | 100 | 100 |      612 |   0 |        0 |
 
 **Ambiente.** Lighthouse 13.6.0 (`@lhci/cli` 0.16.1), HeadlessChrome 158, Windows 11, AMD Ryzen 5 5600GT (12 threads), 16 GB, Node 25.2.1; throttling simulado padrão do Lighthouse (mobile: Moto G Power emulado, CPU 4x, 4G lenta — RTT 150 ms, ~1,6 Mbps; desktop: preset `desktop`). Ruído observado entre execuções: ±2 pontos na Performance mobile.
 
 **Condições de execução** (todas versionadas em `lighthouserc.cjs`/`scripts/lighthouse.mjs`):
 
 - **HTTP/2 + TLS local.** O `vite preview` sobe com `@vitejs/plugin-basic-ssl` (certificado autoassinado gerado na hora, só quando `PREVIEW_HTTPS=true`, que o script define) e, com HTTPS, o Vite serve em HTTP/2, como a Vercel. Em HTTP/1.1 o simulador do Lighthouse modela no máximo 6 conexões por origem e cobra handshakes extras para os ~20 chunks iniciais: o mesmo build media 68/76 (início/detalhe) em HTTP/1.1 e 79/84 em HTTP/2. O Chrome recebe `--ignore-certificate-errors` só no alvo local.
-- **`--disable-gpu`.** No `--headless=new` com GPU, o Chrome descarta um quadro e só apresenta a primeira pintura ~1 s depois (pintura observada em ~1000 ms, contra ~270 ms com `--disable-gpu` e ~250 ms no Playwright com a mesma emulação). Como o simulador estima FCP/LCP a partir do que foi carregado até a pintura observada, o artefato arrastava o MSW e as respostas da API para o caminho crítico simulado.
+- **GPU ligada.** O Chrome roda em `--headless=new` com a GPU padrão, como no navegador do usuário. Com a GPU, o primeiro quadro de um Chrome recém-aberto sai mais tarde (pintura observada em ~750–850 ms no início); como o simulador estima FCP/LCP a partir de tudo o que carregou até essa pintura, o app adia o MSW para depois do primeiro quadro (item 2 abaixo). Uma versão anterior desta config usava `--disable-gpu`, que escondia esse custo; foi removida.
 - **Saída isolada.** O script constrói em `dist-lighthouse/` e o preview serve essa pasta, para que nenhum outro build em `dist/` (Playwright, `pnpm build`) troque os arquivos no meio da auditoria.
 - **Referência de produção.** `pnpm lhci:prod` roda a mesma config contra a URL pública (Vercel, HTTP/2 + brotli), sem build local, e grava em `reports/lighthouse/production/`. `LIGHTHOUSE_BASE_URL` aponta para outra URL.
 
+Referência de produção (`pnpm lhci:prod`, https://junglegaming-fawn.vercel.app, medianas de 3 execuções, [`summary.md`](reports/lighthouse/production/summary.md)). Medida sobre o deploy do commit `c4662bd`, ainda com `--disable-gpu` e sem o item 2 abaixo; rode `pnpm lhci:prod` de novo depois do próximo deploy:
+
+| Perfil  | Página         | Perf | A11y |  BP | SEO | LCP (ms) | CLS | TBT (ms) |
+| ------- | -------------- | ---: | ---: | --: | --: | -------: | --: | -------: |
+| mobile  | `/`            |   94 |  100 | 100 | 100 |     2722 |   0 |      141 |
+| mobile  | `/nft/nft_001` |   94 |  100 | 100 | 100 |     2951 |   0 |       91 |
+| desktop | `/`            |  100 |  100 | 100 | 100 |      622 |   0 |        0 |
+| desktop | `/nft/nft_001` |  100 |  100 | 100 | 100 |      605 |   0 |        0 |
+
+Auditorias pelo painel Lighthouse do Chrome devem ser feitas numa janela anônima, sem extensões e com "Clear storage" marcado: os mocks guardam o estado do cenário no localStorage, o MSW registra um Service Worker e usa o IndexedDB para os clientes WebSocket, e uma execução única num perfil comum (extensões, dados de visitas anteriores) mede abaixo das medianas acima. O painel avisa de dados no IndexedDB mesmo numa janela anônima quando a aba já abriu o site antes da auditoria: o Lighthouse não apaga o IndexedDB, e o MSW o cria na primeira visita.
+
 **Metas do desafio** (Perf ≥ 90, A11y ≥ 95, BP ≥ 95, SEO ≥ 90): atendidas nos dois perfis e nas duas páginas.
 
-**O que mudou para a Performance mobile sair de 68/72 para 92/93:**
+**O que mudou para a Performance mobile sair de 68/72 para 91/94:**
 
-1. **Primeiro render sem esperar o MSW.** `main.tsx` renderiza logo e segura só as requisições: o interceptor do Axios aguarda `holdRequestsUntil(startMocks())` e o socket só conecta depois do mesmo portão (`whenReady`). O conteúdo estático (cabeçalho, hero, skeletons) pinta antes do mock subir; nenhuma chamada REST ou evento sai antes do Service Worker.
-2. **Chunk do MSW de 194 kB para 77 kB gzip.** O MSW leva `tough-cookie`, que importa `tldts` (lista pública de sufixos, ~50 kB gzip) só para `getDomain`. Os mocks não usam cookies (a sessão trafega por `Authorization`), então o build troca `tldts` por [`src/mocks/vendor/tldts-lite.ts`](src/mocks/vendor/tldts-lite.ts) (últimos dois rótulos do host). O alias vale só em `vite build`; testes de unidade usam o pacote original.
-3. **Barrels sem arrastar código.** `package.json` declara `sideEffects` (só CSS, `main.tsx` e `lib/zod-config.ts` têm efeito ao importar). Sem isso, importar `formatPrice` de `@/features/catalog` levava `HomePage`, Radix Select/Slider e floating-ui para o chunk de entrada de toda página. JS+CSS crítico da entrada: de ~344 kB para ~245 kB gzip.
+1. **Primeiro render sem esperar o MSW.** `main.tsx` renderiza logo e segura só as requisições: o interceptor do Axios aguarda `holdRequestsUntil(...)` e o socket só conecta depois do mesmo portão (`whenReady`). O conteúdo estático (cabeçalho, hero, skeletons) pinta antes do mock subir; nenhuma chamada REST ou evento sai antes do Service Worker.
+2. **MSW só depois do primeiro quadro.** O chunk do MSW começa a carregar depois de um `requestAnimationFrame` (`afterFirstFrame()` em `main.tsx`), sem disputar banda e CPU com a pintura inicial. Num Chrome com GPU e janela visível (3 execuções), o início foi de 76/89/88 para 91/91/91 e o TBT de ~220 ms para ~110 ms; o detalhe ficou em 94.
+3. **Chunk do MSW de 194 kB para 77 kB gzip.** O MSW leva `tough-cookie`, que importa `tldts` (lista pública de sufixos, ~50 kB gzip) só para `getDomain`. Os mocks não usam cookies (a sessão trafega por `Authorization`), então o build troca `tldts` por [`src/mocks/vendor/tldts-lite.ts`](src/mocks/vendor/tldts-lite.ts) (últimos dois rótulos do host). O alias vale só em `vite build`; testes de unidade usam o pacote original.
+4. **Barrels sem arrastar código.** `package.json` declara `sideEffects` (só CSS, `main.tsx` e `lib/zod-config.ts` têm efeito ao importar). Sem isso, importar `formatPrice` de `@/features/catalog` levava `HomePage`, Radix Select/Slider e floating-ui para o chunk de entrada de toda página. JS+CSS crítico da entrada: de ~344 kB para ~245 kB gzip.
 
 **Tentativas descartadas (medidas e revertidas):** `modulepreload` do chunk do MSW (−2 pontos no início quando o chunk tinha 194 kB; neutro com 77 kB); importar `./browser` estaticamente em `mocks/enable.ts` (LCP do início de 2,6 s para 3,6 s); remover o preload das fontes (TBT maior e LCP do detalhe +0,6 s); HTML pré-renderizado sem hidratação (FCP 0,9 s, mas o `createRoot` remonta a página e o LCP não melhora); carregar `socket.io-client`/`sonner` sob demanda (~17 kB gzip, exigiria tornar `connect()` assíncrono, e `toast` já está no caminho inicial).
 
-**Ainda acima das metas internas de `lighthouserc.cjs`:** LCP mobile ~2,7–2,8 s (aviso em 2,5 s). No início, o LCP é o hero estático e espera o JS da entrada (React, roteador, zod, axios); no detalhe, é a imagem principal, que depende de MSW → API → imagem. Reduzir mais exigiria pré-renderizar com hidratação.
+**Ainda acima das metas internas de `lighthouserc.cjs`:** LCP mobile ~2,8–3,1 s (aviso em 2,5 s). No início, o LCP é o hero estático e espera o JS da entrada (React, roteador, zod, axios); no detalhe, é a imagem principal, que depende de MSW → API → imagem. Reduzir mais exigiria pré-renderizar com hidratação.
 
 **Correções feitas a partir da auditoria (sem mudar o visual):**
 

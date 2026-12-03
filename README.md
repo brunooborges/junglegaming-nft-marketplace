@@ -311,11 +311,11 @@ pnpm lhci        # auditoria oficial: build local, HTTP/2
 pnpm lhci:prod   # referência: a URL pública na Vercel
 ```
 
-`pnpm lhci` (`scripts/lighthouse.mjs`) constrói o **build de demonstração** em `dist-lighthouse/` (`vite build --mode mocks`, cenário `default`), sobe `vite preview` dessa pasta na porta 4175 com **HTTPS/HTTP/2** (certificado autoassinado gerado na hora pelo `@vitejs/plugin-basic-ssl`, ligado por `PREVIEW_HTTPS=true`) e roda o Lighthouse CI ([`lighthouserc.cjs`](lighthouserc.cjs), `@lhci/cli`) em `/` e `/nft/nft_001`, **mobile e desktop, 3 execuções cada**, com o Chrome em `--headless=new --disable-gpu` (e `--ignore-certificate-errors` só no alvo local). As asserções (Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90, LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms) são **avisos**: não derrubam o comando. Leva alguns minutos e exige Chrome/Chromium instalado.
+`pnpm lhci` (`scripts/lighthouse.mjs`) constrói o **build de demonstração** em `dist-lighthouse/` (`vite build --mode mocks`, cenário `default`), sobe `vite preview` dessa pasta na porta 4175 com **HTTPS/HTTP/2** (certificado autoassinado gerado na hora pelo `@vitejs/plugin-basic-ssl`, ligado por `PREVIEW_HTTPS=true`) e roda o Lighthouse CI ([`lighthouserc.cjs`](lighthouserc.cjs), `@lhci/cli`) em `/` e `/nft/nft_001`, **mobile e desktop, 3 execuções cada**, com o Chrome em `--headless=new` (e `--ignore-certificate-errors` só no alvo local). As asserções (Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90, LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms) são **avisos**: não derrubam o comando. Leva alguns minutos e exige Chrome/Chromium instalado.
 
 `pnpm lhci:prod` roda a mesma configuração contra https://junglegaming-fawn.vercel.app (ou `LIGHTHOUSE_BASE_URL`), sem build local.
 
-Resultados em `reports/lighthouse/` (oficial) e `reports/lighthouse/production/` (referência): relatórios HTML e JSON de cada execução em `mobile/` e `desktop/`, mais `summary.md` e `summary.json` com as **medianas** (e o protocolo usado). As medianas, LCP/CLS/TBT, versões, ambiente, condições de execução e o porquê de HTTP/2 e `--disable-gpu` estão em [ARCHITECTURE.md §15](ARCHITECTURE.md#15-resultados-lighthouse).
+Resultados em `reports/lighthouse/` (oficial) e `reports/lighthouse/production/` (referência): relatórios HTML e JSON de cada execução em `mobile/` e `desktop/`, mais `summary.md` e `summary.json` com as **medianas** (e o protocolo usado). As medianas, LCP/CLS/TBT, versões, ambiente, condições de execução e o porquê do HTTP/2 estão em [ARCHITECTURE.md §15](ARCHITECTURE.md#15-resultados-lighthouse).
 
 ## 12. Deploy
 

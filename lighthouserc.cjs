@@ -11,7 +11,6 @@ const outputDir = isProduction
 const chromeFlags = [
   '--no-sandbox',
   '--headless=new',
-  '--disable-gpu',
   ...(isProduction ? [] : ['--ignore-certificate-errors']),
 ].join(' ')
 

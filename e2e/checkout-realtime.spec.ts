@@ -113,6 +113,7 @@ test.describe('NFT change while on /checkout (item 9)', () => {
     mock,
   }) => {
     await checkoutAsAna(page, mock)
+    await expect(confirmButton(page)).toBeEnabled()
     await mock.patchNft(NFT, [{ id: OPEN_EDITION, price: '0.1' }])
     await expect(changeAlert(page)).toContainText('mudou de 0.08 ETH para 0.10 ETH')
     await acceptButton(page).click()

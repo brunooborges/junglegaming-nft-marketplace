@@ -285,9 +285,8 @@ test.describe('session lifecycle', () => {
       sessionStorage.setItem('kurio:checkout:usr_a', draft)
     }, VALID_DRAFT)
 
-    const homeLink = page.getByRole('link', { name: 'KURIO, ir para o início' }).first()
-    if (await homeLink.isVisible()) {
-      await homeLink.click()
+    if (isDialogViewport(page)) {
+      await page.getByRole('link', { name: 'KURIO, ir para o início' }).first().click()
       await expect(page).toHaveURL(/\/$/)
     } else {
       await page.getByRole('link', { name: 'Voltar ao carrinho' }).click()
