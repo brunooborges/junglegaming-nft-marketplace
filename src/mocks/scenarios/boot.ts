@@ -1,7 +1,6 @@
 import type { MockApp } from '@/mocks/app'
 import { ScenarioIdSchema, type ScenarioId } from './ids'
 
-/** Parâmetro de URL que seleciona cenários na carga (contracts §7). */
 export const SCENARIO_PARAM = 'scenario'
 
 function parseScenarioParam(values: readonly string[]): ScenarioId[] {
@@ -16,18 +15,13 @@ function parseScenarioParam(values: readonly string[]): ScenarioId[] {
   return ids
 }
 
-/**
- * `?scenario=a,b`: ativa os cenários no boot (depois do worker, antes do primeiro render),
- * persiste e remove o parâmetro da URL com `history.replaceState`: recarregar a página não
- * reativa one-shots nem expira sessões de novo. Sem o parâmetro, mantém o que está persistido.
- */
 export async function bootScenariosFromUrl(app: MockApp, win: Window = window): Promise<void> {
   const url = new URL(win.location.href)
   if (!url.searchParams.has(SCENARIO_PARAM)) return
   const raw = url.searchParams.getAll(SCENARIO_PARAM)
   const ids = parseScenarioParam(raw)
   const requestedAny = raw.some((value) => value.split(',').some((part) => part.trim() !== ''))
-  // Só ids desconhecidos: não zera o que estava persistido (um erro de digitação não desliga nada).
+
   if (ids.length > 0 || !requestedAny) {
     await app.lock.run(() => {
       app.control.setScenarios(ids)

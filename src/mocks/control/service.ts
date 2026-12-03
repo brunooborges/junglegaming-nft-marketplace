@@ -1,14 +1,11 @@
+import { EventSchema, type AppEvent, type NftDetail, type Order } from '@/contracts'
 import {
-  EventSchema,
   SCENARIO_IDS,
-  type AppEvent,
   type MockPatchNftRequest,
   type MockSettleOrderRequest,
   type MockState,
-  type NftDetail,
-  type Order,
   type ScenarioId,
-} from '@/contracts'
+} from '@/contracts/mock-control'
 import { isValidDecimalString } from '@/lib/money'
 import type { MockApp } from '@/mocks/app'
 import { detailOf } from '@/mocks/domain/catalog-views'
@@ -19,12 +16,6 @@ import { fieldError } from '@/mocks/util/field-errors'
 import { httpError } from '@/mocks/util/http-error'
 import { getOwn } from '@/mocks/util/own'
 
-/**
- * Operações de controle do mock (contracts §7, MOCK-1..6 e 10). Mutam o **servidor mock** (DB e
- * mudanças publicadas), nunca a UI. Síncronas: o chamador as roda sob o lock (rotas `/__mock`
- * já rodam; `window.__mock` usa `lock.run`). MOCK-7/8/9 e `emit` agem nos sockets do servidor mock.
- */
-
 export interface MockControl {
   reset: (scenarios?: readonly ScenarioId[]) => void
   setScenarios: (scenarios: readonly ScenarioId[]) => void
@@ -33,13 +24,13 @@ export interface MockControl {
   settleOrder: (orderId: string, request: MockSettleOrderRequest) => Order
   disconnectConnection: (connectionId: string) => void
   expireSessions: (userId?: string) => void
-  /** Hook `emit` (só `window.__mock`): entrega um envelope válido à sua audiência. */
+
   emitEvent: (event: AppEvent) => void
-  /** MOCK-7. */
+
   duplicateLast: (type?: string) => void
-  /** MOCK-8. */
+
   staleNft: (nftId: string) => void
-  /** MOCK-9. */
+
   disconnectSockets: (blockReconnectMs?: number) => void
 }
 

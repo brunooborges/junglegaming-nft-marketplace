@@ -1,18 +1,10 @@
-/**
- * Dinheiro em ETH com aritmética exata: valores trafegam como `DecimalString` e são calculados
- * como `bigint` em wei (18 casas). Nunca `number`, nunca `parseFloat` (ARCHITECTURE.md §12).
- * Mesmo módulo no cliente e no mock.
- */
-
 export const WEI_DECIMALS = 18
 export const WEI_PER_ETH = 10n ** 18n
 
-/** Casas decimais mostradas na UI: mínimo 2, máximo 6 (half-even). */
 const DISPLAY_MIN_DECIMALS = 2
 const DISPLAY_MAX_DECIMALS = 6
 const DISPLAY_UNIT = 10n ** BigInt(WEI_DECIMALS - DISPLAY_MAX_DECIMALS)
 
-/** Mesmo padrão de `DecimalStringSchema` (docs/contracts.md §1). */
 const DECIMAL_PATTERN = /^(0|[1-9]\d*)(?:\.(\d+))?$/
 const NEGATIVE_PATTERN = /^-\d+(\.\d+)?$/
 const PERCENT_PATTERN = /^\d+(\.\d{1,4})?$/
@@ -22,7 +14,6 @@ const MAX_PERCENT = 100n * PERCENT_SCALE
 export type MoneyErrorCode =
   'INVALID_FORMAT' | 'NEGATIVE' | 'TOO_MANY_DECIMALS' | 'INVALID_QUANTITY' | 'INVALID_PERCENT'
 
-/** Erro tipado de dinheiro: entrada inválida, negativa ou com mais de 18 casas. */
 export class MoneyError extends Error {
   readonly code: MoneyErrorCode
   readonly input: unknown
@@ -39,7 +30,6 @@ function show(input: unknown): string {
   return typeof input === 'string' ? JSON.stringify(input) : String(input)
 }
 
-/** `DecimalString` (ETH) → wei. Rejeita formato inválido, negativos e mais de 18 casas. */
 export function parse(value: string): bigint {
   if (typeof value !== 'string') {
     throw new MoneyError('INVALID_FORMAT', `Valor monetário inválido: ${show(value)}`, value)
@@ -63,10 +53,6 @@ export function parse(value: string): bigint {
   return BigInt(whole + fraction.padEnd(WEI_DECIMALS, '0'))
 }
 
-/**
- * `true` se `value` é um `DecimalString` aceito por `parse`. Devolve `boolean` (não um type guard):
- * um guard `value is string` estreitaria `string` para `never` no ramo "inválido".
- */
 export function isValidDecimalString(value: unknown): boolean {
   if (typeof value !== 'string') return false
   try {
@@ -87,7 +73,6 @@ export function add(a: bigint, b: bigint): bigint {
   return a + b
 }
 
-/** `a − b`; nunca devolve negativo (o resultado negativo vira `MoneyError`). */
 export function sub(a: bigint, b: bigint): bigint {
   assertNonNegative(a)
   assertNonNegative(b)
@@ -96,7 +81,6 @@ export function sub(a: bigint, b: bigint): bigint {
   return result
 }
 
-/** `wei × quantidade` com quantidade inteira ≥ 0. */
 export function mulInt(wei: bigint, quantity: number | bigint): bigint {
   assertNonNegative(wei)
   const isValid =
@@ -107,7 +91,6 @@ export function mulInt(wei: bigint, quantity: number | bigint): bigint {
   return wei * BigInt(quantity)
 }
 
-/** `floor(wei × percent / 100)`. `percent` de 0 a 100 com até 4 casas (`10`, `'12.5'`). */
 export function percentFloor(wei: bigint, percent: number | string): bigint {
   assertNonNegative(wei)
   const text = typeof percent === 'number' ? String(percent) : percent
@@ -133,10 +116,6 @@ function splitWei(wei: bigint): { whole: bigint; fraction: string } {
   return { whole, fraction }
 }
 
-/**
- * wei → `DecimalString` exata (para o transporte): sem arredondar, sem zeros finais
- * (`'1.5'`, `'0'`). É a inversa de `parse`.
- */
 export function toDecimalString(wei: bigint): string {
   assertNonNegative(wei)
   const { whole, fraction } = splitWei(wei)
@@ -144,10 +123,6 @@ export function toDecimalString(wei: bigint): string {
   return trimmed === '' ? whole.toString() : `${whole.toString()}.${trimmed}`
 }
 
-/**
- * wei → texto da UI: mínimo 2 e máximo 6 casas, zeros finais removidos até o mínimo, arredondamento
- * half-even (bancário) na 6ª casa. Não inclui o símbolo "ETH".
- */
 export function format(wei: bigint): string {
   assertNonNegative(wei)
   let units = wei / DISPLAY_UNIT

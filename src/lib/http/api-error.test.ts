@@ -250,6 +250,48 @@ describe('normalizeAxiosError', () => {
     expect(error).toMatchObject({ kind: 'aborted', code: 'ABORTED' })
   })
 
+  it('keeps only the name, message and code of an Axios failure as the cause (no config, headers or body)', () => {
+    const config = configWith({ Authorization: 'Bearer secret-token' })
+    config.data = JSON.stringify({ password: 'hunter2' })
+    const failure = new AxiosError(
+      'failed',
+      'ERR_BAD_REQUEST',
+      config,
+      {},
+      {
+        data: { error: { code: 'UNAUTHORIZED' } },
+        status: 401,
+        statusText: '',
+        headers: new AxiosHeaders(),
+        config,
+      },
+    )
+
+    const { cause } = normalizeAxiosError(failure)
+
+    expect(cause).toBeInstanceOf(Error)
+    expect(cause).not.toBe(failure)
+    expect(cause).toMatchObject({ name: 'AxiosError', message: 'failed', code: 'ERR_BAD_REQUEST' })
+    expect(cause).not.toHaveProperty('config')
+    expect(cause).not.toHaveProperty('response')
+    expect(cause).not.toHaveProperty('request')
+    expect(JSON.stringify(cause)).not.toMatch(/secret-token|hunter2/)
+    expect(String((cause as Error).stack)).not.toMatch(/secret-token|hunter2/)
+  })
+
+  it('also sanitizes the cause of timeouts and network failures', () => {
+    const config = configWith({ Authorization: 'Bearer secret-token' })
+    const timeout = normalizeAxiosError(
+      new AxiosError('timeout of 1ms exceeded', 'ETIMEDOUT', config),
+    )
+    const network = normalizeAxiosError(new AxiosError('Network Error', 'ERR_NETWORK', config))
+
+    for (const { cause } of [timeout, network]) {
+      expect(cause).not.toHaveProperty('config')
+      expect(cause).not.toHaveProperty('request')
+    }
+  })
+
   it('maps a non-Axios failure to kind unknown (not retryable) and keeps it as the cause', () => {
     const cause = new TypeError('adapter exploded')
 

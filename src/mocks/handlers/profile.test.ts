@@ -15,7 +15,6 @@ const changePassword = (data: object) =>
 
 const BOUNDARY = '----kurio-test-boundary'
 
-/** multipart/form-data montado à mão (bytes exatos, com CRLF). */
 function avatarForm(
   bytes: number[],
   type: string,
@@ -43,7 +42,6 @@ interface UploadResult {
   >
 }
 
-/** Envia por `fetch` do Node: o XHR do jsdom não entrega multipart ao msw/node. */
 async function upload(body: Uint8Array<ArrayBuffer>): Promise<UploadResult> {
   const response = await fetch('http://localhost:3000/api/me/profile/avatar', {
     method: 'PUT',

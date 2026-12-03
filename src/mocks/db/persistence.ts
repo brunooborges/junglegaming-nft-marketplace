@@ -1,7 +1,6 @@
 import { SEED_VERSION } from '@/mocks/seed/constants'
 import { SCHEMA_VERSION, type MockDbState } from './types'
 
-/** Subconjunto de `Storage` usado pelo mock (em testes: um Map em memória). */
 export interface KeyValueStorage {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
@@ -34,7 +33,6 @@ function isUsableState(value: unknown): value is MockDbState {
   )
 }
 
-/** Estado salvo, ou `null` (ausente, JSON inválido, outra versão de schema ou de seed → recriar). */
 export function loadState(storage: KeyValueStorage, key: string): MockDbState | null {
   let raw: string | null
   try {
@@ -53,7 +51,6 @@ export function loadState(storage: KeyValueStorage, key: string): MockDbState | 
 
 let warnedAboutQuota = false
 
-/** Escrita tolerante a cota cheia: avisa uma vez e segue em memória. */
 export function saveState(storage: KeyValueStorage, key: string, serialized: string): void {
   try {
     storage.setItem(key, serialized)
@@ -64,7 +61,6 @@ export function saveState(storage: KeyValueStorage, key: string, serialized: str
   }
 }
 
-/** Só para testes. */
 export function resetQuotaWarning(): void {
   warnedAboutQuota = false
 }

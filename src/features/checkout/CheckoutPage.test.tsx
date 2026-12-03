@@ -1,5 +1,6 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrderListSchema } from '@/contracts'
 import { addCartItem } from '@/features/cart'
@@ -7,10 +8,12 @@ import { request } from '@/lib/http/client'
 import type { ScenarioId } from '@/contracts'
 import { setupMockServer } from '@/mocks/test/server'
 import { setViewport } from '@/test/viewport'
-import { authenticatedSession, renderWithProviders } from '@/test/render-with-providers'
+import { authenticatedSession, gate, renderWithProviders } from '@/test/render-with-providers'
 import { CheckoutPage } from './components/CheckoutPage'
 import { checkoutDraftKey } from '@/features/auth'
 import { fetchOrders } from '@/features/orders'
+import { emptyDraft } from './draft'
+import { buildRequest } from './test-fixtures'
 
 const kit = setupMockServer()
 const { app, identity, server } = kit
@@ -28,7 +31,6 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-/** Carrinho da usuária A com 2 unidades de `nft_001` (ABERTA, 0.08 ETH, ethereum). */
 async function seedCart(quantity = 2): Promise<void> {
   identity.loginAs('a')
   await addCartItem({ ...OPEN_001, quantity })
@@ -163,7 +165,7 @@ describe('CheckoutPage placing the order', () => {
     expect(created?.wallet.id).toBe('wal_a_primary')
     expect(keys).toHaveLength(1)
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
-    // O rascunho guarda a tentativa e o pedido, para a recuperação depois de um refresh.
+
     const draft = JSON.parse(sessionStorage.getItem(checkoutDraftKey('usr_a')) ?? '{}') as {
       attempt?: { state: string; orderId: string | null; idempotencyKey: string }
     }
@@ -229,7 +231,7 @@ describe('CheckoutPage placing the order', () => {
 
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
-    // Termina o envio dentro do teste: nada fica em voo para o teste seguinte.
+
     await waitFor(() => {
       expect(router.state.location.pathname).toMatch(/^\/orders\/ord_/)
     })
@@ -314,7 +316,7 @@ describe('CheckoutPage scenarios', () => {
     await seedCart()
     await renderCheckout()
     const button = await readyToConfirm()
-    // A conexão cai 2 s depois de criada (o mock a derruba no envio).
+
     await user.click(button)
 
     await waitFor(async () => {
@@ -344,7 +346,6 @@ describe('CheckoutPage scenarios', () => {
       0,
     )
 
-    // Novo login do mesmo usuário (a sessão do mock expirou): volta ao /checkout e retoma sozinho.
     await act(async () => {
       await renderWithProviders(<CheckoutPage />, {
         session: authenticatedSession(kit, 'a'),
@@ -362,6 +363,153 @@ describe('CheckoutPage scenarios', () => {
   })
 })
 
+describe('CheckoutPage while sending', () => {
+  it('locks the form and the wallet choice while the wallet connects, then unlocks on a refusal', async () => {
+    const user = userEvent.setup()
+    const hold = gate()
+    let connectionRequests = 0
+    server.use(
+      http.post(
+        '*/api/wallet-connections',
+        async () => {
+          connectionRequests += 1
+          await hold.opened
+          return HttpResponse.json(
+            { error: { code: 'WALLET_REJECTED', message: 'Recusada.' } },
+            { status: 409 },
+          )
+        },
+        { once: true },
+      ),
+    )
+    await seedCart()
+    await renderCheckout()
+
+    await user.click(await readyToConfirm())
+
+    expect(await screen.findByRole('button', { name: 'Conectando carteira…' })).toBeDisabled()
+    expect(screen.getByLabelText(/Nome de exibição/)).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /Carteira principal/ })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Usar outra carteira?' })).toBeDisabled()
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Dados do coletor e da carteira' }))
+    expect(connectionRequests).toBe(1)
+
+    hold.release()
+    expect(await screen.findByText(/A conexão com a carteira foi recusada/)).toBeVisible()
+    expect(screen.getByLabelText(/Nome de exibição/)).toBeEnabled()
+    expect(screen.getByRole('radio', { name: /Carteira principal/ })).toBeEnabled()
+  })
+})
+
+describe('CheckoutPage quote refresh', () => {
+  it('keeps the purchase disabled while the quote is being read again', async () => {
+    const hold = gate()
+    await seedCart()
+    const { queryClient } = await renderCheckout()
+    const button = await readyToConfirm()
+    server.use(
+      http.post(
+        '*/api/quotes',
+        async () => {
+          await hold.opened
+          return HttpResponse.json(
+            { error: { code: 'VALIDATION_ERROR', message: 'Inválido.' } },
+            { status: 400 },
+          )
+        },
+        { once: true },
+      ),
+    )
+
+    void queryClient.invalidateQueries({ queryKey: ['user', 'usr_a', 'quote'] })
+
+    await waitFor(() => {
+      expect(button).toBeDisabled()
+    })
+    hold.release()
+    await waitFor(() => {
+      expect(button).toBeEnabled()
+    })
+  })
+})
+
+describe('CheckoutPage definitive rejection', () => {
+  it('QUOTE_NOT_FOUND (404): goes back to the review, unlocks the form and gets a new quote and key', async () => {
+    const user = userEvent.setup()
+    const keys = recordIdempotencyKeys()
+    server.use(
+      http.post(
+        '*/api/orders',
+        () =>
+          HttpResponse.json(
+            { error: { code: 'QUOTE_NOT_FOUND', message: 'Cotação inexistente.' } },
+            { status: 404 },
+          ),
+        { once: true },
+      ),
+    )
+    await seedCart()
+    await renderCheckout()
+
+    await user.click(await readyToConfirm())
+
+    expect(
+      await screen.findByText(/Não foi possível concluir a compra com esta cotação/),
+    ).toBeVisible()
+
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).toBeNull()
+    expect(screen.getByLabelText(/Nome de exibição/)).toBeEnabled()
+    expect(screen.getByRole('radio', { name: /Carteira principal/ })).toBeEnabled()
+    const draft = JSON.parse(sessionStorage.getItem(checkoutDraftKey('usr_a')) ?? '{}') as {
+      attempt?: { state: string; request: unknown }
+    }
+    expect(draft.attempt).toMatchObject({ state: 'review', request: null })
+    expect((await userAOrders()).items.filter((order) => order.status === 'pending')).toHaveLength(
+      0,
+    )
+
+    await user.click(await readyToConfirm())
+
+    await waitFor(async () => {
+      expect((await userAOrders()).items.some((order) => order.status === 'pending')).toBe(true)
+    })
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).not.toBe(keys[0])
+  })
+})
+
+describe('CheckoutPage recovery of a finished order', () => {
+  it('drops the draft (personal data) when the attempt belongs to an order that already finished', async () => {
+    await seedCart()
+    const draft = {
+      ...emptyDraft(),
+      form: { ...emptyDraft().form, displayName: 'Nome antigo', note: 'rascunho antigo' },
+      attempt: {
+        idempotencyKey: '8d1c2b6e-4b1a-4c52-9f0e-6a7b8c9d0e1f',
+        quoteId: 'qt_old',
+        quoteHash: 'h_old',
+        state: 'submitted' as const,
+        orderId: 'ord_a_0001',
+        request: buildRequest(),
+      },
+    }
+    sessionStorage.setItem(checkoutDraftKey('usr_a'), JSON.stringify(draft))
+
+    await renderCheckout()
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem(checkoutDraftKey('usr_a'))).toBeNull()
+    })
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Nome de exibição/)).toHaveValue('Ana Ribeiro')
+    })
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Confirmar compra' })).toBeVisible()
+  })
+})
+
 describe('CheckoutPage recovery', () => {
   it('resumes a submitted attempt after a refresh and does not create a second order', async () => {
     const user = userEvent.setup()
@@ -374,7 +522,6 @@ describe('CheckoutPage recovery', () => {
     })
     first.unmount()
 
-    // "Refresh": um checkout novo monta com o rascunho da sessão (pedido pendente → vai ao pedido).
     const second = await renderWithProviders(<CheckoutPage />, {
       session: authenticatedSession(kit, 'a'),
       path: '/checkout',
@@ -391,7 +538,7 @@ describe('CheckoutPage recovery', () => {
 
   it('shows the way to the pending order and an empty-cart state when everything is locked', async () => {
     await seedCart()
-    // Um pedido pendente trava a linha: o carrinho só tem itens em processamento.
+
     const user = userEvent.setup()
     const first = await renderCheckout()
     await user.click(await readyToConfirm())

@@ -11,11 +11,6 @@ import {
 } from './fixtures/flow'
 import { expect, test, type MockControl } from './fixtures/mock'
 
-/**
- * Pedido e recibo: recibo só para pedido `confirmed` do dono, status para `pending`,
- * 403 para outro usuário, login para visitante, e o recibo não muda quando o catálogo muda.
- */
-
 const RECEIPT_TITLE = 'Seus NFTs agora estão na sua carteira'
 const SEEDED = PUBLIC_FIXTURES.orderIds.aConfirmed
 

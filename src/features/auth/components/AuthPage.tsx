@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { PATHS } from '@/lib/paths'
+import { Link } from '@tanstack/react-router'
 import type { AuthViewProps } from './auth-view'
 import { ExpiredNotice } from './ExpiredNotice'
 import { LoginForm } from './LoginForm'
@@ -7,12 +7,10 @@ import { RegisterForm } from './RegisterForm'
 import { SocialBlock } from './SocialBlock'
 
 const PAGE_TITLE = {
-  // Cópia do quadro mobile de entrada (16:1022).
   login: 'Entrar',
   register: 'Criar perfil de colecionador',
 } as const
 
-/** Página cheia (mobile): sem cabeçalho nem tab bar, como no Figma. O wordmark leva ao início. */
 export function AuthPage({ mode, redirect, reason, onSuccess }: AuthViewProps) {
   const isLogin = mode === 'login'
   return (
@@ -48,7 +46,7 @@ export function AuthPage({ mode, redirect, reason, onSuccess }: AuthViewProps) {
           to={isLogin ? PATHS.register : PATHS.login}
           search={{ redirect }}
           replace
-          // Mesma cor do texto no Figma; o sublinhado mantém o link identificável sem depender da cor.
+
           className="rounded-sm underline underline-offset-4 hover:text-text-accent"
         >
           {isLogin ? 'Crie uma conta' : 'Entre'}

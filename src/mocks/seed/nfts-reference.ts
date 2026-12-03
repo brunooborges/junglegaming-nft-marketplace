@@ -3,11 +3,6 @@ import type { NftRecord } from '@/mocks/db/types'
 import { NFT_NAMES } from './collections'
 import { buildEditions, daysAgoIso, makeNft, type EditionRow } from './nft-factory'
 
-/**
- * `nft_001`..`nft_008`: escritos à mão, com as propriedades garantidas de docs/contracts.md §8.
- * `available` já é líquido do pedido confirmado `ord_a_0001` (2 × `nft_001-1of50`).
- */
-
 interface ReferenceSpec {
   number: number
   collection: CollectionSlug
@@ -16,7 +11,7 @@ interface ReferenceSpec {
   listedDaysAgo: number
   trendingScore: number
   rating: { average: number; count: number }
-  /** 1/1, 1/10, 1/50, ABERTA. */
+
   rows: readonly [EditionRow, EditionRow, EditionRow, EditionRow]
 }
 
@@ -169,5 +164,4 @@ export function buildReferenceNfts(contracts: Record<CollectionSlug, string>): N
   })
 }
 
-/** Coleção de cada obra de referência: elas consomem o primeiro nome de cada lista. */
 export const REFERENCE_COLLECTIONS: readonly CollectionSlug[] = SPECS.map((spec) => spec.collection)

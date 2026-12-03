@@ -3,11 +3,6 @@ import { expect, it } from 'vitest'
 import { setupMockServer } from '@/mocks/test/server'
 import { startEchoServer } from '@/mocks/test/ws-echo-server'
 
-/**
- * Ambiente `node`: o `fetch`/WebSocket do undici que o MSW usa em `server.connect()` dispara
- * `Event` nativos, que o `Event` do jsdom rejeita. O servidor mock só vê o `WebSocket` global.
- */
-
 const { app } = setupMockServer()
 
 it('relays WebSockets that are not Socket.IO (e.g. Vite HMR) to the real server untouched', async () => {

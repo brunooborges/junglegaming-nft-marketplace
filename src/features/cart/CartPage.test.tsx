@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { formatPrice } from '@/features/catalog'
 import { PUBLIC_FIXTURES } from '@/mocks/seed/constants'
@@ -7,12 +8,12 @@ import { qk } from '@/lib/query-keys'
 import { GUEST_ID, setupMockServer } from '@/mocks/test/server'
 import { setViewport } from '@/test/viewport'
 import { createFakeSession } from '@/test/fake-session'
-import { authenticatedSession, renderWithProviders } from '@/test/render-with-providers'
-import { addCartItem, fetchQuote } from './api'
+import { authenticatedSession, gate, renderWithProviders } from '@/test/render-with-providers'
+import { addCartItem, fetchQuote, updateCartItem } from './api'
 import { CartPage } from './components/CartPage'
 
 const kit = setupMockServer()
-const { app, identity } = kit
+const { app, identity, server } = kit
 
 const OPEN_001 = { nftId: 'nft_001', editionId: 'nft_001-open' } as const
 const TOKEN_1OF10_006 = { nftId: 'nft_006', editionId: 'nft_006-1of10' } as const
@@ -74,6 +75,42 @@ describe('CartPage editing', () => {
     expect(await fetchQuote({}).then((quote) => quote.total)).toBe('0.1642')
   })
 
+  it('locks every control while one change is in flight, with no "wait" error left behind', async () => {
+    const user = userEvent.setup()
+    const hold = gate()
+    guestSession()
+    await addCartItem({ ...OPEN_001, quantity: 1 })
+    await addCartItem({ ...TOKEN_1OF10_006, quantity: 1 })
+    await renderCart()
+    const pluses = await screen.findAllByRole('button', { name: /Aumentar quantidade de/ })
+    expect(pluses).toHaveLength(2)
+    const [first, second] = pluses
+    server.use(
+      http.patch(
+        '*/api/cart/items/:itemId',
+        async ({ params }) => {
+          await hold.opened
+          const quantity = 2
+          return HttpResponse.json(await updateCartItem(String(params.itemId), quantity))
+        },
+        { once: true },
+      ),
+    )
+
+    if (first === undefined || second === undefined) throw new Error('two lines expected')
+    await user.click(first)
+
+    await waitFor(() => {
+      expect(second).toBeDisabled()
+    })
+    expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled()
+    hold.release()
+    await waitFor(() => {
+      expect(screen.getAllByRole('button', { name: /Aumentar quantidade de/ })[1]).toBeEnabled()
+    })
+    expect(screen.queryByText(/Aguarde/)).toBeNull()
+  })
+
   it('respects the stock of the edition: the plus button disables at the cap', async () => {
     const user = userEvent.setup()
     guestSession()
@@ -95,7 +132,7 @@ describe('CartPage editing', () => {
     await addCartItem({ ...TOKEN_1OF10_006, quantity: 1 })
     const { queryClient } = await renderCart()
     const plus = await screen.findByRole('button', { name: /Aumentar quantidade de/ })
-    // O estoque cai no servidor depois da leitura: o botão ainda está habilitado.
+
     app.control.patchNft('nft_006', { editions: [{ id: 'nft_006-1of10', available: 1 }] })
 
     await user.click(plus)
@@ -208,7 +245,6 @@ describe('CartPage live changes', () => {
 
     app.control.patchNft('nft_001', { editions: [{ id: 'nft_001-open', price: '0.1' }] })
     await act(async () => {
-      // O que o redutor de tempo real faz com um `nft.updated` de um NFT do carrinho.
       await queryClient.invalidateQueries({ queryKey: qk.cart(qk.owner.guest(GUEST_ID)) })
     })
 
@@ -225,7 +261,7 @@ describe('CartPage live changes', () => {
 
   it('shows the lock of a line that belongs to a pending order', async () => {
     const session = authenticatedSession(kit, 'b')
-    // O carrinho da usuária B já traz `nft_006-1of10`; travamos a linha como um pedido pendente faria.
+
     app.db.transaction((draft) => {
       for (const cart of Object.values(draft.carts)) {
         for (const item of cart.items) item.lockedByOrderId = 'ord_pending'
@@ -240,6 +276,33 @@ describe('CartPage live changes', () => {
 })
 
 describe('CartPage desktop layout', () => {
+  it('says the line total is unavailable as text until the quote arrives', async () => {
+    setViewport('desktop')
+    const hold = gate()
+    guestSession()
+    await addCartItem({ ...OPEN_001, quantity: 1 })
+    server.use(
+      http.post(
+        '*/api/quotes',
+        async () => {
+          await hold.opened
+          return HttpResponse.json(await fetchQuote({}))
+        },
+        { once: true },
+      ),
+    )
+
+    await renderCart()
+
+    const note = await screen.findByText('Total da linha indisponível')
+    expect(note).not.toHaveAttribute('aria-label')
+    expect(note).toHaveClass('sr-only')
+    hold.release()
+    await waitFor(() => {
+      expect(screen.getAllByText('0.0842 ETH').length).toBeGreaterThan(0)
+    })
+  })
+
   it('renders the column header and the line total from the quote', async () => {
     setViewport('desktop')
     guestSession()

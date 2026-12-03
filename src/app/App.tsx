@@ -10,7 +10,6 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider session={session}>
-        {/* O socket é do módulo de sessão; o provider só liga os listeners ao Query cache. */}
         <RealtimeProvider sockets={socketManager} session={session}>
           <RouterProvider router={router} />
         </RealtimeProvider>

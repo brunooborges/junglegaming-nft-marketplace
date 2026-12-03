@@ -1,20 +1,14 @@
 import type { CatalogQueryInput, Network, OrderStatus } from '@/contracts'
 import { normalizeCatalogQuery } from './catalog-query'
 
-/**
- * Fábrica de query keys (ARCHITECTURE.md §6). Todo dado privado fica sob `['user', userId]`, então
- * a troca de usuário limpa tudo com `removeQueries({ queryKey: qk.userScope(userId) })`.
- * `owner` = `['user', userId]` ou `['guest', guestId]`.
- */
-
 export type QueryOwner = readonly ['user', string] | readonly ['guest', string]
 
 export interface QuoteKeyParams {
   cartVersion: number
   network: Network | null
-  /** `null` para carteira avulsa ou sem carteira. */
+
   walletId: string | null
-  /** Carteira avulsa (`oneoff:<rede>:<endereço>`): duas avulsas da mesma rede não dividem cotação. */
+
   walletKey?: string | null
 }
 
@@ -24,7 +18,6 @@ export interface OrderListFilter {
 }
 
 export const qk = {
-  /** Prefixo de todos os dados privados de um usuário. */
   userScope: (userId: string) => ['user', userId] as const,
 
   owner: {
@@ -38,12 +31,11 @@ export const qk = {
     facets: () => ['catalog', 'facets'] as const,
     highlights: () => ['catalog', 'highlights'] as const,
     list: (query: CatalogQueryInput) => ['catalog', 'list', normalizeCatalogQuery(query)] as const,
-    /** Prefixo de todas as listas (patch e invalidação por evento em tempo real). */
+
     lists: () => ['catalog', 'list'] as const,
   },
 
   nft: {
-    /** Prefixo de detalhes e relacionados de todos os NFTs. */
     all: () => ['nft'] as const,
     detail: (id: string) => ['nft', id] as const,
     related: (id: string) => ['nft', id, 'related'] as const,

@@ -8,11 +8,6 @@ import { setupMockServer } from '@/mocks/test/server'
 import { routeTree } from '@/routeTree.gen'
 import { createFakeSession } from '@/test/fake-session'
 
-/**
- * A rota `/` real (validateSearch, loader, navegação, histórico) com o servidor mock em Node. O
- * histórico em memória faz o papel do navegador: voltar e avançar restauram o resultado exato.
- */
-
 setupMockServer()
 
 beforeAll(() => {
@@ -48,7 +43,6 @@ function cardNames(): string[] {
   return gridItems().map((item) => within(item).getByRole('heading').textContent)
 }
 
-/** A busca validada que o roteador entrega à rota (a URL crua pode ter chaves e valores sujos). */
 function matchedSearch(router: Awaited<ReturnType<typeof open>>['router']) {
   return router.state.matches.find((match) => match.routeId === '/')?.search
 }
@@ -119,7 +113,7 @@ describe('URL as the catalog state', () => {
     await open('/?tab=bogus&page=-3&collections=nope&scenario=slow&sort=x')
     await untilLoaded(12)
 
-    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.queryAllByRole('checkbox', { checked: true })).toHaveLength(0)
     expect(screen.getByRole('combobox', { name: /Ordenar por/ })).toHaveTextContent(
       'Listados recentemente',
@@ -155,63 +149,54 @@ describe('URL as the catalog state', () => {
     expect(router.history.length).toBe(1)
   })
 
-  it('pushes discrete filters but replaces the debounced search', async () => {
+  it('pushes a history entry for each discrete filter change', async () => {
     const { router, user } = await open('/')
     await untilLoaded(12)
+    const initialLength = router.history.length
+
     await user.click(await screen.findByRole('checkbox', { name: /Música/ }))
     await untilLoaded(7)
-    const lengthAfterFilter = router.history.length
 
-    await user.type(screen.getByRole('searchbox'), 'ritmo{Enter}')
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({ collections: ['musica'], q: 'ritmo' })
-    })
-
-    expect(router.history.length).toBe(lengthAfterFilter)
-    await untilLoaded(1)
+    expect(router.history.length).toBe(initialLength + 1)
+    expect(router.state.location.search).toEqual({ collections: ['musica'] })
   })
 
-  it('puts the search text back in the field when history changes the URL', async () => {
-    const { router, user } = await open('/?q=ape')
+  it('keeps the q param from the URL through filter changes and history navigation', async () => {
+    const { router, user } = await open('/?q=Aurora%20Cibern%C3%A9tica')
     await waitFor(() => {
-      expect(screen.getByRole('searchbox')).toHaveValue('ape')
+      expect(cardNames()).toEqual(['Aurora Cibernética'])
     })
-    await user.click(await screen.findByRole('checkbox', { name: /Arte Digital/ }))
+    expect(router.state.location.search).toEqual({ q: 'Aurora Cibernética' })
+
+    await user.click(await screen.findByRole('checkbox', { name: /Fotografia/ }))
     await waitFor(() => {
-      expect(router.state.location.search).toEqual({ q: 'ape', collections: ['arte-digital'] })
+      expect(router.state.location.search).toEqual({
+        q: 'Aurora Cibernética',
+        collections: ['fotografia'],
+      })
     })
-    await user.clear(screen.getByRole('searchbox'))
-    await user.type(screen.getByRole('searchbox'), 'aurora{Enter}')
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({ q: 'aurora', collections: ['arte-digital'] })
-    })
+    expect(await screen.findByRole('heading', { name: 'Nenhum NFT encontrado' })).toBeVisible()
 
     act(() => {
       router.history.back()
     })
-
     await waitFor(() => {
-      expect(router.state.location.search).toEqual({ q: 'ape' })
-    })
-    await waitFor(() => {
-      expect(screen.getByRole('searchbox')).toHaveValue('ape')
-    })
-    act(() => {
-      router.history.forward()
+      expect(router.state.location.search).toEqual({ q: 'Aurora Cibernética' })
     })
     await waitFor(() => {
-      expect(screen.getByRole('searchbox')).toHaveValue('aurora')
+      expect(cardNames()).toEqual(['Aurora Cibernética'])
     })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
-  it('focuses the search field on /#busca and renders the #catalogo anchor', async () => {
+  it('renders the #catalogo anchor and no search field on /#busca', async () => {
     await open('/#busca')
 
     await waitFor(() => {
-      expect(screen.getByRole('searchbox')).toHaveFocus()
+      expect(document.getElementById('catalogo')).toBeInTheDocument()
     })
-    expect(document.getElementById('busca')).toBe(screen.getByRole('searchbox'))
-    expect(document.getElementById('catalogo')).toBeInTheDocument()
+    expect(document.getElementById('busca')).toBeNull()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
   it('keeps one document title and one h1 on the page', async () => {

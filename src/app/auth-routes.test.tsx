@@ -1,16 +1,11 @@
+import { AuthProvider } from '@/features/auth'
+import { routeTree } from '@/routeTree.gen'
+import { createFakeSession, OUTCOME, type FakeSession } from '@/test/fake-session'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider } from '@/features/auth'
-import { routeTree } from '@/routeTree.gen'
-import { createFakeSession, OUTCOME, type FakeSession } from '@/test/fake-session'
-
-/**
- * A árvore de rotas real (guards, layout `_auth`, raiz) com um gerenciador de sessão falso.
- * O jsdom não tem `matchMedia` funcional: cada teste escolhe desktop (diálogo) ou mobile (página).
- */
 
 function stubViewport(isDesktop: boolean): void {
   vi.stubGlobal(
@@ -54,7 +49,7 @@ describe('/login and /register on desktop (dialog over the home page)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Entrar na sua conta' })
 
     expect(dialog).toBeVisible()
-    // Radix esconde o resto da página de leitores de tela enquanto o diálogo está aberto.
+
     expect(screen.queryByRole('heading', { name: 'Marketplace de NFTs' })).not.toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Marketplace de NFTs', hidden: true }),
@@ -87,7 +82,7 @@ describe('/login and /register on desktop (dialog over the home page)', () => {
     await user.click(within(dialog).getByRole('link', { name: 'Criar conta' }))
 
     await screen.findByRole('dialog', { name: 'Criar conta' })
-    // Dá um quadro para o RouteAnnouncer agir: ele não pode mover o foco para fora do diálogo.
+
     await act(async () => {
       await new Promise((resolve) => requestAnimationFrame(resolve))
     })
@@ -205,7 +200,6 @@ describe('/login and /register on mobile (full page)', () => {
     await open('/login')
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible()
-    expect(screen.getByText('Login social indisponível nesta demonstração.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Continuar com Facebook' })).toBeDisabled()
   })
@@ -232,7 +226,6 @@ describe('guards on the real route tree', () => {
       }),
     )
 
-    // Sem servidor nesta suíte, a tela fica no próprio esqueleto de carga (a lógica é testada no checkout).
     expect(await screen.findByRole('status', { name: 'Carregando pagamento' })).toBeVisible()
     expect(router.state.location.pathname).toBe('/checkout')
   })

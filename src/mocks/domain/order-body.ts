@@ -1,12 +1,5 @@
 import { canonicalJson, sha256Hex } from '@/lib/hash'
 
-/**
- * `bodyHash` canônico do pedido (contracts §5.3): `{ quoteId, wallet, network, collector }` com
- * strings aparadas, `email` em minúsculas e `note` vazia omitida. `connectionId` fica de fora para
- * que reconectar e reenviar recupere o mesmo pedido. Opera sobre o JSON cru: a verificação 3 do servidor
- * (busca da chave, contracts §5.2) acontece antes da validação do corpo (verificação 4).
- */
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -49,7 +42,6 @@ export function bodyHashOf(raw: unknown): Promise<string> {
   )
 }
 
-/** Corpo do pedido na forma guardada no snapshot (strings aparadas, nota vazia omitida). */
 export function normalizeCollector(collector: Record<string, unknown>): Record<string, unknown> {
   return normalizeRecord(collector)
 }

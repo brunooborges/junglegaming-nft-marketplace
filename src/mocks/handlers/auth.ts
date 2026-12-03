@@ -8,7 +8,6 @@ import { nextId } from '@/mocks/util/sequence-ids'
 import { parseBody, route } from './route'
 import { getOwn } from '@/mocks/util/own'
 
-/** AUTH-1..AUTH-4 (contracts §4.1). */
 export function authHandlers(app: MockApp) {
   const { db } = app
 

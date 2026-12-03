@@ -1,10 +1,7 @@
 import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
-import * as z from 'zod'
 import {
   CartSchema,
-  OrderStatusSchema,
   type AppEvent,
-  type DeclineReason,
   type Highlights,
   type NftDetail,
   type NftListPage,
@@ -15,17 +12,13 @@ import {
   type WalletConnection,
   type WalletDisconnectedEvent,
 } from '@/contracts'
+import { DECLINE_REASON_FRAGMENTS } from '@/lib/labels'
 import { format, parse } from '@/lib/money'
 import { qk } from '@/lib/query-keys'
 import type { Announcement, Announcer } from './announce'
 import type { EventGuard } from './event-guard'
 import { patchDetail, patchHighlights, patchPage, patchRelated } from './nft-patch'
-
-/**
- * Redutor de eventos sobre o Query cache (ARCHITECTURE.md §7 "Efeitos de eventos" e §11). Recebe só
- * eventos já validados, sem duplicata e endereçados ao usuário atual (isso é do controlador). Aqui:
- * guarda de versão por recurso, patch de cada cópia em cache, invalidações derivadas e avisos.
- */
+import { invalidateAfterTerminalOrder } from './order-cache'
 
 export interface ReducerDeps {
   queryClient: QueryClient
@@ -33,39 +26,38 @@ export interface ReducerDeps {
   announce: Announcer
 }
 
-const DECLINE_REASONS: Record<DeclineReason, string> = {
-  insufficient_funds: 'saldo insuficiente',
-  signature_rejected: 'assinatura rejeitada',
-  risk_declined: 'reprovado pela análise de risco',
-}
-
-/** Chaves de versão do guarda: `nft:` é público; as demais são privadas e caem na troca de identidade. */
 const NFT_VERSION_PREFIX = 'nft:'
 export const isPrivateVersionKey = (key: string): boolean => !key.startsWith(NFT_VERSION_PREFIX)
 
 const formatEth = (price: string): string => `${format(parse(price))} ETH`
 
-/** Aplica `patch` a cada cópia em cache que casa com `filters`; `true` se alguma mudou. */
 function patchQueries<T>(
   queryClient: QueryClient,
   filters: QueryFilters,
   patch: (data: T) => T,
 ): boolean {
   let changed = false
-  for (const [key, data] of queryClient.getQueriesData<T>(filters)) {
+  for (const query of queryClient.getQueryCache().findAll(filters)) {
+    const data = query.state.data as T | undefined
     if (data === undefined) continue
     const next = patch(data)
-    if (next === data) continue
-    queryClient.setQueryData(key, next)
-    changed = true
+    if (next !== data) {
+      queryClient.setQueryData(query.queryKey, next)
+      changed = true
+    }
+    if (query.state.fetchStatus === 'fetching') {
+      void queryClient.invalidateQueries({
+        queryKey: query.queryKey,
+        exact: true,
+        refetchType: 'all',
+      })
+    }
   }
   return changed
 }
 
 const hasObserver = (queryClient: QueryClient, queryKey: QueryKey): boolean =>
   queryClient.getQueryCache().find({ queryKey, exact: true })?.isActive() ?? false
-
-// ---- nft.updated
 
 function nftAnnouncement(detail: NftDetail, event: NftUpdatedEvent): Announcement | null {
   const priceChanged = event.payload.changed.includes('price')
@@ -92,7 +84,6 @@ function nftAnnouncement(detail: NftDetail, event: NftUpdatedEvent): Announcemen
 const isCartKey = (key: QueryKey): boolean =>
   key.length === 3 && (key[0] === 'user' || key[0] === 'guest') && key[2] === 'cart'
 
-/** Carrinho e cotações do dono ficam velhos se o carrinho tem o NFT numa versão anterior ao evento. */
 function invalidateCartsWithNft(queryClient: QueryClient, nftId: string, version: number): void {
   const carts = queryClient
     .getQueryCache()
@@ -144,7 +135,6 @@ function applyNftUpdated(
     (related) => patchRelated(related, event),
   )
 
-  // O item pode ter mudado de posição ou de filtro: as listas se atualizam no próximo uso, sem refetch agora.
   if (listsPatched) {
     void queryClient.invalidateQueries({ queryKey: qk.catalog.lists(), refetchType: 'none' })
   }
@@ -159,28 +149,11 @@ function applyNftUpdated(
   }
 }
 
-// ---- order.updated
-
-const StatusOnlySchema = z.object({ status: OrderStatusSchema })
-
-export function isPendingOrder(data: unknown): boolean {
-  const parsed = StatusOnlySchema.safeParse(data)
-  return parsed.success && parsed.data.status === 'pending'
-}
-
-/** `['user', U, 'orders', { status, txHash }]` (listas), por oposição a `[..., 'orders', id]`. */
-export const isOrderListKey = (key: QueryKey, userId: string): boolean =>
-  key.length === 4 &&
-  key[0] === 'user' &&
-  key[1] === userId &&
-  key[2] === 'orders' &&
-  typeof key[3] === 'object'
-
 function orderAnnouncement(event: OrderUpdatedEvent): Announcement {
   const { status, declineReason } = event.payload
   const id = `order:${event.resource.id}:${status}`
   if (status === 'confirmed') return { id, message: 'Seu pedido foi confirmado.', tone: 'success' }
-  const reason = declineReason === null ? '' : `: ${DECLINE_REASONS[declineReason]}`
+  const reason = declineReason === null ? '' : `: ${DECLINE_REASON_FRAGMENTS[declineReason]}`
   return { id, message: `Seu pedido foi recusado${reason}.`, tone: 'error' }
 }
 
@@ -211,16 +184,9 @@ function applyOrderUpdated(
   )
   if (status === 'pending') return
 
-  // Terminal: o carrinho (os itens comprados saem dele), as cotações e as listas de pedidos ficaram velhos.
-  void queryClient.invalidateQueries({ queryKey: qk.cart(qk.owner.user(userId)), exact: true })
-  void queryClient.invalidateQueries({ queryKey: [...qk.owner.user(userId), 'quote'] })
-  void queryClient.invalidateQueries({
-    predicate: (query) => isOrderListKey(query.queryKey, userId),
-  })
+  invalidateAfterTerminalOrder(queryClient, userId)
   announce(orderAnnouncement(event))
 }
-
-// ---- wallet.disconnected
 
 function applyWalletDisconnected(
   { queryClient, guard }: ReducerDeps,
@@ -246,7 +212,6 @@ function applyWalletDisconnected(
   )
 }
 
-/** O evento já foi validado, deduplicado e conferido com a sessão (`event.userId` é o usuário atual). */
 export function applyEvent(deps: ReducerDeps, event: AppEvent): void {
   switch (event.type) {
     case 'nft.updated':

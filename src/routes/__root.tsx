@@ -1,6 +1,3 @@
-import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, Outlet, useRouterState } from '@tanstack/react-router'
-import { cn } from 'cn'
 import { DevScenarios } from '@/app/DevScenarios'
 import { Devtools } from '@/app/Devtools'
 import { NotFound } from '@/components/feedback/NotFound'
@@ -13,6 +10,9 @@ import { Toaster } from '@/components/ui/sonner'
 import { useAuth, useSessionUser, type SessionManager } from '@/features/auth'
 import { useCartCount } from '@/features/cart'
 import { isAuthPath, isCartFlowPath, isNftDetailPath } from '@/lib/paths'
+import { cn } from '@/lib/utils'
+import type { QueryClient } from '@tanstack/react-query'
+import { createRootRouteWithContext, Outlet, useRouterState } from '@tanstack/react-router'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -20,16 +20,11 @@ export interface RouterContext {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  // Nenhuma rota carrega antes de o boot da sessão terminar (sessão restaurada ou visitante).
   beforeLoad: ({ context }) => context.session.ready(),
   component: RootLayout,
   notFoundComponent: NotFound,
 })
 
-/**
- * Abaixo de md as telas de login/cadastro, o detalhe do NFT (herói + barra de compra), o carrinho e o
- * pagamento são páginas cheias, sem cabeçalho, rodapé nem tab bar (Figma).
- */
 function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { status, logout } = useAuth()
@@ -50,8 +45,6 @@ function RootLayout() {
       : null
 
   return (
-    // A casca da página tem no máximo 1440 px (o quadro do Figma), centrada; o fundo `ink` do body
-    // preenche o resto. O conteúdo de 1200 px fica dentro (`container-page`).
     <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col">
       <a
         href={`#${MAIN_CONTENT_ID}`}

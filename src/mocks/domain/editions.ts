@@ -3,8 +3,6 @@ import { compare, parse } from '@/lib/money'
 import type { EditionRecord, NftRecord } from '@/mocks/db/types'
 import { NEW_WINDOW_MS, SEED_EPOCH_MS } from '@/mocks/seed/constants'
 
-/** Regras derivadas de edição e NFT (contracts §3): status, preço de listagem, `isNew`. */
-
 export function editionStatus(edition: EditionRecord): EditionStatus {
   if (edition.unavailableReason !== null) return 'unavailable'
   return edition.available === 0 ? 'sold_out' : 'available'
@@ -34,7 +32,6 @@ function cheapest(editions: readonly EditionRecord[]): string | null {
   return best
 }
 
-/** Menor preço entre edições `available`; se nenhuma, o menor preço não-nulo (contracts §3). */
 export function listingPrice(nft: NftRecord): string {
   const available = nft.editions.filter((edition) => editionStatus(edition) === 'available')
   return cheapest(available) ?? cheapest(nft.editions) ?? '0'
@@ -52,7 +49,6 @@ export function totalAvailable(nft: NftRecord): number {
     .reduce((sum, edition) => sum + edition.available, 0)
 }
 
-/** Mesma regra de `tab=new`: relativa à seed, nunca a `Date.now()`. */
 export function isNewListing(nft: Pick<NftRecord, 'listedAt'>): boolean {
   return Date.parse(nft.listedAt) >= SEED_EPOCH_MS - NEW_WINDOW_MS
 }

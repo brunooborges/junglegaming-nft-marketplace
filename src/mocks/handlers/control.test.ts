@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-  AuthResponseSchema,
-  MockStateSchema,
-  NftDetailSchema,
-  OrderSchema,
-  SCENARIO_IDS,
-} from '@/contracts'
+import { AuthResponseSchema, NftDetailSchema, OrderSchema } from '@/contracts'
+import { MockStateSchema, SCENARIO_IDS } from '@/contracts/mock-control'
 import { request, requestNoContent } from '@/lib/http/client'
 import { buildSeed, serializeState } from '@/mocks/seed'
 import { SEED_VERSION } from '@/mocks/seed/constants'

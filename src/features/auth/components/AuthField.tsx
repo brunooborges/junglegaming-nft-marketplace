@@ -4,12 +4,12 @@ import hideSrc from '@/assets/figma/icon-hide.svg'
 import hideMobileSrc from '@/assets/figma/icon-hide-mobile.svg'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { FIELD_CLASS, FIELD_ERROR_CLASS, type AuthLayout } from './field-styles'
 
 interface AuthFieldProps extends Omit<ComponentProps<'input'>, 'id' | 'value' | 'onChange'> {
   id: string
-  /** Rótulo acessível; o Figma mostra só o placeholder, então o rótulo fica visível só a leitores de tela. */
+
   label: string
   value: string
   onValueChange: (value: string) => void
@@ -17,7 +17,6 @@ interface AuthFieldProps extends Omit<ComponentProps<'input'>, 'id' | 'value' | 
   layout: AuthLayout
 }
 
-/** Campo com rótulo explícito, `aria-invalid` e a mensagem ligada por `aria-describedby`. */
 export function AuthField({
   id,
   label,
@@ -60,7 +59,6 @@ export function AuthField({
 
 type PasswordFieldProps = Omit<AuthFieldProps, 'type' | 'children'>
 
-/** Senha com botão de mostrar/ocultar (`aria-pressed`, operável por teclado). */
 export function PasswordField(props: PasswordFieldProps) {
   const [visible, setVisible] = useState(false)
   return (

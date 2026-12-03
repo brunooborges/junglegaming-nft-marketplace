@@ -14,7 +14,6 @@ function userIdOf(ctx: RouteContext): string {
   return id
 }
 
-/** WC-1..WC-3 (contracts §4.6): conexão de carteira simulada. */
 export function walletConnectionHandlers(app: MockApp) {
   const { db, scenarios } = app
 

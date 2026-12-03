@@ -1,38 +1,21 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { PackageCheckIcon } from 'lucide-react'
-import type { Network, Order, WalletType } from '@/contracts'
+import type { Order } from '@/contracts'
 import { formatPrice } from '@/features/catalog'
+import { NETWORK_LABELS, WALLET_TYPE_LABELS } from '@/lib/labels'
 import { formatReceiptDate, shortHash } from '../receipt-format'
 
-const NETWORK_NAMES: Record<Network, string> = {
-  ethereum: 'Ethereum',
-  polygon: 'Polygon',
-  solana: 'Solana',
-}
-
-const WALLET_TYPE_NAMES: Record<WalletType, string> = {
-  metamask: 'MetaMask',
-  walletconnect: 'WalletConnect',
-  coinbase: 'Coinbase Wallet',
-}
-
 interface ReceiptProps {
-  /** Pedido `confirmed`: o recibo é o snapshot (`items`, taxas, total e `receipt`), nunca o catálogo atual. */
   order: Order
-  /** Modal sobre a tela (desktop) ou página (mobile). */
+
   variant: 'modal' | 'page'
   titleId: string
 }
 
-/**
- * Recibo (Figma 11:4385). Só é montado para pedidos confirmados e vem do snapshot do pedido: mudar o
- * preço no catálogo depois da compra não o altera. O hash da transação é texto: o explorador simulado
- * (`/explorer/tx/$hash`) não existe nesta versão e um link quebrado seria pior que nenhum.
- */
 export function Receipt({ order, variant, titleId }: ReceiptProps) {
   const receipt = order.receipt
-  if (receipt === null) return null
+  if (receipt === null) return <ReceiptUnavailable titleId={titleId} />
   const isModal = variant === 'modal'
   return (
     <div className="flex flex-col">
@@ -56,7 +39,7 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
         </MetaCell>
         <MetaCell label="Data">{formatReceiptDate(receipt.confirmedAt)}</MetaCell>
         <MetaCell label="Total">{formatPrice(order.total)}</MetaCell>
-        <MetaCell label="Carteira">{WALLET_TYPE_NAMES[order.wallet.walletType]}</MetaCell>
+        <MetaCell label="Carteira">{WALLET_TYPE_LABELS[order.wallet.walletType]}</MetaCell>
       </dl>
 
       <section aria-labelledby={`${titleId}-detalhes`} className="px-6 pt-5 pb-2 md:px-[44px]">
@@ -126,8 +109,8 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
         </dl>
 
         <p className="mt-3 text-center text-[13px] text-text-secondary">
-          Transação confirmada na {NETWORK_NAMES[order.network]}. A propriedade foi transferida para
-          sua carteira conectada e registrada na rede.
+          Transação confirmada na {NETWORK_LABELS[order.network]}. A propriedade foi transferida
+          para sua carteira conectada e registrada na rede.
         </p>
         <p className="mt-2 text-center text-[12px] break-all text-secondary">
           Hash da transação: <span data-testid="tx-hash">{receipt.txHash}</span>
@@ -143,6 +126,26 @@ export function Receipt({ order, variant, titleId }: ReceiptProps) {
         </div>
       </section>
       <div aria-hidden="true" className="h-[10px] bg-primary" />
+    </div>
+  )
+}
+
+function ReceiptUnavailable({ titleId }: { titleId: string }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+      <h1 id={titleId} className="text-base/6 font-bold">
+        Recibo indisponível
+      </h1>
+      <p className="text-body text-text-secondary">
+        Não foi possível exibir o recibo deste pedido. Recarregue a página para tentar de novo.
+      </p>
+      <Link
+        to="/"
+        hash="catalogo"
+        className="inline-flex h-[44px] items-center rounded-[4px] bg-primary px-5 text-[15px] font-bold text-primary-foreground hover:bg-primary/85"
+      >
+        Continuar explorando
+      </Link>
     </div>
   )
 }

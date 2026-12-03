@@ -2,16 +2,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { NftSummary } from '@/contracts'
 import { NftCard } from './NftCard'
 
-/** Cartões da primeira fileira carregam já (LCP); o resto é preguiçoso. */
 const EAGER_CARDS = 3
 
-/** Duas colunas com a da direita 32 px mais baixa (Figma mobile); três colunas retas a partir de md. */
 const GRID_CLASS =
-  'grid grid-cols-2 gap-x-4 gap-y-4 pb-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10 md:pb-0 lg:gap-x-[34px] lg:gap-y-[76px] [&>*:nth-child(even)]:translate-y-8 md:[&>*:nth-child(even)]:translate-y-0'
+  'grid grid-cols-2 gap-x-4 gap-y-8 pb-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10 md:pb-0 lg:gap-x-[48.5px] lg:gap-y-[72px] [&>*:nth-child(even)]:translate-y-8 md:[&>*:nth-child(even)]:translate-y-0'
 
 interface CatalogGridProps {
   items: readonly NftSummary[]
-  /** Há uma consulta nova em andamento: a grade segue visível, mais clara (`aria-busy`). */
+
   isBusy: boolean
 }
 
@@ -31,7 +29,6 @@ export function CatalogGrid({ items, isBusy }: CatalogGridProps) {
   )
 }
 
-/** Doze cartões de tamanho fixo (sem salto de layout) com a mesma grade do resultado. */
 export function CatalogSkeleton() {
   return (
     <div role="status" aria-label="Carregando NFTs" className={GRID_CLASS}>

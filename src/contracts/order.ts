@@ -20,9 +20,6 @@ import {
 } from './common'
 import { WalletRoleSchema, WalletSelectionSchema } from './wallet'
 
-/** Pedidos (docs/contracts.md §3 "Pedidos" e §4.7). */
-
-/** Campos do coletor; os campos de carteira vêm de `WalletSelection`. */
 export const CollectorSchema = z.object({
   displayName: DisplayNameSchema,
   username: UsernameSchema,
@@ -44,7 +41,6 @@ export const DeclineReasonSchema = z.enum([
 ])
 export type DeclineReason = z.infer<typeof DeclineReasonSchema>
 
-/** Snapshot imutável. */
 export const OrderItemSchema = z.object({
   cartItemId: IdSchema,
   nftId: IdSchema,
@@ -62,16 +58,14 @@ export type OrderItem = z.infer<typeof OrderItemSchema>
 export const TX_HASH_PATTERN = /^0x[a-fA-F0-9]{64}$/
 
 export const ReceiptSchema = z.object({
-  /** `0x` + 64 hex determinístico (SHA-256 do orderId). */
   txHash: z.string().regex(TX_HASH_PATTERN),
-  /** `/explorer/tx/<txHash>`; o app não tem essa rota (o hash é texto no recibo). */
+
   explorerPath: z.string().min(1),
   blockNumber: NonNegativeIntSchema,
   confirmedAt: IsoDateTimeSchema,
 })
 export type Receipt = z.infer<typeof ReceiptSchema>
 
-/** `receipt` não-nulo se e somente se `status = 'confirmed'` (pedido e evento `order.updated`). */
 export function isReceiptConsistent(value: {
   status: OrderStatus
   receipt: Receipt | null
@@ -88,7 +82,7 @@ export const OrderSchema = z
     id: IdSchema,
     userId: IdSchema,
     status: OrderStatusSchema,
-    /** 1 pendente, 2 terminal. */
+
     version: VersionSchema,
     quoteId: IdSchema,
     network: NetworkSchema,
@@ -99,7 +93,7 @@ export const OrderSchema = z
       address: z.string(),
       walletType: WalletTypeSchema,
     }),
-    // O snapshot guarda o que foi enviado; as regras de formulário valem na entrada.
+
     collector: z.object({
       displayName: z.string(),
       username: z.string(),
@@ -119,13 +113,12 @@ export const OrderSchema = z
     updatedAt: IsoDateTimeSchema,
     settledAt: IsoDateTimeSchema.nullable(),
     declineReason: DeclineReasonSchema.nullable(),
-    /** Não-nulo se e somente se `status = 'confirmed'`. */
+
     receipt: ReceiptSchema.nullable(),
   })
   .refine(isReceiptConsistent, RECEIPT_RULE)
 export type Order = z.infer<typeof OrderSchema>
 
-/** ORD-3. */
 export const OrderListSchema = z.object({ items: z.array(OrderSchema) })
 export type OrderList = z.infer<typeof OrderListSchema>
 
@@ -137,7 +130,6 @@ export const OrderListQuerySchema = z.object({
 })
 export type OrderListQuery = z.output<typeof OrderListQuerySchema>
 
-/** ORD-1. A `Idempotency-Key` vai em cabeçalho, não no corpo. */
 export const CreateOrderRequestSchema = z.object({
   quoteId: IdSchema,
   wallet: WalletSelectionSchema,

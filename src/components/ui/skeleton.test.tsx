@@ -5,7 +5,6 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Skeleton } from './skeleton'
 
-// Vitest runs with `css: false`, so read the stylesheet from disk instead of importing it.
 const indexCss = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8')
 
 describe('Skeleton', () => {

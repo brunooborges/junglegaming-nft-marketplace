@@ -1,20 +1,18 @@
 import type { LinkProps } from '@tanstack/react-router'
 import { PATHS } from '@/lib/paths'
 
-/** Alvo de um link de navegação: só rotas que existem na árvore (checadas pelo compilador). */
 export type NavTarget = LinkProps['to']
 
 export type NavSection = 'home' | 'market'
 
 export interface NavItem {
   label: string
-  /** Section this item represents; used to derive the active item from the route. */
+
   section: NavSection | null
-  /** Link target, or `null` for items that are out of scope and must not fake functionality. */
+
   to: { to: NavTarget; hash?: string } | null
 }
 
-/** Header/menu items from Figma. Criadores and Aprenda are out of scope: no target. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Início', section: 'home', to: { to: PATHS.home } },
   { label: 'Mercado', section: 'market', to: { to: PATHS.home, hash: 'catalogo' } },
@@ -33,10 +31,6 @@ function normalize(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 }
 
-/**
- * Figma header notes: "Home" is active on Início, sign-in, sign-up, profile and wallets;
- * "Market" is active on the four Mercado-flow screens (detail, cart, checkout, confirmation).
- */
 export function getActiveNavItem(pathname: string): NavSection | null {
   const path = normalize(pathname)
   if (path === PATHS.home || HOME_PREFIXES.some((prefix) => matchesPrefix(path, prefix)))
@@ -45,7 +39,6 @@ export function getActiveNavItem(pathname: string): NavSection | null {
   return null
 }
 
-/** Tab bar highlights only the exact area the tab leads to. */
 export type TabId = 'home' | 'cart' | 'account'
 
 export function getActiveTab(pathname: string): TabId | null {
@@ -56,7 +49,6 @@ export function getActiveTab(pathname: string): TabId | null {
   return null
 }
 
-/** Accessible name of the cart link, including the item count when there is one. */
 export function getCartLabel(count: number | undefined): string {
   if (!isVisibleCartCount(count)) return 'Carrinho'
   return `Carrinho, ${String(count)} ${count === 1 ? 'item' : 'itens'}`

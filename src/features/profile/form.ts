@@ -9,28 +9,21 @@ import {
 import { ensFromLabel, ensLabelOf } from '@/lib/ens'
 import { isApiError } from '@/lib/http/api-error'
 
-/**
- * Formulário do perfil (Figma 9:1238): dados do coletor, avatar e troca de senha. Cliente e
- * servidor aplicam as mesmas regras (docs/contracts.md §3); aqui ficam a validação com os schemas do
- * contrato e as mensagens em pt-BR. Funções puras, sem React.
- */
-
 export interface ProfileFormValues {
   displayName: string
   username: string
   email: string
-  /** Só o rótulo: o seletor ".eth" do Figma é fixo (`ensFromLabel` completa). */
+
   ensName: string
   walletNickname: string
 }
 
 export type ProfileField = keyof ProfileFormValues
 export type PasswordField = 'currentPassword' | 'newPassword' | 'confirmPassword'
-/** `file` = avatar. */
+
 export type ProfileErrorField = ProfileField | PasswordField | 'file'
 export type ProfileErrors = Partial<Record<ProfileErrorField, string>>
 
-/** Ordem de leitura e de tabulação: linha a linha, como as duas colunas do Figma. */
 export const PROFILE_FIELD_ORDER: readonly ProfileField[] = [
   'displayName',
   'username',
@@ -100,7 +93,6 @@ export type ProfileValidation =
 const isProfileField = (key: string): key is ProfileField =>
   (PROFILE_FIELD_ORDER as readonly string[]).includes(key)
 
-/** Valida com o schema do contrato (PRF-2) depois de normalizar (trim, e-mail e ENS em minúsculas). */
 export function validateProfile(values: ProfileFormValues): ProfileValidation {
   const normalized: Record<ProfileField, string> = {
     displayName: values.displayName.trim(),
@@ -111,7 +103,7 @@ export function validateProfile(values: ProfileFormValues): ProfileValidation {
   }
   const parsed = UpdateProfileRequestSchema.safeParse(normalized)
   const errors: ProfileErrors = {}
-  // Campo vazio é "obrigatório" mesmo que o schema o rejeite por formato.
+
   for (const field of PROFILE_FIELD_ORDER) {
     if (normalized[field] === '') errors[field] = REQUIRED[field]
   }
@@ -128,7 +120,6 @@ export function validateProfile(values: ProfileFormValues): ProfileValidation {
   return { ok: false, errors, first: first ?? 'displayName' }
 }
 
-/** Só o que mudou em relação ao perfil salvo (PRF-2 exige ao menos um campo). */
 export function changedFields(
   profile: Profile,
   next: Required<UpdateProfileRequest>,
@@ -144,10 +135,6 @@ export type PasswordValidation =
   | { ok: true; data: ChangePasswordRequest | null }
   | { ok: false; errors: ProfileErrors; first: PasswordField }
 
-/**
- * Troca de senha opcional: com os três campos vazios não há o que enviar. Basta preencher um para
- * exigir os três (senha atual, nova válida e confirmação igual); a confirmação só existe no cliente.
- */
 export function validatePasswordChange(values: PasswordFormValues): PasswordValidation {
   const touched = PASSWORD_FIELD_ORDER.some((field) => values[field] !== '')
   if (!touched) return { ok: true, data: null }
@@ -175,7 +162,6 @@ export function validatePasswordChange(values: PasswordFormValues): PasswordVali
 const AVATAR_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp']
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 
-/** Tipo e tamanho antes de enviar (PRF-3); `null` = aceito. O servidor valida de novo. */
 export function validateAvatarFile(file: File): string | null {
   if (!AVATAR_TYPES.includes(file.type)) return AVATAR_TYPE_MESSAGE
   if (file.size > AVATAR_MAX_BYTES) return AVATAR_SIZE_MESSAGE
@@ -184,7 +170,7 @@ export function validateAvatarFile(file: File): string | null {
 
 export interface ProfileApiErrors {
   fields: ProfileErrors
-  /** Falha sem campo associado (rede, servidor). */
+
   form?: string
 }
 
@@ -201,7 +187,6 @@ function serverMessage(field: ProfileErrorField, code: FieldErrorCode): string {
   return code === 'REQUIRED' ? REQUIRED[field] : INVALID[field]
 }
 
-/** Erros do servidor (`fieldErrors` e códigos de avatar) → mensagens por campo ou do formulário. */
 export function errorsFromProfileApi(error: unknown): ProfileApiErrors {
   if (!isApiError(error)) return { fields: {}, form: GENERIC }
 

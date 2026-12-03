@@ -9,27 +9,17 @@ import {
   type WalletConnection,
   type WalletSelection,
 } from '@/contracts'
-import { isApiError } from '@/lib/http/api-error'
+import { isApiError, type ApiError } from '@/lib/http/api-error'
 import { MAX_AUTOMATIC_RETRIES, isTransientError } from '@/lib/query-client'
-
-/**
- * Envio idempotente do pedido (ARCHITECTURE.md §10, docs/contracts.md §5). Não conhece React: recebe
- * as chamadas por injeção. Regras:
- * - timeout, rede e 503 repetem (até 2 vezes) com a MESMA chave e o MESMO corpo;
- * - `WALLET_DISCONNECTED` reconecta uma vez e reenvia com a mesma chave (o `connectionId` não entra no
- *   hash do corpo, por isso reconectar recupera o mesmo pedido);
- * - cotação velha/expirada, chave reutilizada e bloqueios voltam como resultado, não como exceção.
- */
 
 export interface SubmitDeps {
   createOrder: (request: CreateOrderRequest, idempotencyKey: string) => Promise<Order>
   connect: (wallet: WalletSelection) => Promise<WalletConnection>
-  /** Pausa entre tentativas (injetável: os testes não esperam). */
+
   wait?: (ms: number) => Promise<void>
 }
 
 export interface SubmitOptions {
-  /** Chamado quando o corpo congelado muda (nova conexão): quem persiste a tentativa o regrava. */
   onRequest?: (request: CreateOrderRequest) => void
   maxRetries?: number
 }
@@ -48,6 +38,7 @@ export type SubmitOutcome =
   | { kind: 'wallet-rejected' }
   | { kind: 'unauthenticated' }
   | { kind: 'invalid'; fieldErrors: FieldErrors | undefined }
+  | { kind: 'rejected'; error: ApiError }
   | { kind: 'failed'; error: unknown }
 
 const RETRY_PAUSE_MS = 400
@@ -64,6 +55,17 @@ const RE_QUOTE: Readonly<Record<string, QuoteChangeReason>> = {
 }
 
 type Classified = SubmitOutcome | 'reconnect' | 'retry'
+
+export function isDefinitiveRejection(error: unknown): error is ApiError {
+  return (
+    isApiError(error) &&
+    error.kind === 'http' &&
+    error.status !== undefined &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    !isTransientError(error)
+  )
+}
 
 function classify(error: unknown): Classified {
   if (!isApiError(error)) return { kind: 'failed', error }
@@ -96,16 +98,12 @@ function classify(error: unknown): Classified {
     default: {
       const reason = RE_QUOTE[error.code]
       if (reason !== undefined) return { kind: 'quote-changed', reason, quote: null, changes: [] }
-      return isTransientError(error) ? 'retry' : { kind: 'failed', error }
+      if (isTransientError(error)) return 'retry'
+      return isDefinitiveRejection(error) ? { kind: 'rejected', error } : { kind: 'failed', error }
     }
   }
 }
 
-/**
- * Envia o corpo congelado. Devolve sempre um resultado (nunca lança). Tentativas extras só para falhas
- * transitórias e uma reconexão de carteira; esgotadas, o resultado é `failed` e a tela oferece
- * "Tentar novamente" com a mesma chave.
- */
 export async function runSubmission(
   deps: SubmitDeps,
   idempotencyKey: string,
@@ -136,8 +134,11 @@ export async function runSubmission(
           request = { ...request, connectionId: connection.id }
           options.onRequest?.(request)
         } catch (connectError) {
-          return isApiError(connectError) && connectError.code === 'WALLET_REJECTED'
-            ? { kind: 'wallet-rejected' }
+          if (isApiError(connectError) && connectError.code === 'WALLET_REJECTED') {
+            return { kind: 'wallet-rejected' }
+          }
+          return isDefinitiveRejection(connectError)
+            ? { kind: 'rejected', error: connectError }
             : { kind: 'failed', error: connectError }
         }
       } else {

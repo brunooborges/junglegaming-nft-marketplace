@@ -2,24 +2,26 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import type { Cart } from '@/contracts'
 import { qk, type QueryOwner } from '@/lib/query-keys'
+import { storeCart } from './cart-cache'
 import { applyCoupon, removeCartItem, removeCoupon, updateCartItem } from './api'
 import { cartActionErrorMessage, couponErrorMessage, shouldRefreshCart } from './errors'
 import { isSameOwner, useCurrentOwner } from './owner'
 
-export type ActionResult = { ok: true } | { ok: false; message: string }
+export type ActionResult = { ok: true } | { ok: false; message: string; busy?: true }
 
 export interface CartActions {
-  /** Troca a quantidade de uma linha (CART-3). Nunca lança: o resultado diz se deu certo. */
   setQuantity: (itemId: string, quantity: number) => Promise<ActionResult>
-  /** Remove uma linha (CART-4). */
+
   remove: (itemId: string) => Promise<ActionResult>
-  /** Aplica um cupom (CART-5); a falha volta como mensagem para o campo. */
+
   applyCoupon: (code: string) => Promise<ActionResult>
-  /** Remove o cupom (CART-6). */
+
   removeCoupon: () => Promise<ActionResult>
-  /** Linha com uma mutação em voo (os controles dela ficam desabilitados). */
+
   pendingItemId: string | null
   isCouponPending: boolean
+
+  isBusy: boolean
 }
 
 interface Variables {
@@ -27,25 +29,19 @@ interface Variables {
   run: () => Promise<Cart>
 }
 
-/**
- * Mutations do carrinho (ARCHITECTURE.md §7): pessimistas, a resposta do servidor vira o cache
- * (`setQueryData`) e a key da cotação muda com `cartVersion`. O dono é capturado ao chamar e
- * comparado com o atual antes de gravar. Uma falha de estoque, linha travada ou linha inexistente
- * refaz a leitura do carrinho. As ações nunca lançam: devolvem `ActionResult`.
- */
 export function useCartActions(): CartActions {
   const queryClient = useQueryClient()
   const currentOwner = useCurrentOwner()
   const [pendingItemId, setPendingItemId] = useState<string | null>(null)
   const [isCouponPending, setCouponPending] = useState(false)
-  // Em ref: dois cliques no mesmo instante chegam antes de o React renderizar o estado.
+
   const busy = useRef(false)
 
   const mutation = useMutation<Cart, Error, Variables>({
     mutationFn: ({ run }) => run(),
-    onSuccess: (cart, { owner }) => {
+    onSuccess: async (cart, { owner }) => {
       if (!isSameOwner(owner, currentOwner())) return
-      queryClient.setQueryData(qk.cart(owner), cart)
+      await storeCart(queryClient, owner, cart)
     },
     onError: (error, { owner }) => {
       if (!isSameOwner(owner, currentOwner())) return
@@ -60,7 +56,8 @@ export function useCartActions(): CartActions {
     toMessage: (error: unknown) => string,
     mark: (on: boolean) => void,
   ): Promise<ActionResult> {
-    if (busy.current) return { ok: false, message: 'Aguarde a atualização em andamento.' }
+    if (busy.current)
+      return { ok: false, busy: true, message: 'Aguarde a atualização em andamento.' }
     busy.current = true
     mark(true)
     try {
@@ -87,5 +84,6 @@ export function useCartActions(): CartActions {
     removeCoupon: () => execute(() => removeCoupon(), cartActionErrorMessage, setCouponPending),
     pendingItemId,
     isCouponPending,
+    isBusy: pendingItemId !== null || isCouponPending,
   }
 }

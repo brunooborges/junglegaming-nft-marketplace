@@ -11,12 +11,6 @@ import { isApiError, type ApiError } from '@/lib/http/api-error'
 import { attachInterceptors, type InterceptorDeps } from '@/lib/http/interceptors'
 import type { SessionExpiredEvent } from '@/lib/http/session-events'
 
-/**
- * Adaptadores falsos do Axios para testes: nenhuma rede, nenhum MSW. Cada adaptador devolve
- * exatamente o que o Axios real devolveria (resposta 2xx, `AxiosError` com `response` para
- * status fora de 2xx, `ERR_NETWORK`, `ECONNABORTED`, `CanceledError`).
- */
-
 export interface FakeResponseInit {
   status?: number
   data?: unknown
@@ -34,7 +28,6 @@ function buildResponse(config: InternalAxiosRequestConfig, init: FakeResponseIni
   }
 }
 
-/** Responde com `init`; status fora de 2xx rejeita com `AxiosError` como o adaptador real. */
 export function respondWith(init: FakeResponseInit): AxiosAdapter {
   return (config) => {
     const response = buildResponse(config, init)
@@ -52,17 +45,14 @@ export function respondWith(init: FakeResponseInit): AxiosAdapter {
   }
 }
 
-/** Sem resposta do servidor (offline, CORS, DNS). */
 export function failWithNetworkError(): AxiosAdapter {
   return (config) => Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config, {}))
 }
 
-/** O timeout do Axios estourou. `code` varia com `transitional.clarifyTimeoutError`. */
 export function failWithTimeout(code: 'ECONNABORTED' | 'ETIMEDOUT' = 'ECONNABORTED'): AxiosAdapter {
   return (config) => Promise.reject(new AxiosError('timeout exceeded', code, config, {}))
 }
 
-/** Fica pendente até o `signal` ser abortado, então rejeita como o Axios real. */
 export function hangUntilAborted(): AxiosAdapter {
   return (config) =>
     new Promise((_resolve, reject) => {
@@ -72,7 +62,6 @@ export function hangUntilAborted(): AxiosAdapter {
     })
 }
 
-/** Registra a configuração de cada requisição e delega a `inner`. */
 export function recordRequests(inner: AxiosAdapter): {
   adapter: AxiosAdapter
   requests: InternalAxiosRequestConfig[]
@@ -85,7 +74,6 @@ export function recordRequests(inner: AxiosAdapter): {
   return { adapter, requests }
 }
 
-/** Corpo de erro no formato do contrato (docs/contracts.md §2). */
 export function errorBody(
   code: string,
   status: number,

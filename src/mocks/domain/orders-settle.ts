@@ -4,11 +4,6 @@ import type { ConnectionRecord, MockDbState, NftRecord, SettleOutcome } from '@/
 import { blockNumberFor, explorerPathFor } from './receipt'
 import { getOwn } from '@/mocks/util/own'
 
-/**
- * Liquidação de pedido (contracts §4.7) e queda de conexão, sobre o rascunho da transação.
- * Estados terminais nunca mudam: o chamador garante que o pedido está `pending`.
- */
-
 function releaseStock(draft: MockDbState, order: Order, emit: EmitChange): void {
   const touched = new Map<string, NftRecord>()
   for (const item of order.items) {
@@ -26,7 +21,6 @@ function releaseStock(draft: MockDbState, order: Order, emit: EmitChange): void 
   }
 }
 
-/** Confirmada: tira do carrinho só o comprado; recusada: carrinho intacto. Ambas destravam. */
 function updateCart(draft: MockDbState, order: Order, confirmed: boolean, nowIso: string): void {
   const cart = getOwn(draft.carts, `user:${order.userId}`)
   if (!cart) return
@@ -40,7 +34,6 @@ function updateCart(draft: MockDbState, order: Order, confirmed: boolean, nowIso
   cart.updatedAt = nowIso
 }
 
-/** Liquida `orderId` no instante `atMs`; devolve o pedido atualizado. */
 export function settleOrderInDraft(
   draft: MockDbState,
   orderId: string,
@@ -86,7 +79,6 @@ export function settleOrderInDraft(
   return record.order
 }
 
-/** A conexão sem os campos internos (`userId`, `dropAtMs`). */
 export function publicConnection(record: ConnectionRecord): WalletConnection {
   return {
     id: record.id,
@@ -102,7 +94,6 @@ export function publicConnection(record: ConnectionRecord): WalletConnection {
   }
 }
 
-/** Derruba a conexão (provedor ou timeout): `version++`, emite `wallet.disconnected`. */
 export function dropConnectionInDraft(
   draft: MockDbState,
   connectionId: string,

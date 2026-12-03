@@ -18,9 +18,9 @@ import { WalletFields } from './WalletFields'
 
 interface WalletSectionProps {
   walletRole: WalletRole
-  /** Carteira salva neste papel; `undefined` = ainda não cadastrada. */
+
   wallet: Wallet | undefined
-  /** A secundária só existe depois da principal (`PRIMARY_WALLET_REQUIRED`). */
+
   primaryExists: boolean
   actions: WalletActions
 }
@@ -34,7 +34,6 @@ const SUBMIT = 'h-10 w-[131px] rounded-[3px] px-0 text-[14px] font-bold'
 const LINK_BUTTON =
   'rounded-sm text-[15px]/[22px] font-bold text-text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline'
 
-/** Pedido de criação ou de atualização, conforme a carteira já exista e o espelhamento escolhido. */
 function buildRequest(
   role: WalletRole,
   wallet: Wallet | undefined,
@@ -55,7 +54,7 @@ function buildRequest(
   const check = validateWallet(values)
   if (!check.ok) return { kind: 'invalid', errors: check.errors, first: check.first }
   if (wallet === undefined) return { kind: 'create', body: { role, ...check.data } }
-  // Desfazer o espelhamento exige todos os campos; fora disso só o que mudou.
+
   if (wallet.sameAsPrimary) {
     return { kind: 'update', walletId: wallet.id, body: { sameAsPrimary: false, ...check.data } }
   }
@@ -64,12 +63,6 @@ function buildRequest(
   return { kind: 'update', walletId: wallet.id, body: changes }
 }
 
-/**
- * Uma das duas carteiras (Figma 9:1670): título, formulário com os campos e "Salvar carteira". A
- * principal sempre mostra o formulário (vazio até ser cadastrada); a secundária começa vazia, abre o
- * formulário em "Adicionar" ou espelha a principal em "Igual à carteira principal". Salvar cria
- * (POST) quando o papel está livre e atualiza (PATCH) quando já existe: nunca há duas principais.
- */
 export function WalletSection({
   walletRole: role,
   wallet,
@@ -109,7 +102,7 @@ export function WalletSection({
     setMirror(next)
     setErrors({})
     setFormError(undefined)
-    // Desfazer o espelhamento parte dos dados que a leitura espelhou da principal.
+
     if (!next && wallet !== undefined) setValues(walletToValues(wallet))
   }
 

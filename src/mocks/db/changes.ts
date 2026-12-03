@@ -1,20 +1,13 @@
 import type { Order, OrderStatus, WalletConnection } from '@/contracts'
 import type { NftRecord } from './types'
 
-/**
- * Mudanças confirmadas pelo DB. A transação coleta e só publica depois do commit; o emissor
- * Socket.IO (`socket/emitter.ts`) assina o barramento e emite um envelope por mudança. Nota: a
- * confirmação de pedido emite só `order` (a razão `sold` de `nft.updated` nunca é produzida porque
- * o estoque já saiu na reserva).
- */
-
 export type NftChangeReason =
   'price_changed' | 'availability_changed' | 'reserved' | 'released' | 'sold'
 
 export interface NftChange {
   kind: 'nft'
   id: string
-  /** `version` do NFT após a mudança. */
+
   version: number
   reason: NftChangeReason
   before: NftRecord

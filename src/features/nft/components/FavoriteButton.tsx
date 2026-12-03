@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { Heart } from 'lucide-react'
 import heartSrc from '@/assets/figma/icon-heart.svg'
 import { MaskIcon } from '@/components/layout/MaskIcon'
@@ -7,15 +7,10 @@ import type { FavoriteControl } from '@/features/favorites'
 
 interface FavoriteButtonProps {
   favorite: FavoriteControl
-  /** `button`: "Favoritar" do desktop (outline). `icon`: coração redondo do herói mobile. */
+
   variant: 'button' | 'icon'
 }
 
-/**
- * O nome é sempre "Favoritar" e o estado vai em `aria-pressed` (um rótulo que muda junto com o
- * estado seria anunciado em dobro). Durante a mutation o botão fica `aria-disabled`, não `disabled`:
- * o foco não some do botão que acabou de ser acionado.
- */
 export function FavoriteButton({ favorite, variant }: FavoriteButtonProps) {
   const { isFavorite, isLoading, isPending, toggle } = favorite
   const icon = isFavorite ? (

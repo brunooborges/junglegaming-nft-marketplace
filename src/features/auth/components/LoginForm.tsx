@@ -1,7 +1,7 @@
-import { cn } from 'cn'
-import { useState } from 'react'
 import { ComingSoon } from '@/components/layout/ComingSoon'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { useState } from 'react'
 import { validateLogin } from '../form-errors'
 import { useAuth } from '../hooks'
 import type { AuthOutcome } from '../session-manager'
@@ -28,7 +28,7 @@ export function LoginForm({ layout, onSuccess }: LoginFormProps) {
         event.preventDefault()
         void submit(validateLogin({ email, password }), login, onSuccess)
       }}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 rounded-[8px]"
     >
       <AuthField
         id="auth-email"
@@ -59,7 +59,6 @@ export function LoginForm({ layout, onSuccess }: LoginFormProps) {
       />
       <ComingSoon
         className={cn(
-          // 14/20 do Figma. Tamanho literal: o `cn` descarta `text-body` quando há uma classe de cor.
           '-mt-0.5 self-end text-[14px]/5 text-text-accent',
           layout === 'page' ? 'mb-[26px]' : 'mb-2.5',
         )}

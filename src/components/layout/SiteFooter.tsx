@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import facebookSrc from '@/assets/figma/social-facebook.svg'
 import instagramSrc from '@/assets/figma/social-instagram.svg'
 import linkedinSrc from '@/assets/figma/social-linkedin.svg'
@@ -71,7 +71,6 @@ function LinkColumn({ column, id }: { column: FooterColumn; id: string }) {
 function FeaturesBand() {
   return (
     <div className="bg-surface-card">
-      {/* Figma 70492:696: faixa de 1200x250, padding 32; colunas de 265 px e a newsletter de 357 px. */}
       <div className="grid gap-8 px-4 py-8 md:grid-cols-2 md:px-8 lg:h-[250px] lg:grid-cols-[repeat(3,1fr)_1.35fr] lg:gap-0 lg:py-0 lg:pt-8 lg:pr-3.5 min-[78rem]:grid-cols-[264.5px_265.5px_266px_357px]">
         {FOOTER_FEATURES.map((feature, index) => (
           <section

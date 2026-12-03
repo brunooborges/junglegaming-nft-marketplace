@@ -1,30 +1,25 @@
-import { Link } from '@tanstack/react-router'
-import { cn } from 'cn'
 import type { NftSummary } from '@/contracts'
+import { cn } from '@/lib/utils'
+import { Link } from '@tanstack/react-router'
 import { formatPrice } from '../format-price'
 
 interface NftCardProps {
   nft: NftSummary
-  /** Imagem acima da dobra: carrega já e com prioridade (só a primeira fileira). */
+
   priority?: boolean
-  /** Faixa "Mais desta coleção" do detalhe: caixa mais baixa (Figma 70364:239). */
+
   related?: boolean
-  /** Faixa "Colecionadores também viram" do carrinho (Figma 11:1278): nome e preço em 16 px. */
+
   inCart?: boolean
 }
 
-/**
- * Cartão do catálogo (também usado nos relacionados do detalhe). Leva a `/nft/$nftId`. Sem preço antigo nem etiqueta de raridade:
- * o contrato não tem esses campos; "Esgotado" vem do `status` real. Sem ações de hover
- * (carrinho, favorito): o detalhe é o lugar delas.
- */
 export function NftCard({ nft, priority = false, related = false, inCart = false }: NftCardProps) {
   const price = formatPrice(nft.price)
   return (
     <Link
       to="/nft/$nftId"
       params={{ nftId: nft.id }}
-      aria-label={`${nft.name}, ${price}`}
+      aria-label={`${nft.name}, ${price}${nft.status === 'sold_out' ? ', esgotado' : ''}`}
       className={cn(
         'group flex flex-col gap-[9px] rounded-[20px] outline-offset-4 md:gap-3 lg:gap-2',
         inCart && 'lg:gap-1.5',
@@ -32,7 +27,7 @@ export function NftCard({ nft, priority = false, related = false, inCart = false
     >
       <span
         className={cn(
-          'relative block rounded-[20px] bg-linear-[139.5deg,var(--color-surface-card),var(--color-surface-raised)] p-1 max-md:pt-3 max-md:pb-5 lg:rounded-[15px] lg:bg-surface-card lg:bg-none lg:px-1 lg:py-[25px]',
+          'relative block bg-linear-[139.5deg,var(--color-surface-card),var(--color-surface-raised)] p-1 max-md:pt-3 max-md:pb-5 lg:bg-surface-card lg:bg-none lg:px-1 lg:py-[25px]',
           related && 'lg:pt-5 lg:pb-[23px]',
         )}
       >

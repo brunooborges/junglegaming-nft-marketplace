@@ -18,31 +18,24 @@ import {
   isReceiptConsistent,
 } from './order'
 
-/**
- * Eventos Socket.IO (docs/contracts.md §6). Nome do evento no Socket.IO = `type`;
- * argumento único = envelope.
- */
-
 function envelope<T extends string, K extends string, P extends z.ZodType>(
   type: T,
   kind: K,
   payload: P,
 ) {
   return z.object({
-    /** uuid v4; um reenvio duplicado mantém o MESMO `eventId`. */
     eventId: z.uuid(),
     type: z.literal(type),
     resource: z.object({ kind: z.literal(kind), id: IdSchema }),
-    /** `version` do recurso APÓS a mudança (mesmo contador do REST). */
+
     version: VersionSchema,
     occurredAt: IsoDateTimeSchema,
-    /** `null` = público; senão, dono do recurso. */
+
     userId: IdSchema.nullable(),
     payload,
   })
 }
 
-/** Snapshot completo dos campos mutáveis: aplicar = substituir. */
 export const NftUpdatedEventSchema = envelope(
   'nft.updated',
   'nft',
@@ -95,7 +88,6 @@ export type WalletDisconnectedEvent = z.infer<typeof WalletDisconnectedEventSche
 export const EVENT_TYPES = ['nft.updated', 'order.updated', 'wallet.disconnected'] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
-/** Primeira regra de aceitação no cliente: validação Zod (inválido → descarta). */
 export const EventSchema = z.discriminatedUnion('type', [
   NftUpdatedEventSchema,
   OrderUpdatedEventSchema,

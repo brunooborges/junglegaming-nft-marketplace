@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui/button'
 
 interface CatalogEmptyProps {
-  /** Só há o que limpar quando existe busca, coleção, rede ou preço. */
   onClear?: (() => void) | undefined
 }
 

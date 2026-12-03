@@ -11,7 +11,6 @@ import { DetailDesktop } from './DetailDesktop'
 import { DetailMobile } from './DetailMobile'
 import { DetailSkeleton } from './DetailSkeleton'
 
-/** A partir de `md` (768 px) vale o layout desktop; abaixo, o do Figma mobile. */
 const DESKTOP_QUERY = '(min-width: 48rem)'
 
 interface NftDetailPageProps {
@@ -37,10 +36,6 @@ function LoadedDetail({ nft }: { nft: NftDetail }) {
   )
 }
 
-/**
- * Detalhe do NFT (`/nft/$nftId`): skeleton na primeira carga, a página de "não encontrado" para um
- * id desconhecido (404 do CAT-4, sem retry) e erro com "Tentar novamente" para as demais falhas.
- */
 export function NftDetailPage({ nftId }: NftDetailPageProps) {
   const layout = useDetailLayout()
   const query = useQuery(nftDetailQueryOptions(nftId))

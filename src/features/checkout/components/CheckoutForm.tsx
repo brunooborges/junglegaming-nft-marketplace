@@ -5,7 +5,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { NETWORKS, WALLET_TYPES, type Network, type Wallet, type WalletType } from '@/contracts'
 import { WALLET_FIELDS, type CheckoutFormValues, type FormErrors, type FormField } from '../form'
-import { NETWORK_LABELS, WALLET_TYPE_LABELS, fieldId } from '../labels'
+import { NETWORK_LABELS, WALLET_TYPE_LABELS } from '@/lib/labels'
+import { fieldId } from '../labels'
 
 interface FieldSpec {
   label: string
@@ -14,7 +15,7 @@ interface FieldSpec {
   type?: 'text' | 'email'
   autoComplete?: string
   kind?: 'select-network' | 'select-wallet'
-  /** O quadro do desktop não escreve o rótulo deste campo: fica invisível (o campo mantém o nome acessível). */
+
   hideLabelOnDesktop?: boolean
 }
 
@@ -40,7 +41,6 @@ const FIELDS: Record<Exclude<FormField, 'note'>, FieldSpec> = {
   ensName: { label: 'Nome ENS', required: true, placeholder: 'nome.eth' },
 }
 
-/** Linhas de duas colunas, na ordem de leitura do Figma. */
 const ROWS: readonly (readonly [keyof typeof FIELDS, keyof typeof FIELDS])[] = [
   ['displayName', 'username'],
   ['network', 'profileName'],
@@ -55,19 +55,15 @@ const CONTROL =
 interface CheckoutFormProps {
   values: CheckoutFormValues
   errors: FormErrors
-  /** Campos da carteira cadastrada: travados. */
+
   lockWallet: boolean
-  /** Formulário congelado (tentativa enviada). */
+
   frozen: boolean
   onChange: (field: FormField, value: string) => void
-  /** "Usar outra carteira?": fica entre os campos e a observação, como no quadro. */
+
   walletToggle?: ReactNode
 }
 
-/**
- * Dados do coletor e da carteira (Figma 11:2862): rótulo visível, asterisco nos obrigatórios, erro
- * ligado por `aria-describedby` e `aria-invalid`. Campos da carteira cadastrada ficam somente leitura.
- */
 export function CheckoutForm({
   values,
   errors,
@@ -231,10 +227,6 @@ interface SavedWalletsProps {
 const shortAddress = (address: string): string =>
   address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
 
-/**
- * Carteiras cadastradas como rádios ("Carteira conectada" no mobile). Sem carteira cadastrada os
- * campos ficam editáveis e há só um aviso; com "Usar outra carteira?" marcado a lista some.
- */
 export function SavedWallets({
   wallets,
   selectedId,
@@ -293,7 +285,6 @@ interface UseOtherWalletProps {
   onChange: (value: boolean) => void
 }
 
-/** "Usar outra carteira?": o anel do quadro é uma caixa de seleção redonda. */
 export function UseOtherWallet({ checked, frozen, onChange }: UseOtherWalletProps) {
   const checkboxId = useId()
   return (

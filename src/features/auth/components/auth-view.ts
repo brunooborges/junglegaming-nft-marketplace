@@ -4,7 +4,7 @@ export type AuthMode = 'login' | 'register'
 
 export interface AuthViewProps {
   mode: AuthMode
-  /** `redirect` já saneado; as trocas Entrar ↔ Criar conta o mantêm (e descartam `reason`). */
+
   redirect?: string | undefined
   reason?: 'expired' | undefined
   onClose: () => void

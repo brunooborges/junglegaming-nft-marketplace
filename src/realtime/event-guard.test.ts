@@ -18,7 +18,7 @@ describe('createEventGuard', () => {
       guard.markSeen('a')
       guard.markSeen('b')
       guard.markSeen('c')
-      // Rever `a` (um duplicado) a torna a mais recente: `b` passa a ser a mais antiga.
+
       expect(guard.hasSeen('a')).toBe(true)
 
       guard.markSeen('d')
@@ -75,7 +75,6 @@ describe('createEventGuard', () => {
       guard.acceptVersion('nft:2', 3)
       guard.acceptVersion('nft:3', 3)
 
-      // `nft:1` foi esquecido (o mais antigo); os outros seguem protegidos.
       expect(guard.acceptVersion('nft:1', 1)).toBe(true)
       expect(guard.acceptVersion('nft:3', 3)).toBe(false)
     })

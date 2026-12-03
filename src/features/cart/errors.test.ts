@@ -54,7 +54,7 @@ describe('addToCartErrorMessage', () => {
     ).toBe('Quantidade acima do disponível para esta edição.')
   })
 
-  it('keeps the client message for network, timeout and server failures', () => {
+  it('keeps the client message for network and timeout failures', () => {
     expect(
       addToCartErrorMessage(
         new ApiError({ kind: 'network', code: 'NETWORK_ERROR', message: 'Sem conexão.' }),
@@ -62,9 +62,17 @@ describe('addToCartErrorMessage', () => {
     ).toBe('Sem conexão.')
     expect(
       addToCartErrorMessage(
-        apiError({ code: 'SERVICE_UNAVAILABLE', status: 503, message: 'Fora do ar.' }),
+        new ApiError({ kind: 'timeout', code: 'TIMEOUT', message: 'Demorou demais.' }),
       ),
-    ).toBe('Fora do ar.')
+    ).toBe('Demorou demais.')
+  })
+
+  it('never shows the server text of a 5xx either', () => {
+    expect(
+      addToCartErrorMessage(
+        apiError({ code: 'SERVICE_UNAVAILABLE', status: 503, message: 'stack: db-7 caiu' }),
+      ),
+    ).toBe('Não foi possível adicionar ao carrinho. Tente novamente.')
   })
 
   it('never shows the raw text of an unexpected 4xx or a non-API error', () => {

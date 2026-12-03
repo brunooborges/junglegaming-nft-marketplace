@@ -8,18 +8,12 @@ import {
 } from '@/contracts'
 import { isApiError } from '@/lib/http/api-error'
 
-/**
- * Validação do formulário (Zod do contrato) e tradução de erros para pt-BR, por campo. Os códigos
- * do servidor (`fieldErrors`) e os do Zod caem nas mesmas mensagens. Falhas sem campo (credenciais,
- * rede, 5xx) viram uma mensagem do formulário.
- */
-
 export type AuthField = 'username' | 'email' | 'password' | 'confirmPassword'
 export type FieldMessages = Partial<Record<AuthField, string>>
 
 export interface FormErrors {
   fields: FieldMessages
-  /** Falha sem campo associado (credenciais, rede, servidor). */
+
   form?: string
 }
 
@@ -50,7 +44,6 @@ function fieldMessage(field: AuthField, code: FieldErrorCode): string {
   return TAKEN[code] ?? INVALID[field]
 }
 
-/** Em login a senha só precisa existir: credenciais antigas continuam valendo (contracts §3). */
 function zodFieldErrors(
   error: z.ZodError,
   values: Partial<Record<AuthField, string>>,
@@ -92,7 +85,7 @@ export function validateRegister(values: {
   }
   const parsed = RegisterRequestSchema.safeParse(body)
   const fields: FieldMessages = parsed.success ? {} : zodFieldErrors(parsed.error, { ...body })
-  // "Confirmar senha" não vai no corpo: só o cliente a valida (PASSWORDS_DO_NOT_MATCH).
+
   if (values.confirmPassword === '') fields.confirmPassword = REQUIRED.confirmPassword
   else if (values.confirmPassword !== values.password)
     fields.confirmPassword = INVALID.confirmPassword

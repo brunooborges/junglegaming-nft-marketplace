@@ -1,6 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
-/** Router `defaultPendingComponent`: fixed-size skeleton blocks (no layout shift). */
 export function RoutePending() {
   return (
     <div

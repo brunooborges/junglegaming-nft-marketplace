@@ -28,16 +28,10 @@ interface ProfileFormProps {
   actions: ProfileActions
 }
 
-/** `URL.createObjectURL` não existe em todo ambiente (jsdom): sem ela não há prévia, só o resultado. */
 function previewUrlOf(file: File): string | null {
   return typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null
 }
 
-/**
- * Perfil do colecionador (Figma 9:1238): dados, avatar e troca de senha opcional num único
- * "Salvar". Valida com os schemas do contrato, envia só o que mudou e mostra os erros do servidor
- * no campo (`aria-describedby`). Com erro, o foco vai para o primeiro campo inválido.
- */
 export function ProfileForm({ profile, actions }: ProfileFormProps) {
   const [values, setValues] = useState<ProfileFormValues>(() => profileToValues(profile))
   const [passwords, setPasswords] = useState(emptyPasswordValues)
@@ -49,6 +43,13 @@ export function ProfileForm({ profile, actions }: ProfileFormProps) {
   const [preview, setPreview] = useState<string | null>(null)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const busy = actions.isPending
+
+  useEffect(() => {
+    if (preview === null) return undefined
+    return () => {
+      URL.revokeObjectURL(preview)
+    }
+  }, [preview])
 
   useEffect(() => {
     if (focusRequest !== null) focusById(fieldId(focusRequest.field))
@@ -137,7 +138,6 @@ export function ProfileForm({ profile, actions }: ProfileFormProps) {
     const result = await actions.uploadAvatar(file)
     setAvatarBusy(false)
     setPreview(null)
-    if (url !== null) URL.revokeObjectURL(url)
     if (!result.ok) {
       setErrors((current) => ({
         ...current,

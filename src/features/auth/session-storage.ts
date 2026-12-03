@@ -3,20 +3,12 @@ import { IdSchema, IsoDateTimeSchema } from '@/contracts'
 import { uuid as randomUuid } from '@/lib/ids'
 import { createJsonStore, type StorageLike } from '@/lib/storage'
 
-/**
- * Chaves do cliente (ARCHITECTURE.md §8): `kurio:session` e `kurio:guestId` em localStorage;
- * `kurio:checkout:<userId>` e `kurio:intent` em sessionStorage. `kurio:mergePending` (localStorage) é
- * o aviso de um merge de carrinho que falhou; ver §8. O conteúdo do rascunho de checkout e da
- * intenção pertence a quem os grava (`features/favorites` e `features/checkout`): aqui só se apaga.
- */
-
 export const SESSION_KEY = 'kurio:session'
 export const GUEST_ID_KEY = 'kurio:guestId'
 export const MERGE_PENDING_KEY = 'kurio:mergePending'
 export const INTENT_KEY = 'kurio:intent'
 export const checkoutDraftKey = (userId: string): string => `kurio:checkout:${userId}`
 
-/** Senha nunca é persistida: o schema não tem esse campo e o `zod` remove o que não conhece. */
 const StoredSessionSchema = z.object({
   token: z.string().min(1),
   userId: IdSchema,
@@ -39,9 +31,9 @@ export interface SessionStorage {
   readSession: () => StoredSession | null
   writeSession: (session: StoredSession) => void
   clearSession: () => void
-  /** Cria e persiste o id na primeira chamada; o mesmo valor depois (mesmo sem storage). */
+
   getGuestId: () => string
-  /** Novo id para um carrinho de visitante vazio (logout). */
+
   rotateGuestId: () => string
   readMergePending: () => MergePending | null
   setMergePending: (userId: string) => void
@@ -53,9 +45,7 @@ export interface SessionStorage {
 function tryRemove(storage: StorageLike | null, key: string): void {
   try {
     storage?.removeItem(key)
-  } catch {
-    // Armazenamento bloqueado: não há o que apagar.
-  }
+  } catch {}
 }
 
 export function createSessionStorage(deps: SessionStorageDeps): SessionStorage {
@@ -63,16 +53,14 @@ export function createSessionStorage(deps: SessionStorageDeps): SessionStorage {
   const makeUuid = deps.uuid ?? randomUuid
   const sessionStore = createJsonStore(local, SESSION_KEY, StoredSessionSchema)
   const mergeStore = createJsonStore(local, MERGE_PENDING_KEY, MergePendingSchema)
-  // Cópia em memória: sem localStorage (bloqueado/cheio) o id continua estável durante a aba.
+
   let guestId: string | null = null
 
   function persistGuestId(id: string): void {
     guestId = id
     try {
       local?.setItem(GUEST_ID_KEY, id)
-    } catch {
-      // Cota cheia ou bloqueado: vale só até recarregar.
-    }
+    } catch {}
   }
 
   function readStoredGuestId(): string | null {

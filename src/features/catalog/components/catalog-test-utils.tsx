@@ -5,7 +5,6 @@ import { renderWithRouter } from '@/test/render-with-router'
 import type { CatalogSearch } from '../search'
 import { HomeCatalog, type SearchChangeHandler } from './HomeCatalog'
 
-/** Sem retry: os testes de erro não esperam o backoff (o padrão do app é coberto em query-client.test). */
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } })
 }
@@ -16,7 +15,6 @@ interface HarnessProps {
   controlled: boolean
 }
 
-/** Faz o papel da rota: guarda a busca em estado e a devolve ao catálogo, como o `useSearch` faria. */
 function Harness({ initial, onChange, controlled }: HarnessProps) {
   const [search, setSearch] = useState(initial)
   return (
@@ -35,9 +33,8 @@ function Harness({ initial, onChange, controlled }: HarnessProps) {
 }
 
 export interface RenderCatalogOptions {
-  /** Pathname (com hash) inicial do histórico em memória. */
   path?: string
-  /** Sem `onSearchChange` o catálogo fica inerte (plano de fundo do diálogo de login). */
+
   controlled?: boolean
   queryClient?: QueryClient
 }

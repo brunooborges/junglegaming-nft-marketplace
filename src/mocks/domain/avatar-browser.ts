@@ -1,11 +1,5 @@
 import { AVATAR_SIZE, type AvatarEncoder } from './avatar'
 
-/**
- * Codificador de avatar do navegador: recorta ao centro (cover) em 256×256 e gera WebP, com PNG
- * como alternativa quando o navegador não codifica WebP. Guarda como data URL, que cabe no
- * `localStorage`. Excluído da cobertura: depende de `createImageBitmap` e `OffscreenCanvas`.
- */
-
 const WEBP_QUALITY = 0.85
 
 function toDataUrl(blob: Blob): Promise<string> {

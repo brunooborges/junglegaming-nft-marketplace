@@ -1,11 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test, waitForMock } from './fixtures/mock'
 
-/**
- * Painel de cenários do mock: existe só no build de demonstração e fala com o
- * servidor mock apenas por HTTP (MOCK-1..3). Roda no build `pnpm build:demo`.
- */
-
 const PANEL = 'Cenários do mock'
 
 async function openPanel(page: Page) {

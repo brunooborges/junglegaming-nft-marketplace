@@ -30,7 +30,6 @@ import { must } from '@/mocks/util/must'
 const seed = buildSeed()
 const nfts = Object.values(seed.nfts)
 
-/** Sobe a versão da seed junto: o hash fixado abaixo trava mudanças acidentais de dados. */
 const PINNED_SEED_SHA256 = 'ddfc87212cd6489901ff2b9ab37be62890af88f05cd8d7f992e31e6eb82c35b4'
 
 function toDetail(nft: NftRecord): unknown {
@@ -272,7 +271,7 @@ describe('seed accounts', () => {
     expect(order.receipt?.txHash).toBe(await txHashFor('ord_a_0001'))
     expect(ORD_A_TX_HASH).toBe(await txHashFor('ord_a_0001'))
     expect(order.receipt?.explorerPath).toBe(`/explorer/tx/${order.receipt?.txHash ?? ''}`)
-    // 2 × 0.45 = 0.9; KURIO10 → 0.09; + 0.0042 fee = 0.8142
+
     expect([order.subtotal, order.discount, order.networkFee, order.total]).toEqual([
       '0.9',
       '0.09',

@@ -4,20 +4,14 @@ import type { WalletErrors, WalletField, WalletFormValues } from '../form'
 import { NETWORK_OPTIONS, WALLET_TYPE_OPTIONS, walletFieldId } from '../labels'
 
 interface WalletFieldsProps {
-  /** `primary` ou `secondary`: prefixo dos ids, único na página (os dois formulários coexistem). */
   idPrefix: string
   values: WalletFormValues
   errors: WalletErrors
   onChange: (field: WalletField, value: string) => void
 }
 
-/** Linhas de duas colunas, na ordem de leitura do Figma 9:1670. */
 const TEXT_PROPS = { type: 'text', autoComplete: 'off' } as const
 
-/**
- * Os dez campos da carteira (Figma 9:1670): rótulo visível, asterisco nos obrigatórios e erro ligado
- * por `aria-describedby`. A grade tem duas colunas (uma abaixo de md) com passo de 89 px.
- */
 export function WalletFields({ idPrefix, values, errors, onChange }: WalletFieldsProps) {
   const id = (field: WalletField): string => walletFieldId(idPrefix, field)
   const text = (

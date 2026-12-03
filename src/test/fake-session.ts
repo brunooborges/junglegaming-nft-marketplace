@@ -1,11 +1,6 @@
 import { vi } from 'vitest'
 import type { AuthOutcome, SessionManager, SessionState } from '@/features/auth'
 
-/**
- * Gerenciador de sessão falso para testes de componente: estado controlável e ações `vi.fn`.
- * O gerenciador real é coberto em `session-manager.test.ts`.
- */
-
 export const OUTCOME: AuthOutcome = {
   user: {
     id: 'usr_a',

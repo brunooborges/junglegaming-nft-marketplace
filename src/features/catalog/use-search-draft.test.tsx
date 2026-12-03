@@ -115,6 +115,50 @@ describe('useSearchDraft', () => {
     expect(commit).not.toHaveBeenCalled()
   })
 
+  it('cancels the pending commit when the location changes for any other reason', () => {
+    const commit = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ key }) => useSearchDraft('ape', commit, { locationKey: key }),
+      { initialProps: { key: '/?q=ape' } },
+    )
+
+    act(() => {
+      result.current.setDraft('gorila')
+    })
+    rerender({ key: '/?q=ape&page=2' })
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2)
+    })
+
+    expect(commit).not.toHaveBeenCalled()
+    expect(result.current.draft).toBe('gorila')
+  })
+
+  it('keeps typing alive when the location change is just the echo of its own commit', () => {
+    const commit = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ q, key }) => useSearchDraft(q, commit, { locationKey: key }),
+      { initialProps: { q: undefined as string | undefined, key: '/' } },
+    )
+
+    act(() => {
+      result.current.setDraft('a')
+    })
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
+    })
+    act(() => {
+      result.current.setDraft('ab')
+    })
+    rerender({ q: 'a', key: '/?q=a' })
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
+    })
+
+    expect(commit).toHaveBeenNthCalledWith(1, 'a')
+    expect(commit).toHaveBeenNthCalledWith(2, 'ab')
+  })
+
   it('does not commit after unmount', () => {
     const commit = vi.fn()
     const { result, unmount } = renderHook(() => useSearchDraft(undefined, commit))

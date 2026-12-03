@@ -11,7 +11,6 @@ import {
 
 describe('PATHS', () => {
   it('keeps the auth and checkout paths as route literals', () => {
-    // Em compilação: `to` precisa seguir literal para o TanStack checar contra a árvore de rotas.
     const login: '/login' = PATHS.login
     const register: '/register' = PATHS.register
     const checkout: '/checkout' = PATHS.checkout

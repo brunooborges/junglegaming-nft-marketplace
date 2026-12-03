@@ -2,11 +2,11 @@ import { ACCOUNT_ERROR } from '@/components/forms/account-styles'
 import { ImageIcon } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { Button } from '@/components/ui/button'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 
 interface AvatarControlProps {
   displayName: string
-  /** Avatar salvo ou a prévia do arquivo que está subindo. */
+
   src: string | null
   error: string | undefined
   busy: boolean
@@ -14,7 +14,6 @@ interface AvatarControlProps {
   onRemove: () => void
 }
 
-/** Avatar (Figma 9:1238): círculo de 50 px, "Alterar" abre o seletor de arquivo e "Remover" apaga. */
 export function AvatarControl({
   displayName,
   src,

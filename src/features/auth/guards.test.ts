@@ -9,8 +9,6 @@ import { requireAuth, requireGuest } from './guards'
 import { authSearchSchema } from './search'
 import type { SessionState } from './session-manager'
 
-/** Roteador de verdade (histórico em memória) com um gerenciador de sessão falso e controlável. */
-
 type GuardSession = Parameters<typeof requireAuth>[0]['context']['session']
 
 function fakeSession(initial: Partial<SessionState> = {}) {

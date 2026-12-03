@@ -7,13 +7,6 @@ import { MockHttpError, errorBody, httpError } from '@/mocks/util/http-error'
 import type { MockApp } from '@/mocks/app'
 import { resolveAuth, type AuthContext, type AuthMode } from '@/mocks/auth/resolve-auth'
 
-/**
- * Embrulho comum das rotas (ordem de ARCHITECTURE.md §13):
- * request-id → bloqueio de rede (`offline`) → latência → bloqueios dos cenários (5xx…) →
- * lock + manutenção preguiçosa + auth + corpo da rota → liberação do lock + atraso posterior
- * (`timeout-after-create`) → erros de domínio em envelope → eco de `X-Request-Id`.
- */
-
 export interface RouteContext {
   app: MockApp
   request: Request
@@ -22,11 +15,11 @@ export interface RouteContext {
   requestId: string
   auth: AuthContext
   nowMs: number
-  /** Corpo JSON; JSON ilegível → 400 `VALIDATION_ERROR`. */
+
   json: () => Promise<unknown>
-  /** Como `json`, mas um corpo ausente ou vazio vale `{}`. */
+
   optionalJson: () => Promise<unknown>
-  /** Parâmetro de caminho como string. */
+
   param: (name: string) => string
 }
 
@@ -34,13 +27,13 @@ export interface RouteResult {
   status?: number
   body?: unknown
   headers?: Record<string, string>
-  /** Resposta enviada só depois deste atraso, com o lock já liberado. */
+
   postDelayMs?: number
 }
 
 export interface RouteOptions {
   auth?: AuthMode
-  /** Validação do corpo 2xx (só em DEV/teste). */
+
   schema?: z.ZodType
 }
 
@@ -68,7 +61,6 @@ function internalError(error: unknown, routeId: string, requestId: string): Resp
   return errorResponse(new MockHttpError(500, 'INTERNAL_ERROR'), requestId)
 }
 
-/** Manutenção preguiçosa: uma falha aqui é registrada, mas não derruba a requisição. */
 function runUpkeep(app: MockApp): void {
   try {
     app.upkeep()
@@ -77,7 +69,6 @@ function runUpkeep(app: MockApp): void {
   }
 }
 
-/** Corpo opcional: ausente ou vazio vale `{}`; JSON ilegível → 400. */
 async function readOptionalJson(request: Request): Promise<unknown> {
   const text = await request.text()
   if (text.trim() === '') return {}
@@ -126,7 +117,7 @@ export function route(
         const nowMs = Date.now()
         if (!isControl) runUpkeep(app)
         const auth = resolveAuth(app.db.read(), request.headers, mode, nowMs)
-        // Falhas do recurso (favoritar, conectar carteira) só valem para quem passou na autenticação.
+
         const late = isControl ? undefined : app.scenarios.gateFor(info, 'late')
         if (late instanceof MockHttpError) throw late
         const ctx: RouteContext = {
@@ -166,7 +157,6 @@ export function route(
   })
 }
 
-/** Corpo validado por um schema Zod; falha → 400 com `fieldErrors` por campo. */
 export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.output<S> {
   const parsed = schema.safeParse(body, REPORT_INPUT)
   if (!parsed.success) {

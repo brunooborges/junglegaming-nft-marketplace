@@ -1,10 +1,6 @@
 import * as React from 'react'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 
-/**
- * Loading placeholder. Decorative: pair it with a labelled `role="status"` region (see
- * `RoutePending`). The shimmer lives in `index.css` and is disabled for `prefers-reduced-motion`.
- */
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

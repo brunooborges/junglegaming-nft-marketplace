@@ -8,8 +8,6 @@ import {
 } from '@/contracts'
 import { http, request } from '@/lib/http/client'
 
-/** Preparação compartilhada dos testes de pedido: carrinho, conexão, cotação e `POST /orders`. */
-
 export const KEY = '8d1c2b6e-4b1a-4c52-9f0e-6a7b8c9d0e1f'
 export const OTHER_KEY = '1f2e3d4c-5b6a-4879-8a9b-0c1d2e3f4a5b'
 

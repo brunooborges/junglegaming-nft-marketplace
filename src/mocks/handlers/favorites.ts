@@ -10,7 +10,6 @@ function userIdOf(ctx: RouteContext): string {
   return id
 }
 
-/** FAV-1..FAV-3 (contracts §4.3): idempotentes, mais recente primeiro. */
 export function favoritesHandlers(app: MockApp) {
   const { db } = app
   const view = (userId: string) => ({

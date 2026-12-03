@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** Espera depois da última tecla antes de buscar. */
 export const SEARCH_DEBOUNCE_MS = 300
 
-/**
- * Rascunho do campo de busca. A digitação não mexe na URL a cada tecla: depois de `delayMs` sem
- * digitar, `commit` recebe o texto aparado. A URL continua sendo a fonte da verdade: quando `urlQ`
- * muda por fora (voltar/avançar), o rascunho a acompanha e o commit pendente é cancelado. O eco do
- * próprio commit (a URL volta com o texto aparado) é reconhecido e não reescreve o que está sendo digitado.
- */
+export interface SearchDraftOptions {
+  delayMs?: number
+  locationKey?: string
+}
+
 export function useSearchDraft(
   urlQ: string | undefined,
   commit: (text: string) => void,
-  delayMs: number = SEARCH_DEBOUNCE_MS,
+  { delayMs = SEARCH_DEBOUNCE_MS, locationKey }: SearchDraftOptions = {},
 ) {
   const [draft, setDraftState] = useState(urlQ ?? '')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastKnownUrlQ = useRef(urlQ ?? '')
   const commitRef = useRef(commit)
+  const expectEcho = useRef(false)
 
   useEffect(() => {
     commitRef.current = commit
@@ -32,6 +31,7 @@ export function useSearchDraft(
     (text: string) => {
       cancel()
       const trimmed = text.trim()
+      expectEcho.current = trimmed !== lastKnownUrlQ.current
       lastKnownUrlQ.current = trimmed
       commitRef.current(trimmed)
     },
@@ -45,6 +45,15 @@ export function useSearchDraft(
     cancel()
     setDraftState(next)
   }, [urlQ, cancel])
+
+  useEffect(() => {
+    if (locationKey === undefined) return
+    if (expectEcho.current) {
+      expectEcho.current = false
+      return
+    }
+    cancel()
+  }, [locationKey, cancel])
 
   useEffect(() => cancel, [cancel])
 

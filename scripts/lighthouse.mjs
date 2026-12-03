@@ -1,9 +1,3 @@
-/**
- * `pnpm lhci`: constrói o demo (com mocks, o mesmo `vite build --mode mocks` do build:demo, sem o tsc -b que `pnpm typecheck` já cobre), roda o Lighthouse CI em mobile e desktop
- * (lighthouserc.cjs, 3 execuções por página) e grava as medianas em
- * reports/lighthouse/summary.{json,md}. Requer Chrome/Chromium (variável CHROME_PATH se não estiver
- * no caminho padrão). Os avisos de asserção do LHCI não derrubam o comando.
- */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

@@ -2,8 +2,6 @@ import type { FavoriteRecord, UserRecord, WalletRecord } from '@/mocks/db/types'
 import { SEED_EPOCH_MS, SEED_PASSWORDS } from './constants'
 import { daysAgoIso } from './nft-factory'
 
-/** Usuários A e B (docs/contracts.md §8). A senha em claro só existe em `PUBLIC_FIXTURES`. */
-
 export function buildUsers(): UserRecord[] {
   return [
     {
@@ -93,7 +91,6 @@ export function buildWallets(): WalletRecord[] {
   ]
 }
 
-/** Mais recente primeiro (docs/contracts.md §3). */
 export function buildFavorites(): Record<string, FavoriteRecord[]> {
   const at = (days: number): string => new Date(SEED_EPOCH_MS - days * 86_400_000).toISOString()
   return {

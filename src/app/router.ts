@@ -17,7 +17,7 @@ export const router = createRouter({
 })
 
 const stopSessionEffects = installSessionEffects(router, session)
-// Em HMR este módulo é reavaliado: sem soltar as assinaturas, cada recarga empilharia outra.
+
 import.meta.hot?.dispose(stopSessionEffects)
 
 declare module '@tanstack/react-router' {
@@ -25,7 +25,6 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
   interface StaticDataRouteOption {
-    /** Rota privada: uma expiração de sessão aqui leva ao login com `redirect` (session-effects). */
     requiresAuth?: boolean
   }
 }

@@ -7,15 +7,12 @@ import { findEditionOf, unlockedSubtotal } from './cart'
 import { editionStatus } from './editions'
 import { getOwn } from '@/mocks/util/own'
 
-/** Mutações do carrinho (contracts §4.4) sobre o rascunho da transação. */
-
 function quantityError(edition: EditionRecord, inCart: number) {
   return httpError.conflict('QUANTITY_EXCEEDS_AVAILABLE', {
     details: { available: edition.available, maxPerOrder: edition.maxPerOrder, inCart },
   })
 }
 
-/** Quantidade máxima por linha: `min(disponível, maxPerOrder)`; 0 se indisponível. */
 export function lineLimit(edition: EditionRecord): number {
   return editionStatus(edition) === 'unavailable'
     ? 0
@@ -52,7 +49,6 @@ function assertUnlocked(item: CartItemRecord): void {
   if (item.lockedByOrderId !== null) throw httpError.conflict('CART_ITEM_LOCKED')
 }
 
-/** CART-2. */
 export function addItem(
   draft: MockDbState,
   ownerKey: string,
@@ -90,7 +86,6 @@ export function addItem(
   touch(cart, nowIso)
 }
 
-/** CART-3: reduzir sempre pode; aumentar respeita o limite. */
 export function updateQuantity(
   draft: MockDbState,
   ownerKey: string,
@@ -111,7 +106,6 @@ export function updateQuantity(
   if (cart) touch(cart, nowIso)
 }
 
-/** CART-4: idempotente; linha travada → 409. */
 export function removeItem(
   draft: MockDbState,
   ownerKey: string,
@@ -126,7 +120,6 @@ export function removeItem(
   touch(cart, nowIso)
 }
 
-/** CART-5. */
 export function applyCoupon(
   draft: MockDbState,
   ownerKey: string,
@@ -150,7 +143,6 @@ export function applyCoupon(
   touch(cart, nowIso)
 }
 
-/** CART-6: idempotente. */
 export function removeCoupon(draft: MockDbState, ownerKey: string, nowIso: string): void {
   const cart = getOwn(draft.carts, ownerKey)
   if (!cart?.couponCode) return
@@ -163,11 +155,6 @@ function mergeReason(edition: EditionRecord): MergeAdjustment['reason'] {
   return edition.available < edition.maxPerOrder ? 'CLAMPED_TO_STOCK' : 'CLAMPED_TO_MAX_PER_ORDER'
 }
 
-/**
- * CART-7: soma as linhas do visitante às do usuário, limitando ao estoque e a `maxPerOrder`
- * (a quantidade que o usuário já tinha nunca diminui). `requested` é a quantidade final desejada
- * da linha; só há ajuste quando `applied < requested`.
- */
 export function mergeGuestCart(
   draft: MockDbState,
   userKey: string,
@@ -190,8 +177,7 @@ export function mergeGuestCart(
     )
     const requested = (own?.quantity ?? 0) + guestItem.quantity
     const applied = Math.max(own?.quantity ?? 0, Math.min(requested, lineLimit(found.edition)))
-    // Só uma linha realmente criada ganha um id `ci_` novo; uma linha descartada (applied 0)
-    // é reportada com o id da linha do visitante.
+
     let itemId = own?.id ?? guestItem.id
     if (own) {
       own.quantity = applied

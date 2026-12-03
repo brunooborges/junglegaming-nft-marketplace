@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
-import { renderWithRouter } from '@/test/render-with-router'
 import { createFakeSession } from '@/test/fake-session'
+import { renderWithRouter } from '@/test/render-with-router'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../AuthProvider'
 import { AuthDialog } from './AuthDialog'
 import type { AuthViewProps } from './auth-view'
@@ -16,6 +17,33 @@ async function setup(props: Partial<AuthViewProps> = {}) {
     </AuthProvider>,
   )
   return { onClose, user: userEvent.setup(), dialog: await screen.findByRole('dialog') }
+}
+
+function Opener({ hideOpenerWhenOpen = false }: { hideOpenerWhenOpen?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <AuthProvider session={createFakeSession()}>
+      {open && hideOpenerWhenOpen ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true)
+          }}
+        >
+          Abrir login
+        </button>
+      )}
+      {open ? (
+        <AuthDialog
+          mode="login"
+          onClose={() => {
+            setOpen(false)
+          }}
+          onSuccess={vi.fn()}
+        />
+      ) : null}
+    </AuthProvider>
+  )
 }
 
 describe('AuthDialog', () => {
@@ -66,6 +94,37 @@ describe('AuthDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
+  it('returns the focus to the element that opened it when Escape closes the dialog', async () => {
+    const user = userEvent.setup()
+    await renderWithRouter(<Opener />)
+    const opener = await screen.findByRole('button', { name: 'Abrir login' })
+
+    await user.click(opener)
+    await within(await screen.findByRole('dialog')).findByLabelText('E-mail')
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(opener).toHaveFocus()
+    })
+  })
+
+  it('does not fail nor steal the focus when the opener left the document', async () => {
+    const user = userEvent.setup()
+    await renderWithRouter(<Opener hideOpenerWhenOpen />)
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir login' }))
+    await within(await screen.findByRole('dialog')).findByLabelText('E-mail')
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Abrir login' })).not.toHaveFocus()
+  })
+
   it('links the two modes keeping the redirect and marks the current one', async () => {
     const { dialog } = await setup({ redirect: '/checkout', reason: 'expired' })
     const nav = within(within(dialog).getByRole('navigation', { name: 'Entrar ou criar conta' }))
@@ -99,8 +158,6 @@ describe('AuthDialog', () => {
     const facebook = within(dialog).getByRole('button', { name: 'Continuar com Facebook' })
     expect(google).toBeDisabled()
     expect(facebook).toBeDisabled()
-    expect(google).toHaveAccessibleDescription('Login social indisponível nesta demonstração.')
-    expect(within(dialog).getByText('Login social indisponível nesta demonstração.')).toBeVisible()
   })
 
   it('renders "Esqueceu a senha?" as inert text', async () => {

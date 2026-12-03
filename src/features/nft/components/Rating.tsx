@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import starEmpty from '@/assets/figma/icon-star-empty.svg'
 import starFilled from '@/assets/figma/icon-star.svg'
 import type { NftDetail } from '@/contracts'
@@ -7,11 +7,10 @@ import { formatRatingAverage, ratingCountLabel } from '../format'
 
 interface RatingProps {
   rating: NftDetail['rating']
-  /** `stars`: cinco estrelas + texto (desktop). `pill`: "★ 4.8 (19)" (mobile). */
+
   variant: 'stars' | 'pill'
 }
 
-/** Nota média e quantidade de avaliações: só exibição (não há fluxo de avaliação). */
 export function Rating({ rating, variant }: RatingProps) {
   if (rating.count === 0) {
     return <p className="text-caption text-text-secondary">Sem avaliações ainda</p>

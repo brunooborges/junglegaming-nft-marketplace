@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { useId } from 'react'
 import buyMinus from '@/assets/figma/buybar-minus.svg'
 import buyPlus from '@/assets/figma/buybar-plus.svg'
@@ -7,13 +7,13 @@ import stepperPlus from '@/assets/figma/stepper-plus.svg'
 
 interface QuantityStepperProps {
   value: number
-  /** Limite da edição; o botão de aumentar desabilita ao chegar nele. */
+
   max: number
   onDecrease: () => void
   onIncrease: () => void
-  /** Aviso de por que o limite é o que é (estoque ou máximo por pedido); mostrado no limite. */
+
   limitNote: string | null
-  /** `bar`: o stepper compacto da barra de compra do mobile; `inline`: o redondo do desktop. */
+
   variant: 'inline' | 'bar'
   disabled?: boolean
 }
@@ -21,11 +21,6 @@ interface QuantityStepperProps {
 const BUTTON_BASE =
   'relative inline-flex shrink-0 items-center justify-center rounded-full bg-primary shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none'
 
-/**
- * Stepper de quantidade limitado pelo estoque da edição. O valor é um `<output>` (live region
- * polite): a mudança é anunciada. Ao chegar no limite o motivo fica visível e é a descrição
- * acessível do botão de aumentar.
- */
 export function QuantityStepper({
   value,
   max,

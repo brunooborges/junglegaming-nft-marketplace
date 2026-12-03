@@ -10,32 +10,33 @@ export type CartLayout = 'desktop' | 'mobile'
 interface CartRowProps {
   item: CartItem
   layout: CartLayout
-  /** Total da linha vindo da cotação (`QuoteLine.lineTotal`); `undefined` até a cotação chegar ou se travada. */
+
   lineTotal: string | undefined
-  /** Uma mutação desta linha está em voo. */
+
   isPending: boolean
-  /** Falha da última ação nesta linha (já em pt-BR). */
+
+  isLocked: boolean
+
   message: string | undefined
   onQuantityChange: (quantity: number) => void
   onRemove: () => void
 }
 
-/** Teto da quantidade: estoque atual, máximo por pedido e 99 (o contrato). Reduzir é sempre permitido. */
 function maxQuantityOf(item: CartItem): number {
   return Math.min(item.available, item.edition.maxPerOrder, 99)
 }
 
 const PILL_BASE =
   'relative inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-inset-2'
-/** Desktop: pílula primária 18x28; mobile: círculo de 24 px sobre `surface-raised` com sinal claro. */
+
 const PILL_DESKTOP =
   'h-[28px] w-[18px] bg-primary text-primary-foreground ring-1 ring-ink hover:bg-primary/85'
 const PILL_MOBILE =
   'size-6 border border-[#3f2319] bg-surface-raised text-text-primary hover:bg-surface-dark'
 
-type StepperProps = Pick<CartRowProps, 'item' | 'isPending' | 'onQuantityChange' | 'layout'>
+type StepperProps = Pick<CartRowProps, 'item' | 'isLocked' | 'onQuantityChange' | 'layout'>
 
-function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
+function Stepper({ item, isLocked, onQuantityChange, layout }: StepperProps) {
   const locked = item.lockedByOrderId !== null
   const max = maxQuantityOf(item)
   const name = item.nft.name
@@ -50,7 +51,7 @@ function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
       <button
         type="button"
         aria-label={`Diminuir quantidade de ${name}`}
-        disabled={locked || isPending || item.quantity <= 1}
+        disabled={locked || isLocked || item.quantity <= 1}
         onClick={() => {
           onQuantityChange(item.quantity - 1)
         }}
@@ -74,7 +75,7 @@ function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
       <button
         type="button"
         aria-label={`Aumentar quantidade de ${name}`}
-        disabled={locked || isPending || item.quantity >= max}
+        disabled={locked || isLocked || item.quantity >= max}
         onClick={() => {
           onQuantityChange(item.quantity + 1)
         }}
@@ -90,7 +91,6 @@ function Stepper({ item, isPending, onQuantityChange, layout }: StepperProps) {
   )
 }
 
-/** Lixeira do quadro (18x20): tampa larga com alça e caçamba de fundo arredondado. */
 function TrashIcon() {
   return (
     <svg
@@ -171,15 +171,9 @@ function Notes({ notes }: { notes: string[] }) {
   )
 }
 
-/**
- * Linha do carrinho (Figma 11:1278 desktop, 16:360 mobile). Quantidade e remoção ficam desabilitadas
- * com uma mutação da linha em voo ou quando a linha faz parte de um pedido pendente ("Em
- * processamento"). Pendências calculadas pelo servidor (preço mudou, esgotado, acima do estoque)
- * aparecem na própria linha, com ícone e texto (nunca só cor); a linha nunca some em silêncio.
- * Um layout por tamanho (sem controles duplicados no DOM).
- */
 export function CartRow(props: CartRowProps) {
-  const { item, layout, lineTotal, isPending, message, onQuantityChange, onRemove } = props
+  const { item, layout, lineTotal, isPending, isLocked, message, onQuantityChange, onRemove } =
+    props
   const locked = item.lockedByOrderId !== null
   const unit = formatPrice(item.unitPrice ?? item.priceAtAdd)
   const notes = [
@@ -200,12 +194,7 @@ export function CartRow(props: CartRowProps) {
     </Link>
   )
   const stepper = (
-    <Stepper
-      item={item}
-      layout={layout}
-      isPending={isPending}
-      onQuantityChange={onQuantityChange}
-    />
+    <Stepper item={item} layout={layout} isLocked={isLocked} onQuantityChange={onQuantityChange} />
   )
 
   if (layout === 'mobile') {
@@ -225,7 +214,7 @@ export function CartRow(props: CartRowProps) {
             <div className="absolute top-[38px] right-4">{stepper}</div>
             <RemoveButton
               name={item.nft.name}
-              disabled={locked || isPending}
+              disabled={locked || isLocked}
               onRemove={onRemove}
               className="absolute top-0.5 right-0.5 size-8 [&_svg]:size-4"
             />
@@ -253,14 +242,17 @@ export function CartRow(props: CartRowProps) {
         {stepper}
         <span className="text-base font-bold text-text-accent">
           {lineTotal === undefined ? (
-            <span aria-label="Total da linha indisponível">—</span>
+            <>
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">Total da linha indisponível</span>
+            </>
           ) : (
             formatPrice(lineTotal)
           )}
         </span>
         <RemoveButton
           name={item.nft.name}
-          disabled={locked || isPending}
+          disabled={locked || isLocked}
           onRemove={onRemove}
           className="w-[45px] justify-start"
         />

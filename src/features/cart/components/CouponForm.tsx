@@ -4,11 +4,12 @@ import { format, parse } from '@/lib/money'
 import type { ActionResult } from '../use-cart-actions'
 
 interface CouponFormProps {
-  /** Código aplicado no carrinho (`Cart.couponCode`). */
   appliedCode: string | null
-  /** Situação do cupom na cotação: expirado ou abaixo do mínimo mostram aviso, não erro HTTP. */
+
   coupon: QuoteCoupon | null
   isPending: boolean
+
+  isLocked: boolean
   onApply: (code: string) => Promise<ActionResult>
   onRemove: () => Promise<ActionResult>
 }
@@ -23,19 +24,20 @@ function couponWarning(coupon: QuoteCoupon | null): string | null {
   return null
 }
 
-/** Descrição curta do benefício (do contrato: `kind` e `value`; `percent` = %, `fixed` = ETH). */
 function describeBenefit(coupon: QuoteCoupon): string {
   return coupon.kind === 'percent'
     ? `${coupon.value}% de desconto`
     : `${format(parse(coupon.value))} ETH de desconto`
 }
 
-/**
- * Campo do código promocional (Figma: rótulo, campo com borda primária e botão "Aplicar"). Com um
- * cupom aplicado vira "KURIO10 aplicado" + "Remover cupom". A falha do servidor (inválido,
- * expirado, abaixo do mínimo) fica ligada ao campo por `aria-describedby` e é um `role="alert"`.
- */
-export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }: CouponFormProps) {
+export function CouponForm({
+  appliedCode,
+  coupon,
+  isPending,
+  isLocked,
+  onApply,
+  onRemove,
+}: CouponFormProps) {
   const inputId = useId()
   const errorId = `${inputId}-erro`
   const [code, setCode] = useState('')
@@ -50,6 +52,7 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
       return
     }
     const result = await onApply(value)
+    if (!result.ok && result.busy === true) return
     if (result.ok) {
       setCode('')
       setError(null)
@@ -60,6 +63,7 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
 
   async function remove(): Promise<void> {
     const result = await onRemove()
+    if (!result.ok && result.busy === true) return
     setError(result.ok ? null : result.message)
   }
 
@@ -95,7 +99,7 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
           />
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isLocked}
             className="w-[101px] shrink-0 bg-primary text-[15px] font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-wait disabled:opacity-60 max-md:-my-px max-md:-mr-px max-md:h-[50px] max-md:w-[97px] max-md:rounded-full max-md:bg-linear-to-r max-md:from-[#835533] max-md:to-[#cd854a] max-md:text-[16px] max-md:text-text-primary max-md:shadow-[0_4px_12px_rgba(0,0,0,0.3)]"
           >
             {isPending ? 'Aplicando…' : 'Aplicar'}
@@ -111,7 +115,7 @@ export function CouponForm({ appliedCode, coupon, isPending, onApply, onRemove }
           </p>
           <button
             type="button"
-            disabled={isPending}
+            disabled={isLocked}
             onClick={() => {
               void remove()
             }}

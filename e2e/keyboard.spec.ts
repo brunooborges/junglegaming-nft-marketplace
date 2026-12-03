@@ -2,13 +2,6 @@ import type { Locator, Page } from '@playwright/test'
 import { addGuestItem, ana, bia, open, userOrders } from './fixtures/flow'
 import { expect, test, type MockControl } from './fixtures/mock'
 
-/**
- * Operação só por teclado: catálogo → detalhe → carrinho, foco preso e
- * devolvido em diálogos/drawers e validação de formulários (login e pagamento). Nenhum passo usa o
- * mouse: `Tab`, `Shift+Tab`, setas, `Space`, `Enter` e `Escape`. Os resultados são conferidos pela tela
- * e pelo REST do mock.
- */
-
 const MAX_TABS = 150
 const DIALOG_MIN_WIDTH = 768
 const SHEET_MAX_WIDTH = 1023
@@ -18,7 +11,6 @@ const width = (page: Page): number => page.viewportSize()?.width ?? 0
 const isFocused = (target: Locator): Promise<boolean> =>
   target.first().evaluate((element) => element === document.activeElement)
 
-/** Só `outline` conta como anel de foco (sombra decorativa não é indicador). */
 async function hasFocusRing(page: Page): Promise<boolean> {
   return page.evaluate(() => {
     const element = document.activeElement
@@ -28,7 +20,6 @@ async function hasFocusRing(page: Page): Promise<boolean> {
   })
 }
 
-/** Avança com `Tab` até `target` receber o foco; falha com o último elemento focado se não chegar. */
 async function tabTo(page: Page, target: Locator, direction: 'Tab' | 'Shift+Tab' = 'Tab') {
   for (let presses = 0; presses < MAX_TABS; presses += 1) {
     await page.keyboard.press(direction)
@@ -77,7 +68,6 @@ test.describe('catalog to cart without a mouse', () => {
     await expect(page).toHaveURL(/\/nft\/nft_001$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Aurora Cibernética' })).toBeVisible()
 
-    // Edição: o grupo de rádio entra no Tab; as setas escolhem. Alvo: a edição aberta (a última).
     const editions = page.getByRole('radiogroup', { name: 'Edição' })
     await tabTo(page, editions.getByRole('radio', { checked: true }))
     expect(await hasFocusRing(page), 'focus ring on the edition group').toBe(true)
@@ -87,7 +77,6 @@ test.describe('catalog to cart without a mouse', () => {
     }
     await expect(openEdition).toBeChecked()
 
-    // Quantidade 2 pelo botão "+" com Enter, depois "Comprar" com Enter.
     const plus = page.getByRole('button', { name: 'Aumentar quantidade' })
     await tabTo(page, plus)
     expect(await hasFocusRing(page), 'focus ring on the stepper').toBe(true)
@@ -151,7 +140,7 @@ test.describe('dialogs and drawers: focus trap and return', () => {
     await expect(trigger).toBeFocused()
   })
 
-  test('the login dialog opens from the header, traps focus and Escape hands focus to the main content', async ({
+  test('the login dialog opens from the header, traps focus and Escape returns focus to the Entrar link', async ({
     page,
   }) => {
     test.skip(width(page) < DIALOG_MIN_WIDTH, 'No mobile o login é uma página cheia, sem diálogo')
@@ -167,9 +156,8 @@ test.describe('dialogs and drawers: focus trap and return', () => {
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
-    // O login é uma rota: ao fechar, o anunciador de rota leva o foco ao conteúdo principal (não fica
-    // perdido no `body`). Os drawers do Radix (filtros, menu) devolvem o foco ao próprio gatilho.
-    await expect(page.locator('#conteudo')).toBeFocused()
+
+    await expect(entrar).toBeFocused()
   })
 })
 

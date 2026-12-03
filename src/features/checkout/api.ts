@@ -12,11 +12,6 @@ import {
 } from '@/contracts'
 import { request } from '@/lib/http/client'
 
-/**
- * Chamadas do checkout: carteiras e perfil (leitura, para pré-preencher; a edição é de `features/profile` e `features/wallets`),
- * conexão de carteira simulada (WC-1/WC-2) e criação idempotente de pedido (ORD-1, docs/contracts.md §5).
- */
-
 export function fetchWallets(signal?: AbortSignal): Promise<WalletList> {
   return request(WalletListSchema, { url: '/me/wallets', signal })
 }
@@ -43,7 +38,6 @@ export function fetchWalletConnection(
   })
 }
 
-/** `Idempotency-Key` em cabeçalho: a mesma chave com o mesmo corpo devolve o mesmo pedido (200 + replay). */
 export function createOrder(body: CreateOrderRequest, idempotencyKey: string): Promise<Order> {
   return request(OrderSchema, {
     method: 'POST',

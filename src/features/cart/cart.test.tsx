@@ -8,7 +8,9 @@ import { qk } from '@/lib/query-keys'
 import { GUEST_ID, setupMockServer } from '@/mocks/test/server'
 import { createFakeSession } from '@/test/fake-session'
 import { authenticatedSession, gate, renderWithProviders } from '@/test/render-with-providers'
-import { useAddToCart, type AddToCartInput } from './index'
+import { cartQueryOptions, useAddToCart, type AddToCartInput } from './index'
+import { addCartItem } from './api'
+import { useCartActions, type ActionResult } from './use-cart-actions'
 
 const kit = setupMockServer()
 const { app, server, identity } = kit
@@ -206,6 +208,34 @@ describe('useAddToCart', () => {
     expect(queryClient.getQueryData(qk.cart(qk.owner.guest(GUEST_ID)))).toBeDefined()
   })
 
+  it('does not let a cart read that started before the add overwrite the new cart', async () => {
+    const user = userEvent.setup()
+    const hold = gate()
+    const { queryClient } = await renderWithProviders(<Probe />, { session: guestSession() })
+    const owner = qk.owner.guest(GUEST_ID)
+    const before = await serverCart()
+    server.use(
+      http.get(
+        '*/api/cart',
+        async () => {
+          await hold.opened
+          return HttpResponse.json(before)
+        },
+        { once: true },
+      ),
+    )
+    const read = queryClient.query(cartQueryOptions(owner)).catch(() => undefined)
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await waitFor(() => {
+      expect(queryClient.getQueryData<Cart>(qk.cart(owner))?.items).toHaveLength(1)
+    })
+    hold.release()
+    await read
+
+    expect(queryClient.getQueryData<Cart>(qk.cart(owner))?.items).toHaveLength(1)
+  })
+
   it('does not write the cart of an owner who left while the request was in flight', async () => {
     const user = userEvent.setup()
     const hold = gate()
@@ -237,7 +267,92 @@ describe('useAddToCart', () => {
   })
 })
 
-/** Um carrinho válido para os handlers controlados (o do servidor, sem a mutação). */
 async function serverCartOnce(): Promise<Cart> {
   return serverCart()
 }
+
+describe('useCartActions', () => {
+  function QuantityProbe({ itemId }: { itemId: string }) {
+    const actions = useCartActions()
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          void actions.setQuantity(itemId, 2)
+        }}
+      >
+        Mais um
+      </button>
+    )
+  }
+
+  it('flags a second action fired in the same tick as busy, so the screen shows no error for it', async () => {
+    const user = userEvent.setup()
+    identity.asGuest(GUEST_ID)
+    const cart = await addCartItem({ nftId: 'nft_001', editionId: 'nft_001-open', quantity: 1 })
+    const itemId = cart.items[0]?.id ?? ''
+    const results: ActionResult[] = []
+    function DoubleProbe() {
+      const actions = useCartActions()
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            const first = actions.setQuantity(itemId, 2)
+            const second = actions.setQuantity(itemId, 3)
+            void Promise.all([first, second]).then((all) => results.push(...all))
+          }}
+        >
+          Duas vezes
+        </button>
+      )
+    }
+    await renderWithProviders(<DoubleProbe />, {
+      session: createFakeSession({ guestId: GUEST_ID }),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Duas vezes' }))
+
+    await waitFor(() => {
+      expect(results).toHaveLength(2)
+    })
+    expect(results[0]).toEqual({ ok: true })
+    expect(results[1]).toMatchObject({ ok: false, busy: true })
+  })
+
+  it('does not let a cart read that started before the change overwrite the new cart', async () => {
+    const user = userEvent.setup()
+    const hold = gate()
+    identity.asGuest(GUEST_ID)
+    const before = await addCartItem({
+      nftId: 'nft_001',
+      editionId: 'nft_001-open',
+      quantity: 1,
+    })
+    const itemId = before.items[0]?.id ?? ''
+    const { queryClient } = await renderWithProviders(<QuantityProbe itemId={itemId} />, {
+      session: createFakeSession({ guestId: GUEST_ID }),
+    })
+    const owner = qk.owner.guest(GUEST_ID)
+    server.use(
+      http.get(
+        '*/api/cart',
+        async () => {
+          await hold.opened
+          return HttpResponse.json(before)
+        },
+        { once: true },
+      ),
+    )
+    const read = queryClient.query(cartQueryOptions(owner)).catch(() => undefined)
+
+    await user.click(screen.getByRole('button', { name: 'Mais um' }))
+    await waitFor(() => {
+      expect(queryClient.getQueryData<Cart>(qk.cart(owner))?.items[0]?.quantity).toBe(2)
+    })
+    hold.release()
+    await read
+
+    expect(queryClient.getQueryData<Cart>(qk.cart(owner))?.items[0]?.quantity).toBe(2)
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type ApiErrorInit } from '@/lib/http/api-error'
-import { runSubmission, type SubmitDeps } from './submit'
+import { isDefinitiveRejection, runSubmission, type SubmitDeps } from './submit'
 import { buildConnection, buildOrder, buildQuote, buildRequest } from './test-fixtures'
 
 const KEY = '8d1c2b6e-4b1a-4c52-9f0e-6a7b8c9d0e1f'
@@ -59,14 +59,33 @@ describe('runSubmission', () => {
     expect(createOrder).toHaveBeenCalledTimes(3)
   })
 
-  it('does not retry definitive client errors', async () => {
-    const error = apiError({ code: 'FORBIDDEN', status: 403 })
+  it.each([
+    ['QUOTE_NOT_FOUND', 404],
+    ['QUOTE_FORBIDDEN', 403],
+    ['WALLET_NOT_FOUND', 404],
+    ['WALLET_FORBIDDEN', 403],
+    ['IDEMPOTENCY_KEY_MISSING', 400],
+    ['IDEMPOTENCY_KEY_INVALID', 400],
+    ['FORBIDDEN', 403],
+    ['UNKNOWN_ERROR', 418],
+  ] as const)('rejects %s (%s) for good, without retrying', async (code, status) => {
+    const error = apiError({ code, status })
     const createOrder = vi.fn<SubmitDeps['createOrder']>().mockRejectedValue(error)
 
     const outcome = await runSubmission(deps({ createOrder }), KEY, buildRequest())
 
-    expect(outcome).toEqual({ kind: 'failed', error })
+    expect(outcome).toEqual({ kind: 'rejected', error })
     expect(createOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps an ambiguous server failure recoverable with the same key', async () => {
+    const error = apiError({ code: 'UNKNOWN_ERROR', status: 501 })
+    const createOrder = vi.fn<SubmitDeps['createOrder']>().mockRejectedValue(error)
+
+    expect(await runSubmission(deps({ createOrder }), KEY, buildRequest())).toEqual({
+      kind: 'failed',
+      error,
+    })
   })
 
   it('treats a non-API error as a failure without retrying', async () => {
@@ -212,5 +231,33 @@ describe('runSubmission', () => {
       kind: 'failed',
       error,
     })
+  })
+
+  it('rejects for good when the reconnection hits a definitive client error', async () => {
+    const createOrder = vi
+      .fn<SubmitDeps['createOrder']>()
+      .mockRejectedValue(apiError({ code: 'WALLET_DISCONNECTED' }))
+    const error = apiError({ code: 'WALLET_NOT_FOUND', status: 404 })
+    const connect = vi.fn<SubmitDeps['connect']>().mockRejectedValue(error)
+
+    expect(await runSubmission(deps({ createOrder, connect }), KEY, buildRequest())).toEqual({
+      kind: 'rejected',
+      error,
+    })
+  })
+})
+
+describe('isDefinitiveRejection', () => {
+  it('is true only for a non-transient 4xx answer from the server', () => {
+    expect(isDefinitiveRejection(apiError({ code: 'QUOTE_NOT_FOUND', status: 404 }))).toBe(true)
+    expect(isDefinitiveRejection(apiError({ code: 'ORDER_FORBIDDEN', status: 403 }))).toBe(true)
+    expect(isDefinitiveRejection(apiError({ code: 'SERVICE_UNAVAILABLE', status: 503 }))).toBe(
+      false,
+    )
+    expect(isDefinitiveRejection(apiError({ code: 'UNKNOWN_ERROR', status: 429 }))).toBe(false)
+    expect(
+      isDefinitiveRejection(new ApiError({ kind: 'network', code: 'NETWORK_ERROR', message: 'n' })),
+    ).toBe(false)
+    expect(isDefinitiveRejection(new Error('boom'))).toBe(false)
   })
 })

@@ -7,8 +7,6 @@ import { toPriceString } from '@/mocks/util/money-round'
 import { editionView, isNewListing, listingPrice, nftStatus, totalAvailable } from './editions'
 import { getOwn } from '@/mocks/util/own'
 
-/** Projeções de leitura do catálogo (contracts §3 e §4.2). */
-
 export const RELATED_LIMIT = 4
 
 export function summaryOf(nft: NftRecord): NftSummary {
@@ -45,12 +43,10 @@ export function detailOf(nft: NftRecord): NftDetail {
   }
 }
 
-/** Todos os NFTs em ordem de id. */
 export function allNfts(state: MockDbState): NftRecord[] {
   return Object.values(state.nfts)
 }
 
-/** Contagens globais e estáticas: não dependem de filtros nem do cenário `catalog-empty`. */
 export function catalogFacets(state: MockDbState): CatalogFacets {
   const nfts = allNfts(state)
   const prices = nfts.map((nft) => parse(listingPrice(nft)))
@@ -82,7 +78,6 @@ export function highlightsOf(state: MockDbState, options: { empty?: boolean } = 
   return { featured: featured ? summaryOf(featured) : null, items }
 }
 
-/** Mesma coleção, depois mesma rede (ambos por id), sem o próprio; `null` se o NFT não existe. */
 export function relatedOf(state: MockDbState, nftId: string): NftSummary[] | null {
   const base = getOwn(state.nfts, nftId)
   if (!base) return null

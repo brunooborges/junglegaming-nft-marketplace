@@ -2,8 +2,6 @@ import type { Page } from '@playwright/test'
 import type { Cart, Order, OrderList } from '../../src/contracts'
 import { expect, PUBLIC_FIXTURES, waitForMock, type MockControl } from './mock'
 
-/** Etapas do fluxo de compra compartilhadas pelos specs de carrinho, checkout e pedido. */
-
 const DESKTOP_MIN_WIDTH = 768
 export const ana = PUBLIC_FIXTURES.users.a
 export const bia = PUBLIC_FIXTURES.users.b
@@ -16,7 +14,6 @@ export async function open(page: Page, path: string): Promise<void> {
   await waitForMock(page)
 }
 
-/** Entra pela tela de login (diálogo a partir de 768 px, página cheia abaixo); o `redirect` leva de volta. */
 export async function loginThroughUi(
   page: Page,
   user: { email: string; password: string },
@@ -53,7 +50,6 @@ export async function bearerHeaders(page: Page): Promise<Record<string, string>>
   return { Authorization: `Bearer ${token}` }
 }
 
-/** Adiciona ao carrinho do visitante pela API do mock (o que o botão "Comprar" faz na tela). */
 export async function addGuestItem(
   page: Page,
   mock: MockControl,
@@ -81,7 +77,6 @@ export async function userOrders(page: Page, mock: MockControl): Promise<Order[]
 export const confirmButton = (page: Page) =>
   page.getByRole('button', { name: /^(Confirmar compra|Reconectar e confirmar compra)$/ })
 
-/** Espera o checkout pronto (cotação do servidor carregada) e confirma a compra. */
 export async function confirmPurchase(page: Page): Promise<void> {
   const button = confirmButton(page)
   await expect(button).toBeEnabled()

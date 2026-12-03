@@ -57,7 +57,7 @@ describe('response interceptor: sessionExpired rules (ARCHITECTURE §5 item 6)',
   it('reports the token that was sent, so a stale 401 can be told from the current session', async () => {
     let current = 'old-token'
     const reply = respondWith({ status: 401, data: errorBody('SESSION_EXPIRED', 401) })
-    // O usuário troca de sessão enquanto a requisição antiga está em voo.
+
     const { instance, expired } = setup(
       (config) => {
         current = 'new-token'

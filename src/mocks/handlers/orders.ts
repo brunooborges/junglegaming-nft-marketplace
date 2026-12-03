@@ -21,7 +21,6 @@ function userIdOf(ctx: RouteContext): string {
   return id
 }
 
-/** Verificação 2: `Idempotency-Key` presente e uuid v4. */
 function idempotencyKeyOf(ctx: RouteContext): string {
   const key = ctx.request.headers.get('Idempotency-Key')
   if (key === null || key.trim() === '') throw httpError.badRequest('IDEMPOTENCY_KEY_MISSING')
@@ -29,7 +28,6 @@ function idempotencyKeyOf(ctx: RouteContext): string {
   return key
 }
 
-/** ORD-1..ORD-3 (contracts §4.7 e §5.2). */
 export function orderHandlers(app: MockApp) {
   const { db, scenarios } = app
 
@@ -41,7 +39,7 @@ export function orderHandlers(app: MockApp) {
       'ORD-1',
       async (ctx) => {
         const userId = userIdOf(ctx)
-        // Verificação 1 (cenário): a 1ª criação expira a sessão e responde 401, sem criar nada.
+
         if (scenarios.consumeOneShot('session-expire-on-checkout')) {
           app.control.expireSessions(userId)
           throw httpError.unauthorized('SESSION_EXPIRED')
@@ -50,7 +48,6 @@ export function orderHandlers(app: MockApp) {
         const raw = await ctx.json()
         const bodyHash = await bodyHashOf(raw)
 
-        // Verificação 3: busca (userId, chave).
         const known = getOwn(db.read().idempotency, `${userId}:${key}`)
         if (known && known.expiresAtMs > ctx.nowMs) {
           if (known.bodyHash !== bodyHash) throw httpError.conflict('IDEMPOTENCY_KEY_REUSED')

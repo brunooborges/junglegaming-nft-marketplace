@@ -23,7 +23,6 @@ describe('prefetchCatalog', () => {
 
     prefetchCatalog(client, { tab: 'new' })
 
-    // Voltou na hora: nada chegou ainda, o cache enche depois.
     expect(client.getQueryData(qk.catalog.facets())).toBeUndefined()
 
     await expect

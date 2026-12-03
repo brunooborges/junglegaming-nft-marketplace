@@ -12,12 +12,6 @@ import { GUEST_ID, setupMockServer } from '@/mocks/test/server'
 import { authApi, type AuthApi } from './api'
 import { createSessionManager, type SessionManager } from './session-manager'
 
-/**
- * O gerenciador de sessão contra o mock completo (MSW em Node, `socket.io-client` real). Corridas
- * (merge atrasado, expiração durante o login) usam um `api` com promessas controladas por cima da
- * API real.
- */
-
 const { app, identity } = setupMockServer()
 const ana = PUBLIC_FIXTURES.users.a
 const bia = PUBLIC_FIXTURES.users.b
@@ -152,7 +146,7 @@ describe('boot / restore', () => {
 
     expect(h.manager.getState()).toMatchObject({ status: 'guest', identity: null, endReason: null })
     expect(fetchSession).not.toHaveBeenCalled()
-    // Um visitante também recebe `nft.updated` (contracts §6): o boot abre o socket de visitante.
+
     expect(socketTokens(h)).toEqual([null])
   })
 
@@ -321,7 +315,7 @@ describe('login and register', () => {
     })
     expect(h.queryClient.getQueryData<AuthResponse>(qk.session())?.user.id).toBe(ana.id)
     expect(socketTokens(h)).toEqual([null, token])
-    // O provedor de auth do cliente HTTP passou a enviar o Bearer: o servidor reconhece a sessão.
+
     const current = await request(AuthResponseSchema, { url: '/auth/session' })
     expect(current.session.token).toBe(token)
   })
@@ -449,7 +443,7 @@ describe('logout', () => {
       identity: null,
       endReason: 'logout',
     })
-    // A revogação no servidor sai em segundo plano, com o Bearer capturado.
+
     await vi.waitFor(() => {
       expect(app.db.read().sessions[token]).toBeUndefined()
     })
@@ -459,7 +453,7 @@ describe('logout', () => {
     expect(h.session.getItem('kurio:checkout:usr_a')).toBeNull()
     expect(h.session.getItem('kurio:intent')).toBeNull()
     expect(h.queryClient.getQueryData(qk.session())).toBeUndefined()
-    // O socket passa a ser de visitante (sem token).
+
     expect(socketTokens(h).at(-1)).toBeNull()
   })
 
@@ -616,7 +610,7 @@ describe('expiry', () => {
     expect(h.queryClient.getQueryData<AuthResponse>(qk.session())?.user.id).toBe(bia.id)
     expect(socketTokens(h).at(-1)).toBe('tok_new')
     expect(h.local.getItem('kurio:session')).toContain('tok_new')
-    // O dado do usuário anterior sai de qualquer forma.
+
     expect(h.queryClient.getQueryData(qk.profile(ana.id))).toBeUndefined()
   })
 

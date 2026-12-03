@@ -24,7 +24,6 @@ async function setup(path: string, session: FakeSession) {
   return { router, stop }
 }
 
-/** `onExpired` do fake: guarda o assinante para o teste disparar a expiração. */
 function withExpiry(session: FakeSession) {
   let listener: (info: { userId: string }) => void = () => undefined
   session.onExpired = (next) => {
@@ -46,7 +45,7 @@ describe('expiry during a navigation to a private route', () => {
   it('leaves the redirect to the guard: one notice, no toast, no invalidation', async () => {
     const session = createFakeSession(AUTHENTICATED)
     const { expire } = withExpiry(session)
-    // O servidor diz "expirou" no meio do `beforeLoad` de /checkout (a revalidação do guard).
+
     session.revalidate = () => {
       session.setState({ status: 'guest', identity: null, endReason: 'expired' })
       expire()

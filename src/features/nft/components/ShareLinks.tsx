@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import linkedinSrc from '@/assets/figma/share-linkedin.svg'
 import messageSrc from '@/assets/figma/share-message.svg'
 import twitterSrc from '@/assets/figma/share-twitter.svg'
@@ -10,10 +10,6 @@ const TARGETS = [
   { name: 'Twitter', src: twitterSrc },
 ] as const
 
-/**
- * "Compartilhar este NFT:" (Figma). Compartilhar está fora do escopo do desafio: os três ícones são
- * `ComingSoon`, texto inerte com "(em breve)" para leitores de tela, nunca um link que finge enviar.
- */
 export function ShareLinks({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center gap-3 text-[15px]', className)}>

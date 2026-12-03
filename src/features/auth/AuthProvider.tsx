@@ -7,7 +7,6 @@ interface AuthProviderProps {
   children: ReactNode
 }
 
-/** Entrega o gerenciador de sessão (criado fora do React) à árvore. */
 export function AuthProvider({ session, children }: AuthProviderProps) {
   return <SessionContext value={session}>{children}</SessionContext>
 }

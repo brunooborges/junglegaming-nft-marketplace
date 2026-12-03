@@ -9,10 +9,6 @@ import { fieldId } from '../labels'
 import { CheckoutForm, SavedWallets, UseOtherWallet } from './CheckoutForm'
 import { CheckoutSummary } from './CheckoutSummary'
 
-/**
- * Pagamento (`/checkout`, rota privada). O `key` por usuário garante que um login diferente nunca
- * reaproveita o estado (e o rascunho) do anterior.
- */
 export function CheckoutPage() {
   const { identity } = useAuth()
   if (identity === null) return null
@@ -32,7 +28,7 @@ function CheckoutView({ userId }: { userId: string }) {
 
   const isEmpty = checkout.quote !== undefined && !checkout.hasLines
   const pending = checkout.pendingOrder
-  // Recuperação: o carrinho só tem itens travados por um pedido em andamento → vai para esse pedido.
+
   if (isEmpty && pending !== undefined && checkout.stage === 'editing') {
     return <Navigate to="/orders/$orderId" params={{ orderId: pending.id }} replace />
   }
@@ -103,7 +99,7 @@ function FormColumn({ checkout }: { checkout: CheckoutController }) {
         wallets={checkout.wallets}
         selectedId={checkout.selectedWallet?.id ?? null}
         useOther={checkout.useOther}
-        frozen={checkout.isFrozen}
+        frozen={checkout.isLocked}
         onSelect={checkout.selectWallet}
       />
       <form
@@ -118,13 +114,13 @@ function FormColumn({ checkout }: { checkout: CheckoutController }) {
           values={checkout.form}
           errors={checkout.errors}
           lockWallet={checkout.selectedWallet !== null}
-          frozen={checkout.isFrozen}
+          frozen={checkout.isLocked}
           onChange={checkout.setField}
           walletToggle={
             checkout.wallets.length === 0 ? undefined : (
               <UseOtherWallet
                 checked={checkout.useOther}
-                frozen={checkout.isFrozen}
+                frozen={checkout.isLocked}
                 onChange={checkout.setUseOther}
               />
             )

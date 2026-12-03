@@ -1,16 +1,3 @@
-/**
- * Lighthouse CI (requisito de auditoria do desafio). Audita o build de DEMONSTRAÇÃO (`pnpm build:demo`,
- * com o servidor mock e o cenário `default`) servido por `vite preview`, em `/` e `/nft/nft_001`,
- * 3 execuções por página.
- *
- * O perfil vem de `LHCI_FORM_FACTOR` (`mobile`, o padrão do Lighthouse, ou `desktop`); `pnpm lhci`
- * (scripts/lighthouse.mjs) roda os dois, grava HTML/JSON em `reports/lighthouse/<perfil>/` e
- * calcula as medianas. As asserções são avisos (`warn`): metas do desafio, não bloqueio de build.
- *
- * Sem simplificação para pontuar: imagens, fontes e o Service Worker do mock carregam como em
- * produção (`--no-sandbox` só existe para rodar o Chrome em contêineres/CI).
- */
-
 const PORT = 4175
 const formFactor = process.env.LHCI_FORM_FACTOR === 'desktop' ? 'desktop' : 'mobile'
 const outputDir = `./reports/lighthouse/${formFactor}`
@@ -26,7 +13,7 @@ module.exports = {
       settings: {
         preset: formFactor === 'desktop' ? 'desktop' : undefined,
         chromeFlags: '--no-sandbox --headless=new',
-        // Auditoria completa das quatro categorias do desafio; sem pular nenhuma auditoria.
+
         onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
       },
     },

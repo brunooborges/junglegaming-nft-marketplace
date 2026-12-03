@@ -1,9 +1,5 @@
 import * as z from 'zod'
 
-/**
- * Envelope de erro e catálogo de códigos (docs/contracts.md §2).
- */
-
 export const ERROR_CODES = [
   'VALIDATION_ERROR',
   'INVALID_QUERY',
@@ -53,10 +49,6 @@ export const ERROR_CODES = [
 export const ErrorCodeSchema = z.enum(ERROR_CODES)
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>
 
-/**
- * Códigos gerados só pelo cliente (interceptor Axios), nunca enviados pelo servidor.
- * `UNKNOWN_ERROR` cobre respostas de erro fora do contrato (proxy, HTML, código desconhecido).
- */
 export const CLIENT_ERROR_CODES = [
   'NETWORK_ERROR',
   'TIMEOUT',
@@ -93,7 +85,6 @@ export const FieldErrorSchema = z.object({
 })
 export type FieldError = z.infer<typeof FieldErrorSchema>
 
-/** Chave = caminho com ponto: `email`, `collector.ensName`. */
 export const FieldErrorsSchema = z.record(z.string(), z.array(FieldErrorSchema))
 export type FieldErrors = z.infer<typeof FieldErrorsSchema>
 
@@ -108,7 +99,7 @@ export const ApiErrorBodySchema = z.object({
       details: z.record(z.string(), z.unknown()).optional(),
       retryAfterMs: z.number().int().min(0).optional(),
     })
-    // `retryAfterMs` é obrigatório em 503 (docs/contracts.md §2).
+
     .refine((error) => error.status !== 503 || error.retryAfterMs !== undefined, {
       message: 'retryAfterMs é obrigatório em respostas 503',
       path: ['retryAfterMs'],

@@ -6,12 +6,6 @@ import {
   type FieldErrors,
 } from '@/contracts'
 
-/**
- * ZodError → `FieldErrors` do contrato (§2). As regras de formulário dos schemas são checks
- * simples do Zod; o código de `FieldErrorCode` vem do tipo do issue e do nome do campo
- * (senha → WEAK_PASSWORD, ensName → ENS_INVALID, address → ADDRESS_INVALID…).
- */
-
 export const ROOT_FIELD = '_'
 
 const MESSAGES: Record<FieldErrorCode, string> = {
@@ -56,10 +50,8 @@ function limitOf(issue: z.core.$ZodIssue, key: 'minimum' | 'maximum'): number | 
   return typeof value === 'number' ? value : undefined
 }
 
-/** Opções para `safeParse`: o issue carrega o valor recebido, e só assim "ausente" é detectável. */
 export const REPORT_INPUT = { reportInput: true } as const
 
-/** Campo ausente: o issue traz `input` e ele é `undefined` (exige `REPORT_INPUT`). */
 function isMissing(issue: z.core.$ZodIssue): boolean {
   return Object.hasOwn(issue, 'input') && (issue as { input?: unknown }).input === undefined
 }
@@ -95,7 +87,6 @@ function codeFor(issue: z.core.$ZodIssue, leaf: string): FieldError {
   }
 }
 
-/** Chave desconhecida pesa muito: um ramo que rejeita o que o cliente enviou é o ramo errado. */
 const UNRECOGNIZED_KEY_COST = 100
 
 function issueCost(issues: readonly z.core.$ZodIssue[]): number {
@@ -106,7 +97,6 @@ function issueCost(issues: readonly z.core.$ZodIssue[]): number {
   )
 }
 
-/** Em uniões, o ramo com menos problemas é o mais provável de ser o pretendido. */
 function expand(issues: readonly z.core.$ZodIssue[], prefix: readonly PropertyKey[]): Flat[] {
   const flat: Flat[] = []
   for (const issue of issues) {

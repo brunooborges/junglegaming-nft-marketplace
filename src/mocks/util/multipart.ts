@@ -1,11 +1,4 @@
-/**
- * Leitor mínimo de `multipart/form-data` (só campos com `filename`). Existe porque
- * `Request.formData()` do undici falha sob o ambiente jsdom dos testes; este parser roda igual
- * no navegador, no jsdom e no Node.
- */
-
 export interface MultipartFile {
-  /** Nome do campo (`name="file"`). */
   field: string
   filename: string
   type: string

@@ -1,15 +1,7 @@
 import type { MockApp } from '@/mocks/app'
 import { dropConnectionInDraft, settleOrderInDraft } from './orders-settle'
 
-/**
- * Manutenção do servidor mock. Liquidação de pedidos e queda de conexões são **preguiçosas**:
- * `run()` abre cada corpo de rota (sob o lock) e liquida tudo que já venceu, comparando com
- * `Date.now()`. Os timers fazem o mesmo ao vivo (para o evento chegar na hora); se a página
- * recarregou, o boot reagenda (`scheduleAll`) e a próxima leitura liquida o que ficou para trás.
- */
-
 export interface Upkeep {
-  /** Síncrono; chamar sempre dentro do lock. */
   run: () => void
   schedule: (atMs: number) => void
   scheduleAll: () => void

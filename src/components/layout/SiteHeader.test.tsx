@@ -46,7 +46,7 @@ describe('SiteHeader', () => {
     expect(nav.queryByRole('link', { current: 'page' })).not.toBeInTheDocument()
   })
 
-  it('renders Criadores and Aprenda as non-interactive items announced as coming soon', async () => {
+  it('renders Criadores and Aprenda as non-interactive items marked as out of scope', async () => {
     await renderWithRouter(<SiteHeader />)
     const nav = await findSectionNav()
 
@@ -54,11 +54,9 @@ describe('SiteHeader', () => {
     expect(nav.queryByRole('link', { name: /Aprenda/ })).not.toBeInTheDocument()
     expect(nav.getByText('Criadores')).toBeVisible()
     expect(nav.getByText('Aprenda')).toBeVisible()
-    expect(nav.getAllByText('(em breve)')).toHaveLength(2)
-    expect(nav.getAllByTitle('Em breve')).toHaveLength(2)
-    for (const item of nav.getAllByTitle('Em breve')) {
-      expect(item).toHaveAttribute('data-coming-soon')
-    }
+    expect(nav.queryByText(/em breve/i)).not.toBeInTheDocument()
+    expect(nav.getByText('Criadores')).toHaveAttribute('data-coming-soon')
+    expect(nav.getByText('Aprenda')).toHaveAttribute('data-coming-soon')
   })
 
   it('offers a search link that targets the catalog search anchor', async () => {

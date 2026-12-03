@@ -10,17 +10,12 @@ import {
 import type { SocketManager } from './socket'
 
 interface RealtimeProviderProps {
-  /** O gerenciador de sockets do app, dono: o módulo de sessão. O provider nunca abre nem fecha. */
   sockets: SocketManager
   session: RealtimeSession
   announce?: Announcer
   children: ReactNode
 }
 
-/**
- * Espelha o estado da conexão em `<html data-realtime>`: sinal determinístico para os testes e2e
- * (esperar `connected` antes de emitir eventos) e para depuração, sem texto na tela.
- */
 function mirrorStatus(controller: RealtimeController): () => void {
   const root = document.documentElement
   const sync = (): void => {
@@ -34,11 +29,6 @@ function mirrorStatus(controller: RealtimeController): () => void {
   }
 }
 
-/**
- * Liga a camada de tempo real ao Query cache. O efeito só registra e remove listeners no socket
- * atual, então o efeito duplo do StrictMode (liga, desliga, liga) deixa exatamente um conjunto.
- * `sockets`, `session` e `announce` são singletons do app: lidos uma vez, na criação do controlador.
- */
 export function RealtimeProvider({ sockets, session, announce, children }: RealtimeProviderProps) {
   const queryClient = useQueryClient()
   const [controller] = useState(() =>

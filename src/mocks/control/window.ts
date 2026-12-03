@@ -1,19 +1,12 @@
+import type { AppEvent, NftDetail, Order } from '@/contracts'
 import type {
-  AppEvent,
   MockPatchNftRequest,
   MockSettleOrderRequest,
   MockState,
-  NftDetail,
-  Order,
   ScenarioId,
-} from '@/contracts'
+} from '@/contracts/mock-control'
 import type { MockApp } from '@/mocks/app'
 
-/**
- * `window.__mock` (contracts §7): as mesmas operações de controle, agindo no servidor mock (DB e
- * mudanças publicadas), nunca na UI. `ready` só vira `true` depois do worker, dos cenários da URL
- * e do reagendamento de timers: é o sinal que o fixture do Playwright espera.
- */
 export interface WindowMock {
   ready: boolean
   reset: (scenarios?: readonly ScenarioId[]) => Promise<void>
@@ -23,13 +16,13 @@ export interface WindowMock {
   settleOrder: (orderId: string, request: MockSettleOrderRequest) => Promise<Order>
   disconnectConnection: (connectionId: string) => Promise<void>
   expireSessions: (userId?: string) => Promise<void>
-  /** Entrega um envelope (validado pelo contrato) às salas do servidor mock. */
+
   emitEvent: (event: AppEvent) => Promise<void>
-  /** MOCK-7: reemite o último envelope (do tipo dado) com o mesmo `eventId`. */
+
   duplicateLast: (type?: string) => Promise<void>
-  /** MOCK-8: `nft.updated` com `version − 1` e o snapshot anterior. */
+
   staleNft: (nftId: string) => Promise<void>
-  /** MOCK-9: fecha os sockets; recusa reconexão por `blockReconnectMs`. */
+
   disconnectSockets: (options?: { blockReconnectMs?: number }) => Promise<void>
 }
 

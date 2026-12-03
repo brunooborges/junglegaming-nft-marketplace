@@ -7,20 +7,12 @@ import { CATALOG_ANCHOR_ID } from '../anchors'
 import { PROMOS } from '../home-content'
 import { highlightsQueryOptions } from '../queries'
 
-/**
- * Dois banners editoriais (Figma 70353:241). O texto é estático; a obra de cada um é o NFT real
- * dos destaques (CAT-2), nunca uma imagem fixa. Sem destaques (catálogo vazio, falha) o banner fica
- * só com o texto. "Explorar" leva à grade (`/#catalogo`): é o único destino que existe.
- */
 export function PromoCards() {
   const highlights = useQuery(highlightsQueryOptions())
   const items = highlights.data?.items ?? []
 
   return (
-    <section
-      aria-label="Destaques editoriais"
-      className="container-page py-6 md:py-10 lg:pt-14 lg:pb-[57px]"
-    >
+    <section aria-label="Destaques editoriais" className="container-page">
       <ul className="grid gap-6 lg:grid-cols-2 min-[78rem]:grid-cols-[repeat(2,586px)] min-[78rem]:justify-between">
         {PROMOS.map((promo, index) => {
           const art = items[index]?.image

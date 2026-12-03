@@ -7,20 +7,12 @@ import type {
   RelatedNfts,
 } from '@/contracts'
 
-/**
- * Patches puros de `nft.updated` sobre as cópias do NFT no Query cache (ARCHITECTURE.md §7, "Efeitos
- * de eventos"). O evento é um snapshot dos campos mutáveis: aplicar = substituir. Cada cópia confere
- * a PRÓPRIA versão (um item de lista antigo ainda recebe o patch, mesmo que o detalhe já esteja
- * adiante). Sem mudança, devolvem a MESMA referência (quem chama usa isso para não gravar no cache).
- */
-
 type Mutable = Pick<NftSummary, 'id' | 'version' | 'price' | 'status' | 'totalAvailable'>
 
 function appliesTo(item: Pick<NftSummary, 'id' | 'version'>, event: NftUpdatedEvent): boolean {
   return item.id === event.resource.id && item.version < event.version
 }
 
-/** Campos do resumo que o evento substitui; funciona para `NftSummary` e para `NftDetail`. */
 export function patchSummary<T extends Mutable>(item: T, event: NftUpdatedEvent): T {
   if (!appliesTo(item, event)) return item
   const { price, status, totalAvailable } = event.payload

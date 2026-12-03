@@ -19,7 +19,6 @@ interface DetailDesktopProps {
   state: DetailState
 }
 
-/** Detalhe a partir de 768 px: duas colunas (galeria | informações) em lg+, empilhado em md. */
 export function DetailDesktop({ nft, state }: DetailDesktopProps) {
   const { edition, quantity, cap, isAdding } = state
   const canBuy = edition !== null
@@ -48,7 +47,6 @@ export function DetailDesktop({ nft, state }: DetailDesktopProps) {
       >
         <Gallery images={nft.images.length > 0 ? nft.images : [nft.image]} layout="desktop" />
 
-        {/* Figma 70342:2770: espaçamentos fixos (nada de justify-between); medidas relativas ao topo da galeria. */}
         <div className="flex min-w-0 flex-1 flex-col gap-4 lg:gap-0">
           <div className="flex flex-col gap-3 lg:mt-px lg:gap-1.5">
             <h1 id="nft-titulo" className="text-[28px] leading-9 font-bold">
@@ -58,7 +56,7 @@ export function DetailDesktop({ nft, state }: DetailDesktopProps) {
               <p className="text-[22px] font-bold text-text-accent">{formatEth(state.unitPrice)}</p>
               <Rating rating={nft.rating} variant="stars" />
             </div>
-            {/* Linha de meio pixel (primary a 62 %) com a largura do bloco de imagens, como no Figma. */}
+
             <div
               aria-hidden="true"
               className="hidden h-px w-[573px] max-w-full origin-top scale-y-50 bg-primary/[0.62] lg:block"

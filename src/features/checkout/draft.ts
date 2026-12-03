@@ -5,13 +5,6 @@ import { checkoutDraftKey } from '@/features/auth'
 import { emptyForm, type CheckoutFormValues } from './form'
 import type { Attempt } from './attempt'
 
-/**
- * Rascunho do checkout em `sessionStorage['kurio:checkout:<userId>']` (ARCHITECTURE.md §8): sobrevive a
- * refresh e à expiração de sessão (o gerenciador de sessão só o apaga em logout, troca de usuário ou
- * login de outro usuário). Guarda o formulário, a escolha de carteira e a tentativa de pedido (chave de
- * idempotência + corpo congelado, docs/contracts.md §5.1).
- */
-
 const FormSchema = z.object({
   displayName: z.string(),
   username: z.string(),
@@ -35,7 +28,6 @@ const AttemptSchema = z.object({
   request: CreateOrderRequestSchema.nullable(),
 })
 
-/** `walletId`: carteira cadastrada escolhida; `useOther`: "Usar outra carteira?" (avulsa). */
 const DraftSchema = z.object({
   version: z.literal(1),
   form: FormSchema,
@@ -62,7 +54,6 @@ export interface DraftStore {
   clear: () => void
 }
 
-/** Sempre por usuário: o rascunho de A nunca é lido por B. Leitura e escrita nunca lançam. */
 export function createDraftStore(
   userId: string,
   storage: StorageLike | null = safeStorage('session'),

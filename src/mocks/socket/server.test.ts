@@ -7,11 +7,6 @@ import { setupMockServer } from '@/mocks/test/server'
 import { connectSocket, eventually, settle } from '@/mocks/test/socket-client'
 import { HEARTBEAT_MS, isSocketIoUrl } from './server'
 
-/**
- * O transporte mock exercitado por um `socket.io-client` REAL (`transports: ['websocket']`) através
- * do `msw/node`: handshake com auth, salas por usuário e um evento por mudança do DB.
- */
-
 const { app, identity } = setupMockServer()
 
 const patchPrice = (nftId: string, editionId: string, price: string) =>

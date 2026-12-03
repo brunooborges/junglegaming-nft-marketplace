@@ -12,8 +12,6 @@ import type {
   WalletRole,
 } from '@/contracts'
 
-/** Estado persistido do servidor mock. Só JSON: sobrevive a `structuredClone` e `localStorage`. */
-
 export const SCHEMA_VERSION = 1
 
 export type SeqKey = 'ord' | 'ci' | 'qt' | 'wc' | 'cart' | 'usr' | 'wal'
@@ -22,10 +20,10 @@ export interface EditionRecord {
   id: string
   nftId: string
   label: EditionLabel
-  /** `null` quando a edição está indisponível. */
+
   price: string | null
   supply: number
-  /** Líquido de reservas: reserva −q, recusa +q, confirmação 0. */
+
   available: number
   maxPerOrder: number
   unavailableReason: UnavailableReason | null
@@ -37,7 +35,7 @@ export interface NftRecord {
   creator: { name: string; handle: string }
   collectionSlug: CollectionSlug
   chain: Network
-  /** `images[0]` é a imagem principal. */
+
   images: ImageRef[]
   description: string
   tokenId: string
@@ -47,12 +45,11 @@ export interface NftRecord {
   listedAt: string
   trendingScore: number
   version: number
-  /** Sempre 4, na ordem 1/1, 1/10, 1/50, ABERTA. */
+
   editions: EditionRecord[]
 }
 
 export interface PasswordRecord {
-  /** PBKDF2-SHA-256 em hexadecimal. */
   hash: string
   salt: string
   iterations: number
@@ -94,7 +91,7 @@ export interface CartItemRecord {
 
 export interface CartRecord {
   id: string
-  /** `user:<id>` ou `guest:<id>`. */
+
   ownerKey: string
   items: CartItemRecord[]
   couponCode: string | null
@@ -121,13 +118,13 @@ export interface WalletRecord extends WalletFields {
 
 export interface ConnectionRecord extends WalletConnection {
   userId: string
-  /** Instante (ms) em que o cenário `wallet-disconnect` derruba a conexão. */
+
   dropAtMs: number | null
 }
 
 export interface QuoteRecord {
   quote: Quote
-  /** `null` para visitante. */
+
   userId: string | null
   createdAtMs: number
   expiresAtMs: number
@@ -137,11 +134,11 @@ export type SettleOutcome = { status: 'confirmed' } | { status: 'declined'; reas
 
 export interface OrderRecord {
   order: Order
-  /** `null`: fica pendente até MOCK-5 (`payment-pending-long`) ou já é terminal. */
+
   settleAtMs: number | null
   outcome: SettleOutcome
   connectionId: string
-  /** `0x` + SHA-256 do id do pedido, calculado na criação (a liquidação é síncrona). */
+
   txHash: string
 }
 
@@ -158,9 +155,9 @@ export interface MockDbState {
   nfts: Record<string, NftRecord>
   users: Record<string, UserRecord>
   sessions: Record<string, SessionRecord>
-  /** Por userId, mais recente primeiro. */
+
   favorites: Record<string, FavoriteRecord[]>
-  /** Por `ownerKey`. */
+
   carts: Record<string, CartRecord>
   coupons: Record<string, CouponRecord>
   referralCodes: string[]
@@ -168,6 +165,6 @@ export interface MockDbState {
   connections: Record<string, ConnectionRecord>
   quotes: Record<string, QuoteRecord>
   orders: Record<string, OrderRecord>
-  /** Chave `<userId>:<Idempotency-Key>`. */
+
   idempotency: Record<string, IdempotencyRecord>
 }

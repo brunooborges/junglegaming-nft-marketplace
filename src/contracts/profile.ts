@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import {
+  AvatarUrlSchema,
   DisplayNameSchema,
   EmailSchema,
   EnsNameSchema,
@@ -11,8 +12,6 @@ import {
   UsernameSchema,
 } from './common'
 
-/** Perfil e senha (docs/contracts.md §3 "Conta" e §4.8). */
-
 export const ProfileSchema = z.object({
   userId: IdSchema,
   displayName: z.string(),
@@ -20,13 +19,12 @@ export const ProfileSchema = z.object({
   email: z.string(),
   ensName: z.string(),
   walletNickname: z.string(),
-  /** Data URL no mock. */
-  avatarUrl: z.string().nullable(),
+
+  avatarUrl: AvatarUrlSchema.nullable(),
   updatedAt: IsoDateTimeSchema,
 })
 export type Profile = z.infer<typeof ProfileSchema>
 
-/** PRF-2: ao menos um campo. */
 export const UpdateProfileRequestSchema = z
   .object({
     displayName: DisplayNameSchema,
@@ -39,7 +37,6 @@ export const UpdateProfileRequestSchema = z
   .refine(hasDefinedValue, { message: 'Informe ao menos um campo' })
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>
 
-/** PRF-5. A confirmação da nova senha é validada só no cliente. */
 export const ChangePasswordRequestSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: PasswordSchema,

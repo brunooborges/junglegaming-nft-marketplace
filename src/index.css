@@ -8,15 +8,6 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/*
- * Figma tokens (file XWgckTLLAmKLZf1GwxpIot, variables "color/*").
- * The design is dark only (ARCHITECTURE.md §16): there is no light palette.
- *
- * Tokens that share a name with shadcn roles (border, primary, secondary) live in :root below, so
- * each value is defined exactly once; the remaining Figma tokens are Tailwind theme values and
- * generate utilities (bg-ink, bg-surface-card, text-text-accent, ...). shadcn `--foreground` is an
- * alias of `--color-text-primary` (no second hex for the page text colour); see ARCHITECTURE.md §16.
- */
 @theme {
   --color-ink: #140d0a;
   --color-surface-card: #241612;
@@ -32,7 +23,6 @@
   --font-sans: 'Roboto Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --font-mono: var(--font-sans);
 
-  /* Type scale from Figma: Display 43/70, Heading 24, Body Large 16-18, Body 14-15, Caption 12-13, Tiny 9-10. */
   --text-display: 2.6875rem;
   --text-display--line-height: 4.375rem;
   --text-heading: 1.5rem;
@@ -52,32 +42,29 @@
 :root {
   color-scheme: dark;
 
-  /* shadcn roles mapped to the Figma tokens above. */
   --background: var(--color-ink);
   --foreground: var(--color-text-primary);
   --card: var(--color-surface-card);
   --card-foreground: var(--foreground);
   --popover: var(--color-surface-card);
   --popover-foreground: var(--foreground);
-  --primary: #d28a4c; /* color/primary */
+  --primary: #d28a4c;
   --primary-foreground: var(--color-ink);
-  --secondary: #b39463; /* color/secondary */
+  --secondary: #b39463;
   --secondary-foreground: var(--color-ink);
   --muted: var(--color-surface-raised);
   --muted-foreground: var(--color-text-secondary);
   --accent: var(--color-surface-raised);
   --accent-foreground: var(--foreground);
-  /* Not in Figma: the design has no error color. AA on ink/card/raised/dark (>= 5.4:1). */
+
   --destructive: #f2766b;
-  --border: #3f2319; /* color/border */
+  --border: #3f2319;
   --input: var(--color-border-soft);
   --ring: var(--color-text-accent);
-  --radius: 0.375rem; /* Figma radius 6 */
+  --radius: 0.375rem;
 
-  /* Fixed mobile tab bar: ~95px visible (the Figma asset adds a 30px shadow gutter). */
   --tabbar-height: 5.9375rem;
 
-  /* Shimmer palette for skeletons. */
   --skeleton-base: var(--color-surface-raised);
   --skeleton-highlight: var(--color-border-soft);
 }
@@ -120,8 +107,7 @@
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 1rem;
-    /* Keyboard focus scrolled into view must clear the fixed mobile tab bar (WCAG 2.4.11), plus
-       room for the 2px outline and its offset. The tab bar does not exist from md up. */
+
     scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 0.5rem);
 
     @media (min-width: 48rem) {
@@ -134,7 +120,6 @@
     min-width: 20rem;
   }
 
-  /* One visible focus indicator for every interactive element (WCAG 2.4.7 / 2.4.11). */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -145,7 +130,6 @@
   }
 }
 
-/* Page container: 1200px of content at >= 1248px, with gutters below. */
 @utility container-page {
   margin-inline: auto;
   width: 100%;
@@ -157,7 +141,6 @@
   }
 }
 
-/* Space the page leaves for the fixed mobile tab bar (+ iOS home indicator). */
 @utility pb-tabbar {
   padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
 
@@ -166,7 +149,6 @@
   }
 }
 
-/* Skeleton shimmer: a moving highlight over a static muted block. */
 @keyframes shimmer {
   from {
     background-position: 200% 0;
@@ -194,7 +176,6 @@
     background-image: none;
   }
 
-  /* Dialog/Sheet/tooltip enter-exit animations become instant. */
   *,
   *::before,
   *::after {

@@ -13,17 +13,15 @@ const kit = setupMockServer()
 const { app, identity, server } = kit
 
 const ETH_ADDRESS = '0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2'
-/** A seed já usa este endereço na carteira da usuária B. */
+
 const SOLANA_ADDRESS = 'YBwT3RqXDue2vCE4czVvPUzeE8JJuSXGYBwT3RqXDue2'
 const OTHER_SOLANA_ADDRESS = '4Nd1mYVLpbJ8Z8yUQ9dKq3QvVd6cJj3W8rQ8nZsHk9fE'
 
-/** Preencher dez campos tecla a tecla passa dos 5 s padrão quando a máquina está ocupada. */
 vi.setConfig({ testTimeout: 20_000 })
 configure({ asyncUtilTimeout: 5000 })
 
 type Who = 'a' | 'b' | 'nobody'
 
-/** Usuária sem carteiras: a seed dá uma principal à B, então ela é removida do banco. */
 function removeWalletsOf(userId: string): void {
   app.db.transaction((draft) => {
     for (const wallet of Object.values(draft.wallets)) {
@@ -40,7 +38,7 @@ async function renderWallets(who: Who = 'a') {
     path: '/account/wallets',
   })
   await screen.findByRole('region', { name: 'Carteira principal' })
-  // Os formulários só aparecem depois que a lista carrega.
+
   await screen.findByRole('region', { name: 'Carteira secundária' })
   return rendered
 }
@@ -183,7 +181,7 @@ describe('WalletsPage', () => {
     )
     expect(address).toHaveFocus()
     expect(requests.filter((entry) => entry.startsWith('PATCH'))).toEqual([])
-    // O formulário da secundária continua intacto.
+
     expect(secondary().queryByText('Endereço inválido para a rede selecionada.')).toBeNull()
   })
 
@@ -352,7 +350,7 @@ describe('WalletsPage', () => {
       await waitFor(() => {
         expect(secondary().getByRole('button', { name: 'Adicionar' })).toBeEnabled()
       })
-      // Salvar de novo atualiza a mesma carteira (PATCH), nunca cria uma segunda principal.
+
       const requests = recordRequests()
       await fillWallet(primary(), { nickname: 'Cofre 2' })
       await user.click(primary().getByRole('button', { name: 'Salvar carteira' }))

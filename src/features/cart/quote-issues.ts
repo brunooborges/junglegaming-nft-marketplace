@@ -1,6 +1,5 @@
 import type { Quote, QuoteIssue } from '@/contracts'
 
-/** Texto pt-BR de uma pendência da cotação, decidido pelo `code` (e `target` em `CHAIN_MISMATCH`). */
 export function describeQuoteIssue(issue: QuoteIssue): string {
   switch (issue.code) {
     case 'CHAIN_MISMATCH':
@@ -28,17 +27,12 @@ export function describeQuoteIssue(issue: QuoteIssue): string {
   }
 }
 
-/** Pendências bloqueantes da cotação: as do nível da cotação e as de cada linha. */
 export function blockingIssues(quote: Quote): QuoteIssue[] {
   return [...quote.issues, ...quote.lines.flatMap((line) => line.issues)].filter(
     (issue) => issue.severity === 'blocking',
   )
 }
 
-/**
- * O carrinho pode seguir para o checkout: há linhas e nada bloqueia. `WALLET_REQUIRED` é `info` e
- * não conta (a carteira é escolhida no checkout); `isPurchasable` só vale com carteira.
- */
 export function canProceed(quote: Quote | undefined): boolean {
   return quote !== undefined && quote.lines.length > 0 && blockingIssues(quote).length === 0
 }

@@ -26,7 +26,6 @@ export function profileView(user: UserRecord): Profile {
   }
 }
 
-/** Nova sessão com TTL de 60 min, não deslizante. O token é aleatório (não faz parte da seed). */
 export function createSession(draft: MockDbState, userId: string, nowMs: number): Session {
   const session: Session = {
     token: uuid(),

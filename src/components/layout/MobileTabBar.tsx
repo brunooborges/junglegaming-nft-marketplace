@@ -1,5 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import centerCircleSrc from '@/assets/figma/tabbar-center-circle.svg'
 import shapeSrc from '@/assets/figma/tabbar-shape.svg'
 import cartSrc from '@/assets/figma/tab-cart.svg'
@@ -18,7 +18,6 @@ import { NavLink } from './NavLink'
 import { getActiveTab, getCartLabel, type NavTarget, type TabId } from './nav'
 
 interface MobileTabBarProps {
-  /** Items in the cart; only used for the accessible name of the cart tab. */
   cartCount?: number
 }
 
@@ -52,7 +51,6 @@ function TabLink({ to, label, icon, tab, active }: TabLinkProps) {
   )
 }
 
-/** The scan glyph is five Figma vectors: a bar and four corner brackets. */
 function ScanGlyph() {
   const corner = 'absolute size-[10.3px]'
   return (
@@ -79,7 +77,6 @@ export function MobileTabBar({ cartCount }: MobileTabBarProps) {
       aria-label="Navegação rápida"
       className="fixed inset-x-0 bottom-0 z-40 h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] md:hidden"
     >
-      {/* Shape: asset is 474x155 with a 30px gutter (shadow) and a 40px top margin. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 -top-10 h-[155px] overflow-x-clip"

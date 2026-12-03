@@ -315,7 +315,7 @@ Resultados em `reports/lighthouse/`: relatórios HTML e JSON de cada execução 
 ## 12. Deploy
 
 - **Plataforma:** Vercel, projeto Vite. URL pública: https://junglegaming-fawn.vercel.app
-- [`vercel.json`](vercel.json): `pnpm install --frozen-lockfile`, build `pnpm build:demo` (**com mocks**), saída `dist`.
+- [`vercel.json`](vercel.json): `pnpm install --frozen-lockfile`, build `pnpm build:demo` (**com mocks**), saída `dist`. Também define os cabeçalhos de segurança (CSP sem `unsafe-eval`, `nosniff`, COOP, `X-Frame-Options`…) e o cache imutável de `/assets/*`.
 - **Rewrite de SPA:** qualquer caminho exceto `api/`, `mockServiceWorker.js` e `assets/` volta para `index.html`, então acesso direto e refresh funcionam em todas as rotas (`/nft/nft_001`, `/cart`, `/checkout`…).
 - **Mocks no ar:** o build de demo inclui `public/mockServiceWorker.js` na raiz (escopo `/`); o app só renderiza depois de `worker.start()`. Socket.IO e cenários funcionam na URL pública exatamente como no `pnpm dev:mocks`, inclusive `?scenario=` e `window.__mock`.
 - `pnpm build` (sem mocks) remove `mockServiceWorker.js` do `dist`; é o build para apontar a uma API real via `VITE_API_BASE_URL`.

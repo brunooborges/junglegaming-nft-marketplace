@@ -21,14 +21,7 @@ import {
 import { fetchOrder, usePendingOrders } from '@/features/orders'
 import { isApiError } from '@/lib/http/api-error'
 import { qk } from '@/lib/query-keys'
-import {
-  beginAttempt,
-  markOrder,
-  markResolved,
-  markSubmitted,
-  releaseAttempt,
-  type Attempt,
-} from './attempt'
+import { beginAttempt, markOrder, markSubmitted, releaseAttempt, type Attempt } from './attempt'
 import { createOrder, createWalletConnection } from './api'
 import { createDraftStore, emptyDraft, type CheckoutDraft, type DraftStore } from './draft'
 import {
@@ -43,16 +36,18 @@ import {
   type FormValidation,
   type WalletMode,
 } from './form'
+import { pickPendingOrder } from './pending-order'
 import { connectionQueryOptions, profileQueryOptions, walletsQueryOptions } from './queries'
+import { useCheckoutDraft } from './use-checkout-draft'
 import { useQuoteReview } from './use-quote-review'
-import { runSubmission, type SubmitOutcome } from './submit'
+import { isDefinitiveRejection, runSubmission, type SubmitOutcome } from './submit'
 
 export type Stage = 'editing' | 'connecting' | 'submitting' | 'resuming'
 
-/** Aviso persistente da tela (um por vez): `retry` mantém a mesma chave de idempotência. */
 export type Notice =
   | { kind: 'wallet-rejected' }
-  | { kind: 'failed'; canRetry: true }
+  | { kind: 'failed' }
+  | { kind: 'rejected' }
   | { kind: 'blocked'; messages: string[] }
   | { kind: 'quote-changed'; reason: 'stale' | 'expired' | 'params' | 'key-reused' }
   | { kind: 'invalid' }
@@ -69,11 +64,11 @@ export interface CheckoutController {
   useOther: boolean
   setUseOther: (value: boolean) => void
   selectWallet: (walletId: string) => void
-  /** Valores efetivos (com os campos da carteira cadastrada já aplicados). */
+
   form: CheckoutFormValues
   setField: (field: FormField, value: string) => void
   errors: FormErrors
-  /** Campo a focar depois de uma validação que falhou (`n` muda a cada tentativa). */
+
   focusRequest: { field: FormField; n: number } | null
   quote: Quote | undefined
   isQuoteStale: boolean
@@ -81,16 +76,18 @@ export interface CheckoutController {
   changes: string[]
   acceptChanges: () => void
   stage: Stage
-  /** Há uma tentativa enviada: formulário e carteira ficam congelados até haver um resultado. */
+
   isFrozen: boolean
+
+  isLocked: boolean
   notice: Notice | null
   connection: ConnectionStatus
-  /** Motivos que impedem a compra (pendências bloqueantes da cotação, em pt-BR). */
+
   blockers: string[]
   canConfirm: boolean
   confirm: () => void
   retry: () => void
-  /** Pedido pendente do usuário (recuperação depois de um refresh). */
+
   pendingOrder: Order | undefined
   hasLines: boolean
 }
@@ -107,15 +104,6 @@ function selectionOf(
   return null
 }
 
-function notFoundOrTransient(error: unknown): boolean {
-  return !isApiError(error) || error.status !== 404
-}
-
-/**
- * Orquestra o checkout (ARCHITECTURE.md §10): rascunho persistido, carteira, cotação do servidor,
- * confirmação de mudanças, conexão simulada e envio idempotente com recuperação. Toda mutação de
- * dinheiro vem do servidor; aqui só há estado de tela.
- */
 export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutController {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -126,7 +114,19 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
   const pending = usePendingOrders(userId)
 
   const [store] = useState(() => draftStore ?? createDraftStore(userId))
-  const [draft, setDraft] = useState<CheckoutDraft | null>(() => store.read())
+  const wallets = walletsQuery.data?.items ?? []
+  const isLoaded = walletsQuery.isSuccess && profileQuery.isSuccess && cartQuery.isSuccess
+  const hasFailed = walletsQuery.isError || profileQuery.isError || cartQuery.isError
+
+  const primary = wallets[0] ?? null
+  const prefill: CheckoutDraft | null = isLoaded
+    ? {
+        ...emptyDraft(),
+        form: prefillForm(profileQuery.data, primary),
+        walletId: primary?.id ?? null,
+      }
+    : null
+  const { draft, persist, reset: resetDraft } = useCheckoutDraft(store, prefill)
   const attemptRef = useRef<Attempt | null>(draft?.attempt ?? null)
   const [isFrozen, setFrozen] = useState(draft?.attempt?.state === 'submitted')
   const [stage, setStage] = useState<Stage>('editing')
@@ -138,19 +138,6 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
   )
   const busy = useRef(false)
 
-  const wallets = walletsQuery.data?.items ?? []
-  const isLoaded = walletsQuery.isSuccess && profileQuery.isSuccess && cartQuery.isSuccess
-  const hasFailed = walletsQuery.isError || profileQuery.isError || cartQuery.isError
-
-  // Primeiro uso: sem rascunho, pré-preenche do perfil e da carteira principal.
-  if (draft === null && isLoaded) {
-    const primary = wallets[0] ?? null
-    setDraft({
-      ...emptyDraft(),
-      form: prefillForm(profileQuery.data, primary),
-      walletId: primary?.id ?? null,
-    })
-  }
   const current = draft ?? emptyDraft()
 
   const useOther = current.useOther || wallets.length === 0
@@ -172,6 +159,8 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
     refetchAtExpiry: true,
   })
   const { quote, isStale } = quoteState
+
+  const isRefreshing = isStale || quoteState.isFetching
   const review = useQuoteReview(isStale ? undefined : quote)
 
   const connectionQuery = useQuery({
@@ -183,14 +172,6 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
       ? 'none'
       : connectionQuery.data.status
 
-  function persist(patch: Partial<CheckoutDraft>): void {
-    setDraft((previous) => {
-      const next = { ...(previous ?? emptyDraft()), ...patch }
-      store.write(next)
-      return next
-    })
-  }
-
   function saveAttempt(attempt: Attempt | null): void {
     attemptRef.current = attempt
     persist({ attempt })
@@ -198,13 +179,12 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
   }
 
   function setField(field: FormField, value: string): void {
-    persist({ form: { ...current.form, [field]: value } })
+    persist((previous) => ({ form: { ...previous.form, [field]: value } }))
     if (errors[field] !== undefined) {
       setErrors(Object.fromEntries(Object.entries(errors).filter(([key]) => key !== field)))
     }
   }
 
-  /** Aplica o resultado do envio (a tentativa congelada já está salva). */
   function applyOutcome(outcome: SubmitOutcome, attempt: Attempt): void {
     switch (outcome.kind) {
       case 'created': {
@@ -216,17 +196,21 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
         return
       }
       case 'unauthenticated':
-        // O módulo de sessão leva ao login; a tentativa segue congelada e é retomada com a mesma chave.
         setStage('editing')
         return
       case 'failed':
         setStage('editing')
-        setNotice({ kind: 'failed', canRetry: true })
+        setNotice({ kind: 'failed' })
+        return
+      case 'rejected':
+        saveAttempt(releaseAttempt(attempt))
+        void queryClient.invalidateQueries({ queryKey: [...owner, 'quote'] })
+        setNotice({ kind: 'rejected' })
+        setStage('editing')
         return
       case 'quote-changed':
         saveAttempt(releaseAttempt(attempt))
         if (outcome.quote !== null) {
-          // A cotação nova do servidor vira a da tela (nova id, nova confirmação); sem ela, refaz.
           queryClient.setQueryData(
             qk.quote(owner, quoteKeyParams(outcome.quote.cartVersion, target)),
             outcome.quote,
@@ -287,7 +271,13 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
     applyOutcome(outcome, attemptRef.current ?? attempt)
   }
 
-  /** Retomada: pedido já criado → conferir; senão reenviar o corpo congelado com a mesma chave. */
+  function discardDraft(): void {
+    attemptRef.current = null
+    setFrozen(false)
+    setConnectionId(null)
+    resetDraft()
+  }
+
   async function resume(attempt: Attempt): Promise<void> {
     if (attempt.orderId === null) {
       await send(attempt)
@@ -302,12 +292,13 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
         void navigate({ to: '/orders/$orderId', params: { orderId: order.id } })
         return
       }
-      saveAttempt(markResolved(attempt))
+
+      discardDraft()
       setStage('editing')
     } catch (error) {
-      if (notFoundOrTransient(error)) {
+      if (!isDefinitiveRejection(error)) {
         setStage('editing')
-        setNotice({ kind: 'failed', canRetry: true })
+        setNotice({ kind: 'failed' })
         return
       }
       saveAttempt(releaseAttempt(attempt))
@@ -315,24 +306,24 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
     }
   }
 
-  // Refresh ou novo login no meio de um envio: retoma sozinho, uma vez (também sob StrictMode).
   const resumed = useRef(false)
   useEffect(() => {
     const attempt = attemptRef.current
     if (resumed.current || attempt?.state !== 'submitted') return
     resumed.current = true
     void resume(attempt)
-    // `resume` usa estado de tela; só a montagem importa aqui.
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function runConfirm(): Promise<void> {
+    if (isFrozen || stage !== 'editing') return
     if (!validation.ok) {
       setErrors(validation.errors)
       setFocusRequest((previous) => ({ field: validation.first, n: (previous?.n ?? 0) + 1 }))
       return
     }
-    if (quote === undefined || isStale || selection === null || quote.network === null) return
+    if (quote === undefined || isRefreshing || selection === null || quote.network === null) return
     if (!quote.isPurchasable || review.pendingChange) return
 
     setErrors({})
@@ -354,7 +345,7 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
         if (isApiError(error) && error.code === 'WALLET_REJECTED') {
           setNotice({ kind: 'wallet-rejected' })
         } else {
-          setNotice({ kind: 'failed', canRetry: true })
+          setNotice({ kind: 'failed' })
         }
         return
       }
@@ -382,12 +373,12 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
 
   const hasLines = (quote?.lines.length ?? 0) > 0
   const blockers = quote === undefined ? [] : blockingIssues(quote).map(describeQuoteIssue)
-  // O botão fica ativo mesmo com o formulário incompleto: clicar valida e mostra o que falta.
+
   const canConfirm =
     stage === 'editing' &&
     !isFrozen &&
     quote !== undefined &&
-    (!isStale || !validation.ok) &&
+    (!isRefreshing || !validation.ok) &&
     hasLines &&
     blockers.length === 0 &&
     !review.pendingChange
@@ -405,12 +396,10 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
     mode,
     useOther,
     setUseOther: (value) => {
-      // Uma carteira avulsa começa vazia: misturar o endereço da carteira cadastrada com o digitado
-      // geraria um endereço inválido.
-      persist({
+      persist((previous) => ({
         useOther: value,
-        form: value ? { ...current.form, ...emptyWalletFields() } : current.form,
-      })
+        form: value ? { ...previous.form, ...emptyWalletFields() } : previous.form,
+      }))
     },
     selectWallet: (walletId) => {
       persist({ walletId })
@@ -420,12 +409,13 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
     errors,
     focusRequest,
     quote,
-    isQuoteStale: isStale,
+    isQuoteStale: isRefreshing,
     quoteFailed: quoteState.isError && quote === undefined,
     changes: review.changes,
     acceptChanges: review.accept,
     stage,
     isFrozen,
+    isLocked: isFrozen || stage !== 'editing',
     notice,
     connection,
     blockers,
@@ -439,7 +429,7 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
         if (attempt?.state === 'submitted') await resume(attempt)
       })
     },
-    pendingOrder: pending.data?.items[0],
+    pendingOrder: pickPendingOrder(pending.data?.items ?? [], current.attempt?.orderId ?? null),
     hasLines,
   }
 }

@@ -14,7 +14,7 @@ export default defineConfig(
       'coverage',
       'playwright-report',
       'test-results',
-      // Auditoria Lighthouse (config CJS, script Node e relatórios gerados).
+
       'reports',
       'scripts',
       'lighthouserc.cjs',
@@ -40,11 +40,12 @@ export default defineConfig(
       '@typescript-eslint/consistent-type-imports': 'error',
       'no-console': ['error', { allow: ['warn', 'error'] }],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
   {
     files: ['src/**/*.tsx'],
-    // `*test-utils.tsx`: helpers de teste (componente auxiliar + função de render), fora do HMR.
+
     ignores: ['src/components/ui/**', 'src/routes/**', 'src/**/*test-utils.tsx'],
     plugins: { 'react-refresh': reactRefresh },
     rules: {
@@ -52,9 +53,6 @@ export default defineConfig(
     },
   },
   {
-    // File routes do TanStack Router exportam `Route` e definem o componente localmente; o HMR
-    // dessas rotas é feito pelo router-plugin (autoCodeSplitting), então a regra do
-    // react-refresh não se aplica aqui (falso positivo mesmo com allowExportNames).
     files: ['src/routes/**/*.tsx'],
     plugins: { 'react-refresh': reactRefresh },
     rules: {
@@ -62,11 +60,10 @@ export default defineConfig(
     },
   },
   {
-    // Configs em JS puro não estão em nenhum tsconfig: sem regras que exigem tipos.
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },
-  // Fronteiras de import (ARCHITECTURE.md §4): ver eslint.boundaries.js.
+
   ...boundaryConfigs,
   {
     files: ['*.config.{js,ts}', 'e2e/**/*.ts'],

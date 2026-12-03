@@ -13,10 +13,6 @@ function byId<T extends { id: string }>(items: readonly T[]): Record<string, T> 
   return Object.fromEntries(items.map((item) => [item.id, item]))
 }
 
-/**
- * Seed completa, pura e síncrona: a mesma chamada devolve sempre o mesmo estado, byte a byte
- * (PRNG mulberry32 com semente 42 e `SEED_EPOCH` fixo; nada usa `Date.now()`).
- */
 export function buildSeed(): MockDbState {
   const rng = mulberry32(SEED_PRNG_SEED)
   const contracts = Object.fromEntries(
@@ -43,7 +39,6 @@ export function buildSeed(): MockDbState {
   }
 }
 
-/** Serialização determinística do estado (o que vai para o `localStorage`). */
 export function serializeState(state: MockDbState): string {
   return JSON.stringify(state)
 }

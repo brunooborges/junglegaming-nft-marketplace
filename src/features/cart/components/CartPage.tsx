@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Cart, Quote } from '@/contracts'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { blockingIssues, canProceed, describeQuoteIssue } from '../quote-issues'
 import { useCart, useCartOwner, useQuote } from '../hooks'
 import { useCartActions } from '../use-cart-actions'
@@ -15,9 +15,6 @@ import { CartRow, type CartLayout } from './CartRow'
 import { CouponForm } from './CouponForm'
 import { QuoteTotals } from './QuoteTotals'
 
-const DESKTOP_QUERY = '(min-width: 48rem)'
-
-/** Pendências bloqueantes da cotação que a linha ainda não explica (`itemId` nulo). */
 function summaryIssues(quote: Quote | undefined): string[] {
   if (quote === undefined) return []
   return blockingIssues(quote)
@@ -26,15 +23,9 @@ function summaryIssues(quote: Quote | undefined): string[] {
 }
 
 interface CartPageProps {
-  /** Seção abaixo do carrinho com itens (a rota monta "Colecionadores também viram"). */
   related?: ReactNode
 }
 
-/**
- * Carrinho (`/cart`): linhas editáveis, cupom e resumo vindo da cotação (QUOTE-1). Nada de total
- * calculado no cliente. Mudanças de preço/estoque vistas depois de um `nft.updated` aparecem num
- * aviso (`role="status"`, sempre montado) e na própria linha, e a cotação é refeita.
- */
 export function CartPage({ related = null }: CartPageProps) {
   const owner = useCartOwner()
   const cartQuery = useCart()
@@ -44,8 +35,7 @@ export function CartPage({ related = null }: CartPageProps) {
   const { notices, dismiss } = useCartNotices(cart)
   const queryClient = useQueryClient()
   const [ownerScope, ownerId] = owner
-  // Preço ou estoque mudou no servidor sem mudar a versão do carrinho (a key da cotação não muda):
-  // a cotação precisa ser refeita (o redutor de tempo real faz o mesmo ao invalidar o carrinho).
+
   useEffect(() => {
     if (notices.length === 0) return
     void queryClient.invalidateQueries({ queryKey: [ownerScope, ownerId, 'quote'] })
@@ -66,6 +56,7 @@ export function CartPage({ related = null }: CartPageProps) {
     action: () => ReturnType<typeof actions.remove>,
   ): Promise<void> {
     const result = await action()
+    if (!result.ok && result.busy === true) return
     setRowMessage(itemId, result.ok ? undefined : result.message)
   }
 
@@ -147,6 +138,7 @@ export function CartPage({ related = null }: CartPageProps) {
                     quoteState.quote?.lines.find((line) => line.itemId === item.id)?.lineTotal
                   }
                   isPending={actions.pendingItemId === item.id}
+                  isLocked={actions.isBusy}
                   message={rowMessages[item.id]}
                   onQuantityChange={(quantity) => {
                     void run(item.id, () => actions.setQuantity(item.id, quantity))
@@ -227,6 +219,7 @@ function Summary({ cart, quoteState, actions, layout }: SummaryProps) {
         appliedCode={cart.couponCode}
         coupon={quote?.coupon ?? null}
         isPending={actions.isCouponPending}
+        isLocked={actions.isBusy}
         onApply={actions.applyCoupon}
         onRemove={actions.removeCoupon}
       />
@@ -311,13 +304,18 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 
 function CartSkeleton() {
   return (
-    <div role="status" aria-label="Carregando carrinho" className="flex flex-col gap-3">
-      {Array.from({ length: 3 }, (_, index) => (
-        <Skeleton
-          key={index}
-          className="h-[70px] w-full rounded-[5px] max-md:h-[100px] max-md:rounded-[20px]"
-        />
-      ))}
+    <div
+      role="status"
+      aria-label="Carregando carrinho"
+      className="flex flex-col md:min-h-[717px] lg:min-h-[775px]"
+    >
+      <div className="grid gap-1 md:grid-cols-[minmax(0,782px)_332px] md:justify-between md:gap-6 md:gap-x-[86px]">
+        <div className="flex flex-col">
+          <div aria-hidden="true" className="hidden h-[33.5px] md:block" />
+          <Skeleton className="mt-[3px] h-[100px] w-full rounded-[20px] md:mt-3 md:h-[70px] md:rounded-[5px]" />
+        </div>
+        <Skeleton className="h-[343.5px] w-full rounded-t-[40px] rounded-b-none md:h-[395px] md:rounded-[5px]" />
+      </div>
     </div>
   )
 }

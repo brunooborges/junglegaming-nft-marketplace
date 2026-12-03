@@ -1,6 +1,5 @@
 import type { ErrorCode, FieldErrors } from '@/contracts'
 
-/** Mensagens pt-BR exibíveis, por código (a UI decide pelo `code`, nunca pelo texto). */
 const MESSAGES: Record<ErrorCode, string> = {
   VALIDATION_ERROR: 'Dados inválidos. Revise os campos informados.',
   INVALID_QUERY: 'Parâmetros de busca inválidos.',
@@ -55,7 +54,6 @@ export interface MockHttpErrorInit {
   message?: string
 }
 
-/** Erro de domínio do servidor mock; o wrapper de rota o converte no envelope do contrato (§2). */
 export class MockHttpError extends Error {
   readonly status: number
   readonly code: ErrorCode
@@ -74,7 +72,6 @@ export class MockHttpError extends Error {
   }
 }
 
-/** Envelope `{ error }` do contrato. */
 export function errorBody(error: MockHttpError, requestId: string): { error: object } {
   return {
     error: {
@@ -89,7 +86,6 @@ export function errorBody(error: MockHttpError, requestId: string): { error: obj
   }
 }
 
-/** Atalhos usados em todos os handlers. */
 export const httpError = {
   badRequest: (code: ErrorCode, init?: MockHttpErrorInit) => new MockHttpError(400, code, init),
   unauthorized: (code: ErrorCode = 'UNAUTHENTICATED') => new MockHttpError(401, code),

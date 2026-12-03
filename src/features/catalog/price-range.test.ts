@@ -3,6 +3,7 @@ import {
   boundsToSteps,
   decimalToSteps,
   formatPriceRangeLabel,
+  formatPriceStep,
   stepsToDecimal,
   stepsToPriceFilter,
 } from './price-range'
@@ -68,6 +69,13 @@ describe('stepsToPriceFilter', () => {
       priceMin: undefined,
       priceMax: undefined,
     })
+  })
+})
+
+describe('formatPriceStep', () => {
+  it('reads one slider step as ETH for assistive technology', () => {
+    expect(formatPriceStep(2)).toBe('0.02 ETH')
+    expect(formatPriceStep(1230)).toBe('12.30 ETH')
   })
 })
 

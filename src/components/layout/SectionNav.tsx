@@ -1,5 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { PATHS } from '@/lib/paths'
 import underlineSrc from '@/assets/figma/nav-active-underline.svg'
 import { ComingSoon } from './ComingSoon'
@@ -9,12 +9,11 @@ import { getActiveNavItem, NAV_ITEMS } from './nav'
 interface SectionNavProps {
   orientation: 'horizontal' | 'vertical'
   label: string
-  /** Called with the target pathname when a link is activated (the mobile menu closes the sheet). */
+
   onNavigate?: (targetPathname: string) => void
   className?: string
 }
 
-/** The four Figma nav items; the active one is derived from the current route. */
 export function SectionNav({ orientation, label, onNavigate, className }: SectionNavProps) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const active = getActiveNavItem(pathname)
@@ -28,7 +27,7 @@ export function SectionNav({ orientation, label, onNavigate, className }: Sectio
           const isActive = item.section !== null && item.section === active
           const itemClasses = cn(
             'relative flex items-center',
-            // Figma: texto de 22 px no topo da linha de 24 px do cabeçalho; o sublinhado termina na base (69 px).
+
             isHorizontal ? 'h-[45px] items-start text-base/[22px]' : 'min-h-12 px-3 text-body-lg',
           )
 

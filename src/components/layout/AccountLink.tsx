@@ -1,16 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { PATHS } from '@/lib/paths'
 import type { AccountSummary } from './account'
 
 interface AccountLinkProps {
   account: AccountSummary
   className?: string
-  /** O menu mobile fecha a folha ao seguir o link. */
+
   onNavigate?: () => void
 }
 
-/** Nome (e avatar, quando há) do usuário logado: leva ao perfil, entrada da conta no cabeçalho e no menu. */
 export function AccountLink({ account, className, onNavigate }: AccountLinkProps) {
   return (
     <Link

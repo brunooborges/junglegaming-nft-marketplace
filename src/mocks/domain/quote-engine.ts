@@ -5,12 +5,6 @@ import type { CartRecord, MockDbState } from '@/mocks/db/types'
 import { currentPrice, findEditionOf } from './cart'
 import { getOwn } from '@/mocks/util/own'
 
-/**
- * Motor de cotação (contracts §4.5), puro e síncrono. Aritmética em wei via `@/lib/money`.
- * Ordem: rede efetiva → rede da linha e da carteira (`CHAIN_MISMATCH`) → estoque e preço → subtotal → cupom → taxa →
- * total → EMPTY_CART / WALLET_REQUIRED → `isPurchasable`.
- */
-
 export interface QuoteWallet {
   walletId: string | null
   walletKey: string
@@ -25,7 +19,6 @@ export interface QuoteInput {
   nowMs: number
 }
 
-/** A cotação sem o que é decidido na persistência (id, datas, hash). */
 export type QuoteCore = Omit<Quote, 'id' | 'ownerKey' | 'createdAt' | 'expiresAt' | 'hash'>
 
 const issue = (
@@ -222,7 +215,6 @@ export function computeQuoteCore(input: QuoteInput): QuoteCore {
   }
 }
 
-/** Linhas de uma cotação cuja rede difere da `network` (para `details.itemIds` do 409). */
 export function mismatchedItemIds(core: Pick<QuoteCore, 'lines'>, network: Network): string[] {
   return core.lines.filter((line) => line.chain !== network).map((line) => line.itemId)
 }

@@ -9,15 +9,9 @@ import {
   type WalletDisconnectedEvent,
 } from '@/contracts'
 
-/**
- * Envelopes de evento para os testes da camada de tempo real. Cada um passa pelo schema do contrato
- * (um helper nunca produz um evento que o cliente descartaria por forma). Só testes importam.
- */
-
 const OCCURRED_AT = '2026-06-01T12:00:00.000Z'
 let counter = 0
 
-/** uuid v4 determinístico por chamada (o schema exige o formato, não a aleatoriedade). */
 export function nextEventId(): string {
   counter += 1
   const tail = counter.toString(16).padStart(12, '0')
@@ -27,9 +21,9 @@ export function nextEventId(): string {
 export interface NftEventOptions {
   version: number
   eventId?: string
-  /** Preço de listagem do NFT (menor entre as edições). */
+
   price?: string
-  /** Preço da primeira edição; padrão = o do snapshot atual. */
+
   firstEditionPrice?: string | null
   firstEditionAvailable?: number
   changed?: NftUpdatedEvent['payload']['changed']
@@ -37,7 +31,6 @@ export interface NftEventOptions {
   userId?: string | null
 }
 
-/** `nft.updated` a partir do detalhe REST atual (snapshot completo das edições). */
 export function nftUpdatedEvent(detail: NftDetail, options: NftEventOptions): NftUpdatedEvent {
   const price = options.price ?? detail.price
   const editions = detail.editions.map((edition, index) => ({
@@ -123,5 +116,4 @@ export function walletDisconnectedEvent(options: {
   })
 }
 
-/** Valida um objeto qualquer como evento (para montar entradas inválidas por mutação). */
 export const parseEvent = (value: unknown) => EventSchema.parse(value)

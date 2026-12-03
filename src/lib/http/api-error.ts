@@ -8,12 +8,6 @@ import {
   type FieldErrors,
 } from '@/contracts/errors'
 
-/**
- * Todo erro de transporte vira `ApiError` (ARCHITECTURE.md §5 item 5): a UI decide pelo `code` e
- * por `kind`, nunca pelo texto nem por um `AxiosError` cru.
- */
-
-/** `unknown`: erro de programação ou de configuração (URL inválida…); nunca é repetido. */
 export type ApiErrorKind = 'http' | 'network' | 'timeout' | 'aborted' | 'schema' | 'unknown'
 export type ApiErrorCode = ErrorCode | ClientErrorCode
 
@@ -55,8 +49,6 @@ export function isApiError(value: unknown): value is ApiError {
   return value instanceof ApiError
 }
 
-// ---- Mensagens padrão (pt-BR) quando o servidor não enviou uma
-
 const DEFAULT_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   NETWORK_ERROR: 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
   TIMEOUT: 'O servidor demorou demais para responder. Tente novamente.',
@@ -73,8 +65,6 @@ function defaultMessage(code: ApiErrorCode): string {
   return DEFAULT_MESSAGES[code] ?? FALLBACK_MESSAGE
 }
 
-// ---- Corpo de erro: tolerante no cliente (o schema estrito do contrato é usado pelo mock)
-
 const ServerErrorBodySchema = z.object({
   error: z.object({
     code: z.string(),
@@ -86,7 +76,6 @@ const ServerErrorBodySchema = z.object({
   }),
 })
 
-/** Código derivado do status quando o corpo não segue o contrato (proxy, HTML, 502). */
 function codeFromStatus(status: number): ApiErrorCode {
   if (status === 503) return 'SERVICE_UNAVAILABLE'
   if (status >= 500) return 'INTERNAL_ERROR'
@@ -102,7 +91,6 @@ function readHeader(headers: unknown, name: string): string | undefined {
   return typeof value === 'number' ? String(value) : undefined
 }
 
-/** `Retry-After` em segundos inteiros → ms. Datas HTTP e valores inválidos são ignorados. */
 function retryAfterFromHeader(headers: unknown): number | undefined {
   const value = readHeader(headers, 'retry-after')?.trim()
   return value !== undefined && /^\d+$/.test(value) ? Number(value) * 1000 : undefined
@@ -149,7 +137,6 @@ function simple(
   })
 }
 
-/** Sem resposta do servidor: navegador (ERR_NETWORK) ou Node (ECONN*, DNS). */
 const NETWORK_CODES: ReadonlySet<string> = new Set([
   'ERR_NETWORK',
   'ECONNREFUSED',
@@ -160,33 +147,47 @@ const NETWORK_CODES: ReadonlySet<string> = new Set([
 
 function isTimeoutCode(code: string | undefined, message: string): boolean {
   if (code === 'ETIMEDOUT') return true
-  // `ECONNABORTED` também é usado para "Request aborted" (cancelamento fora do AbortSignal).
+
   return code === 'ECONNABORTED' && !/^request aborted/i.test(message)
 }
 
-/** Qualquer falha de uma chamada Axios → `ApiError`. Já-normalizados passam intactos. */
+class TransportCause extends Error {
+  readonly code: string | undefined
+
+  constructor(source: Error & { code?: string | undefined }) {
+    super(source.message)
+    this.name = source.name
+    this.code = source.code
+    this.stack = `${source.name}: ${source.message}`
+  }
+}
+
+function sanitizeCause(error: unknown): unknown {
+  return isAxiosError(error) || isCancel(error) ? new TransportCause(error as Error) : error
+}
+
 export function normalizeAxiosError(error: unknown): ApiError {
   if (isApiError(error)) return error
-  if (isCancel(error)) return simple('aborted', 'ABORTED', undefined, error)
+  if (isCancel(error)) return simple('aborted', 'ABORTED', undefined, sanitizeCause(error))
   if (!isAxiosError(error)) return simple('unknown', 'UNKNOWN_ERROR', undefined, error)
+  const cause = sanitizeCause(error)
 
   const requestHeaders = error.config?.headers
-  if (error.response) return fromResponse(error.response, requestHeaders, error)
+  if (error.response) return fromResponse(error.response, requestHeaders, cause)
   if (error.code === 'ECONNABORTED' && /^request aborted/i.test(error.message)) {
-    return simple('aborted', 'ABORTED', requestHeaders, error)
+    return simple('aborted', 'ABORTED', requestHeaders, cause)
   }
   if (isTimeoutCode(error.code, error.message)) {
-    return simple('timeout', 'TIMEOUT', requestHeaders, error)
+    return simple('timeout', 'TIMEOUT', requestHeaders, cause)
   }
   if (error.code !== undefined && NETWORK_CODES.has(error.code)) {
-    return simple('network', 'NETWORK_ERROR', requestHeaders, error)
+    return simple('network', 'NETWORK_ERROR', requestHeaders, cause)
   }
-  return simple('unknown', 'UNKNOWN_ERROR', requestHeaders, error)
+  return simple('unknown', 'UNKNOWN_ERROR', requestHeaders, cause)
 }
 
 const MAX_REPORTED_ISSUES = 20
 
-/** 2xx cujo corpo não passou no schema Zod: erro tipado, nunca `any`. */
 export function schemaMismatchError(
   error: z.ZodError,
   response: Pick<AxiosResponse, 'status' | 'headers' | 'config'>,

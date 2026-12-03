@@ -1,11 +1,6 @@
 import { DEFAULT_CATALOG_PAGE_SIZE, type CatalogQuery, type CatalogQueryInput } from '@/contracts'
 import { isValidDecimalString, parse, toDecimalString } from './money'
 
-/**
- * Forma canônica de uma consulta de catálogo (ARCHITECTURE.md §6): padrões removidos, arrays
- * ordenados e sem duplicatas, `q` aparado, preços em decimal canônico. A mesma forma gera a URL,
- * então consultas equivalentes compartilham a query key.
- */
 export type NormalizedCatalogQuery = Partial<CatalogQuery>
 
 function uniqueSorted<T extends string>(values: readonly T[] | undefined): T[] | undefined {

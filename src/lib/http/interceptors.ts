@@ -4,20 +4,13 @@ import { normalizeAxiosError, type ApiError } from './api-error'
 import type { SessionExpiredEvent } from './session-events'
 
 export interface InterceptorDeps {
-  /** Token da sessão atual (ou `null`). Registrado pelo módulo de sessão, nunca lido do React. */
   getToken: () => string | null
-  /** Dono do carrinho visitante (ou `null`). */
+
   getGuestId: () => string | null
   onSessionExpired: (event: SessionExpiredEvent) => void
   createRequestId?: () => string
 }
 
-/**
- * ARCHITECTURE.md §5 item 6: só `SESSION_EXPIRED`, ou `UNAUTHENTICATED` em requisição que levava
- * token, expiram a sessão. Decisão por código, nunca só pelo status: `INVALID_CREDENTIALS` e
- * `INVALID_CURRENT_PASSWORD` também podem vir com 4xx e não são expiração. `sentToken` é o token
- * Bearer que a requisição levava (ou `null`) e vai no evento.
- */
 export function sessionExpiredEventFor(
   error: ApiError,
   sentToken: string | null,
@@ -32,17 +25,12 @@ export function sessionExpiredEventFor(
   return null
 }
 
-/** `http://`, `https://` e `//host` (URL relativa ao protocolo): o Axios os usa sem o baseURL. */
 const ABSOLUTE_URL = /^(?:[a-z][a-z\d+\-.]*:)?\/\//i
 
 function currentOrigin(): string {
   return typeof window === 'undefined' ? 'http://localhost' : window.location.origin
 }
 
-/**
- * Credenciais (Authorization, X-Guest-Id) só vão para a API: URL relativa (o Axios a combina com o
- * `baseURL`) ou absoluta de mesma origem que o `baseURL`. Nunca para terceiros.
- */
 export function targetsApi(config: {
   url?: string | undefined
   baseURL?: string | undefined
@@ -63,7 +51,6 @@ function bearerToken(headers: unknown): string | null {
   return typeof value === 'string' ? value.replace(/^Bearer\s+/i, '') : null
 }
 
-/** Instala os interceptors de requisição e resposta. Devolve a função que os remove. */
 export function attachInterceptors(instance: AxiosInstance, deps: InterceptorDeps): () => void {
   const createRequestId = deps.createRequestId ?? uuid
 

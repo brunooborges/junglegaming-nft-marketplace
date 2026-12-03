@@ -2,13 +2,6 @@ import { createHash } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-/**
- * Servidor WebSocket mínimo de eco (RFC 6455), só com `node:http`: o pacote `ws` está aliasado nos
- * testes (ver `src/test/ws-global.ts`) e não se adicionam dependências. Responde ao upgrade
- * ecoando o subprotocolo pedido e devolve cada mensagem de texto como `echo:<texto>`.
- * Só testes importam este arquivo (excluído da cobertura).
- */
-
 const ACCEPT_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 const OP_TEXT = 0x1
 const OP_CLOSE = 0x8
@@ -25,7 +18,6 @@ function encodeText(text: string): Buffer {
   return Buffer.concat([Buffer.from([0x80 | OP_TEXT, payload.length]), payload])
 }
 
-/** Primeiro quadro (mascarado, pequeno) de um chunk: `{ opcode, text }`. */
 function decodeFrame(chunk: Buffer): { opcode: number; text: string } {
   const opcode = (chunk[0] ?? 0) & 0x0f
   const length = (chunk[1] ?? 0) & 0x7f

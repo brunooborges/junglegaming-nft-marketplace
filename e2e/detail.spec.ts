@@ -2,12 +2,6 @@ import type { Locator, Page } from '@playwright/test'
 import type { Cart, NftDetail } from '../src/contracts'
 import { expect, PUBLIC_FIXTURES, test, waitForMock, type MockControl } from './fixtures/mock'
 
-/**
- * Detalhe do NFT e favoritos no build de demo: acesso direto, 404, galeria por teclado,
- * edições, limite de quantidade, carrinho real, favoritos otimistas que persistem após o refresh,
- * falha com rollback e a intenção pendente após o login. Os dados esperados vêm do servidor mock.
- */
-
 const bia = PUBLIC_FIXTURES.users.b
 const DESKTOP_MIN_WIDTH = 768
 
@@ -24,7 +18,6 @@ async function apiNft(mock: MockControl, id: string): Promise<NftDetail> {
   return response.body
 }
 
-/** Os controles de compra: o botão principal tem nome diferente no desktop ("Comprar") e no mobile. */
 const buyButton = (page: Page): Locator =>
   page.getByRole('button', { name: isMobile(page) ? 'Comprar NFT' : 'Comprar', exact: true })
 const favoriteButton = (page: Page): Locator =>
@@ -34,7 +27,6 @@ const quantity = (page: Page): Locator => page.getByRole('status', { name: 'Quan
 const toast = (page: Page, text: string | RegExp): Locator =>
   page.getByRole('region', { name: 'Notificações' }).getByText(text)
 
-/** Entra pela tela de login (diálogo a partir de 768 px, página cheia abaixo) com `redirect`. */
 async function loginThroughUi(page: Page, redirect: string): Promise<void> {
   const scope = isMobile(page)
     ? page.locator('section[aria-labelledby="auth-titulo"]')
@@ -204,7 +196,7 @@ test.describe('cart', () => {
     await plus.click()
     await buyButton(page).click()
     await expect(toast(page, /Adicionado ao carrinho/)).toBeVisible()
-    // Comprar abre o carrinho: volta ao detalhe para tentar de novo.
+
     await expect(page).toHaveURL(/\/cart$/)
     await page.goBack()
     await editions(page).getByRole('radio', { name: '1/10' }).click()
@@ -239,7 +231,6 @@ test.describe('favorites', () => {
   test('toggling off removes the favorite and it stays removed after a refresh', async ({
     page,
   }) => {
-    // `nft_004` já é favorito de Beatriz na seed.
     await loginAsBia(page, '/nft/nft_004')
     await expect(favoriteButton(page)).toBeEnabled()
     await expect(favoriteButton(page)).toHaveAttribute('aria-pressed', 'true')
@@ -300,5 +291,45 @@ test.describe('favorites', () => {
       await expect(favoriteButton(page)).toHaveAttribute('aria-pressed', 'true')
       await expect(toast(page, 'Adicionado aos favoritos.')).toBeVisible()
     })
+  })
+})
+
+async function trackLayoutShift(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const shifts = { total: 0 }
+    Object.assign(window, { __layoutShift: shifts })
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean }
+        if (!shift.hadRecentInput) shifts.total += shift.value
+      }
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { __layoutShift: { total: number } }).__layoutShift.total,
+    )
+}
+
+test.describe('layout stability while loading (slow)', () => {
+  test.use({ scenarios: ['slow'] })
+
+  test('the skeleton keeps the content footprint: CLS stays within 0.1', async ({ page }) => {
+    test.setTimeout(60_000)
+    const cls = await trackLayoutShift(page)
+
+    await page.goto('/nft/nft_001')
+    await expect(page.getByRole('status', { name: 'Carregando NFT' }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Aurora Cibernética' })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByRole('status', { name: 'Carregando NFT' })).toHaveCount(0)
+
+    await expect(page.getByRole('heading', { name: 'Detalhes do NFT' })).toBeVisible()
+    await expect(page.getByRole('status', { name: /^Carregando/ })).toHaveCount(0, {
+      timeout: 15_000,
+    })
+
+    expect(await cls()).toBeLessThanOrEqual(0.1)
   })
 })

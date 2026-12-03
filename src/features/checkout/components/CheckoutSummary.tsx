@@ -6,13 +6,15 @@ import { WALLET_TYPES, type Quote, type WalletType } from '@/contracts'
 import { QuoteTotals } from '@/features/cart'
 import { formatPrice } from '@/features/catalog'
 import type { CheckoutController, Notice } from '../use-checkout'
-import { WALLET_TYPE_LABELS } from '../labels'
+import { WALLET_TYPE_LABELS } from '@/lib/labels'
 
-const NOTICE_TEXT: Record<'wallet-rejected' | 'failed' | 'invalid', string> = {
+const NOTICE_TEXT: Record<'wallet-rejected' | 'failed' | 'rejected' | 'invalid', string> = {
   'wallet-rejected':
     'A conexão com a carteira foi recusada. Nada foi cobrado: tente conectar novamente.',
   failed:
     'Não foi possível concluir o envio agora. Seu carrinho está intacto e nada foi duplicado: tente novamente.',
+  rejected:
+    'Não foi possível concluir a compra com esta cotação. Nada foi cobrado: atualizamos os valores, confira e confirme de novo.',
   invalid: 'Alguns dados foram recusados pelo servidor. Corrija os campos indicados.',
 }
 
@@ -83,21 +85,16 @@ function buttonLabel(checkout: CheckoutController): string {
   return 'Confirmar compra'
 }
 
-/**
- * Coluna direita do checkout (Figma "Seus NFTs", totais, "Carteira e rede", "Confirmar compra"): tudo vem
- * da cotação do servidor. Mudança de conteúdo da cotação exige "Aceitar novos valores". O botão não
- * envia em dobro: fica desabilitado durante o envio e a chave de idempotência é a mesma em reenvios.
- */
 export function CheckoutSummary({ checkout }: CheckoutSummaryProps) {
   const { quote, notice } = checkout
   const busy = checkout.stage !== 'editing'
   const canRetry = checkout.isFrozen && !busy
   const disabled = busy || (!checkout.canConfirm && !canRetry)
   const noticeContent = notice === null ? null : noticeText(notice)
-  const lockProvider = checkout.selectedWallet !== null || checkout.isFrozen
+  const lockProvider = checkout.selectedWallet !== null || checkout.isLocked
 
   return (
-    <aside aria-labelledby="checkout-resumo" className="flex flex-col gap-3">
+    <section aria-labelledby="checkout-resumo" className="flex flex-col gap-3">
       <div>
         <h2 id="checkout-resumo" className="text-[17px] font-bold">
           Seus NFTs
@@ -210,7 +207,7 @@ export function CheckoutSummary({ checkout }: CheckoutSummaryProps) {
       >
         {buttonLabel(checkout)}
       </button>
-    </aside>
+    </section>
   )
 }
 

@@ -12,12 +12,6 @@ import { RealtimeProvider } from './RealtimeProvider'
 import { useRealtimeStatus } from './hooks'
 import { createSocketManager, type SocketManager } from './socket'
 
-/**
- * Provider React com `socket.io-client` real atrás do msw/node. O socket pertence ao gerenciador (fora
- * do React, dono: o módulo de sessão); o provider só liga e desliga listeners, e isso precisa resistir
- * ao efeito duplo do StrictMode (abre, fecha, abre) sem deixar listeners nem conexão pela metade.
- */
-
 const { app } = setupMockServer()
 
 const NFT = 'nft_001'
@@ -97,7 +91,7 @@ describe('RealtimeProvider under StrictMode', () => {
 
     await eventually(() => sockets.current()?.connected === true)
     await settle()
-    // Um único socket vivo no servidor: o aberto e fechado na hora não ficou pendurado.
+
     expect(app.socket.size()).toBe(1)
     expect(listenerCounts(sockets)).toEqual([1, 1, 1])
 

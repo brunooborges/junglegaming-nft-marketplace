@@ -5,35 +5,28 @@ import { NotFound } from '@/components/feedback/NotFound'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { DeclineReason, Order } from '@/contracts'
+import type { Order } from '@/contracts'
 import { useAuth } from '@/features/auth'
 import { formatPrice } from '@/features/catalog'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { isApiError } from '@/lib/http/api-error'
+import { DECLINE_REASON_SENTENCES } from '@/lib/labels'
 import { useRealtimeStatus } from '@/realtime'
 import { useOrder } from '../hooks'
 import { Receipt } from './Receipt'
-
-const DESKTOP_QUERY = '(min-width: 48rem)'
-
-const DECLINE_REASONS: Record<DeclineReason, string> = {
-  insufficient_funds: 'Saldo insuficiente na carteira.',
-  signature_rejected: 'A assinatura da transação foi rejeitada.',
-  risk_declined: 'O pedido foi reprovado pela análise de risco.',
-}
 
 interface OrderPageProps {
   orderId: string
 }
 
-/**
- * `/orders/$orderId` (dono apenas). `confirmed` → recibo do snapshot (modal no desktop, página no
- * mobile); `pending` → status "Aguardando confirmação" (sobrevive a refresh e reconexão); `declined` →
- * motivo e volta ao carrinho preservado. Outro usuário (403) não vê dado do pedido; id inexistente → 404.
- */
 export function OrderPage({ orderId }: OrderPageProps) {
   const { identity } = useAuth()
-  const userId = identity?.userId ?? ''
+  if (identity === null) return null
+
+  return <OrderView key={identity.userId} userId={identity.userId} orderId={orderId} />
+}
+
+function OrderView({ userId, orderId }: { userId: string; orderId: string }) {
   const query = useOrder(userId, orderId)
 
   if (query.isPending) return <OrderSkeleton />
@@ -120,7 +113,7 @@ function DeclinedView({ order }: { order: Order }) {
   const reason =
     order.declineReason === null
       ? 'O pagamento não foi concluído.'
-      : DECLINE_REASONS[order.declineReason]
+      : DECLINE_REASON_SENTENCES[order.declineReason]
   return (
     <section
       aria-labelledby="pedido-titulo"

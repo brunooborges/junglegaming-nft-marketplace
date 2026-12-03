@@ -26,12 +26,6 @@ import {
 } from './controller'
 import { createSocketManager, type SocketManager } from './socket'
 
-/**
- * Camada de tempo real contra o servidor mock REAL (msw/node + socket.io-client real): o evento sai
- * de uma mutação do DB, atravessa o transporte e é aplicado ao Query cache. Os testes comparam o
- * cache com o REST depois de cada patch.
- */
-
 const { app, identity } = setupMockServer()
 
 const NFT = 'nft_001'
@@ -44,7 +38,7 @@ interface Harness {
   sockets: SocketManager
   controller: RealtimeController
   announce: ReturnType<typeof vi.fn<Announcer>>
-  /** Muda o usuário da sessão falsa (o socket é do gerenciador, como em produção). */
+
   setUser: (userId: string | null) => void
   stop: () => void
 }
@@ -56,7 +50,7 @@ afterEach(() => {
 
 function harness(initialUser: string | null = null): Harness {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  // Reconexão rápida: o padrão do cliente espera 1 s (com jitter) entre tentativas.
+
   const sockets = createSocketManager({
     url: window.location.origin,
     factory: (url, options) =>
@@ -99,7 +93,6 @@ async function connect(h: Harness, token: string | null = null) {
   return socket
 }
 
-/** Observador ativo (a tela "está vendo" a query) que conta os fetches. */
 async function observe<T>(h: Harness, queryKey: QueryKey, fetcher: () => Promise<T>) {
   let fetches = 0
   const observer = new QueryObserver<T>(h.queryClient, {
@@ -151,7 +144,7 @@ describe('nft.updated', () => {
         qk.catalog.highlights(),
       )?.featured,
     ).toMatchObject({ price: rest.price, version: rest.version })
-    // O item patchado pode ter mudado de ordem ou de filtro: a lista fica marcada para o próximo uso.
+
     expect(invalidated(h, listKey)).toBe(true)
   })
 
@@ -227,7 +220,7 @@ describe('nft.updated', () => {
 
   it('does not apply an event the cache is already ahead of (REST refetched first)', async () => {
     const h = harness()
-    // Sem sockets conectados: o evento desta mutação se perde e só o REST conhece a mudança.
+
     const ahead = patchFirstEditionPrice('0.55')
     await observe(h, detailKey, fetchDetail)
     await connect(h)
@@ -290,7 +283,7 @@ describe('nft.updated', () => {
     await eventually(() => invalidated(h, cartKey) === true)
 
     expect(invalidated(h, quoteKey)).toBe(true)
-    // Outro carrinho, sem o NFT, não é tocado.
+
     expect(invalidated(h, otherCartKey)).toBe(false)
   })
 
@@ -309,6 +302,80 @@ describe('nft.updated', () => {
     h.controller.ingest(nftUpdatedEvent(detail, { version: cart.items[0]?.nft.version ?? 1 }))
 
     expect(invalidated(h, cartKey)).toBe(false)
+  })
+})
+
+describe('a GET in flight while an event arrives', () => {
+  async function observeWithStaleSecondFetch<T>(
+    h: Harness,
+    queryKey: QueryKey,
+    fetcher: () => Promise<T>,
+  ) {
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let calls = 0
+    let snapshot: T | undefined
+    const observer = new QueryObserver<T>(h.queryClient, {
+      queryKey,
+      queryFn: async () => {
+        calls += 1
+        const fresh = await fetcher()
+        if (calls === 1) {
+          snapshot = fresh
+          return fresh
+        }
+        if (calls === 2 && snapshot !== undefined) {
+          await held
+          return snapshot
+        }
+        return fresh
+      },
+      staleTime: 60_000,
+    })
+    cleanups.push(observer.subscribe(() => undefined))
+    await vi.waitFor(() => {
+      expect(observer.getCurrentResult().data).toBeDefined()
+    })
+    return { release, calls: () => calls }
+  }
+
+  it('does not let the stale NFT response overwrite the patch of a newer event', async () => {
+    const h = harness()
+    const view = await observeWithStaleSecondFetch(h, detailKey, fetchDetail)
+    await connect(h)
+    const refetch = h.queryClient.refetchQueries({ queryKey: detailKey })
+    await eventually(() => view.calls() === 2)
+
+    patchFirstEditionPrice('0.55')
+    await eventually(() => cachedDetail(h)?.editions[0]?.price === '0.55')
+    view.release()
+    await refetch
+    await settle()
+
+    expect(cachedDetail(h)).toEqual(await fetchDetail())
+    expect(cachedDetail(h)?.editions[0]?.price).toBe('0.55')
+  })
+
+  it('does not let the stale order response overwrite the terminal state of order.updated', async () => {
+    const h = harness('usr_a')
+    const token = identity.loginAs('a')
+    app.control.setScenarios(['payment-pending-long'])
+    const order = await place(orderBody(await prepare()))
+    const orderKey = qk.orders.detail('usr_a', order.id)
+    const view = await observeWithStaleSecondFetch(h, orderKey, () => fetchOrder(order.id))
+
+    await connect(h, token)
+    await eventually(() => view.calls() === 2)
+
+    app.control.settleOrder(order.id, { status: 'confirmed' })
+    await eventually(() => h.queryClient.getQueryData<Order>(orderKey)?.status === 'confirmed')
+    view.release()
+    await settle()
+
+    expect(h.queryClient.getQueryData<Order>(orderKey)?.status).toBe('confirmed')
+    expect(h.queryClient.getQueryData(orderKey)).toEqual(await fetchOrder(order.id))
   })
 })
 
@@ -421,6 +488,31 @@ describe('private events', () => {
 })
 
 describe('reconnection', () => {
+  it('on the first connection only re-reads what an event could have changed meanwhile', async () => {
+    const h = harness('usr_a')
+    const token = identity.loginAs('a')
+    const owner = qk.owner.user('usr_a')
+    const cartKey = qk.cart(owner)
+    const pendingKey = qk.orders.detail('usr_a', 'ord_pending')
+    const doneKey = qk.orders.detail('usr_a', 'ord_done')
+    const pendingView = await observe(h, pendingKey, () =>
+      Promise.resolve({ status: 'pending' } as unknown as Order),
+    )
+    const doneView = await observe(h, doneKey, () =>
+      Promise.resolve({ status: 'confirmed' } as unknown as Order),
+    )
+    const cartView = await observe(h, cartKey, () => request(CartSchema, { url: '/cart' }))
+    const detailView = await observe(h, detailKey, fetchDetail)
+
+    await connect(h, token)
+    await settle()
+
+    await eventually(() => pendingView.fetches() === 2)
+    await eventually(() => cartView.fetches() === 2)
+    expect(doneView.fetches()).toBe(1)
+    expect(detailView.fetches()).toBe(1)
+  })
+
   it('does not refetch on the first connection', async () => {
     const h = harness()
     const view = await observe(h, detailKey, fetchDetail)
@@ -440,7 +532,7 @@ describe('reconnection', () => {
 
     app.socket.disconnect(150)
     await eventually(() => !socket.connected)
-    // Mudança durante a queda: o evento se perde (sem buffer); só o REST a conhece.
+
     patchFirstEditionPrice('0.55')
     await eventually(() => view.fetches() === 2, RECONNECT_TIMEOUT_MS)
 
@@ -584,7 +676,7 @@ describe('status and lifecycle', () => {
     seen.add(await connect(h, null))
     for (let round = 0; round < 3; round += 1) {
       seen.add(await connect(h, identity.loginAs('a')))
-      // Logout: socket de visitante.
+
       seen.add(await connect(h, null))
       seen.add(await connect(h, identity.loginAs('b')))
     }
@@ -609,7 +701,6 @@ describe('status and lifecycle', () => {
     h.setUser('usr_b')
     await connect(h, identity.loginAs('b'))
 
-    // A sala de A não existe mais para este cliente: o evento dela nunca chega nem é aplicado.
     app.socket.emit(orderUpdatedEvent({ userId: 'usr_a', orderId: 'ord_for_a' }))
     app.socket.emit(orderUpdatedEvent({ userId: 'usr_b', orderId: 'ord_for_b' }))
     await eventually(() => h.announce.mock.calls.length === 1)

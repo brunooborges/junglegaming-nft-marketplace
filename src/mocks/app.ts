@@ -11,11 +11,11 @@ import { createSocketServer, type SocketServer } from '@/mocks/socket/server'
 
 export interface MockAppOptions {
   storage?: KeyValueStorage
-  /** `none` pula toda espera (testes); `real` aplica a latência dos cenários. */
+
   latency?: 'real' | 'none'
-  /** Redimensiona o avatar (PRF-3). O navegador usa canvas; os testes, um stub. */
+
   avatarEncoder?: AvatarEncoder
-  /** Valida os corpos 2xx com os schemas do contrato (DEV/teste). */
+
   validateResponses?: boolean
 }
 
@@ -31,23 +31,22 @@ export interface MockApp {
   scenarios: ScenarioRuntime
   options: ResolvedMockOptions
   control: MockControl
-  /** Servidor Socket.IO mock: salas, emissor de eventos e o handler `ws`. */
+
   socket: SocketServer
-  /** Manutenção preguiçosa: liquida pedidos vencidos e derruba conexões. Chamar dentro do lock. */
+
   upkeep: () => void
-  /** Agenda uma manutenção no instante `atMs` (liquidação de pedido, queda de conexão). */
+
   schedule: (atMs: number) => void
-  /** Agenda os timers de pedidos e conexões pendentes (boot). */
+
   scheduleAll: () => void
-  /** Cancela timers pendentes, fecha os sockets e desassina o emissor (testes). */
+
   dispose: () => void
-  /** Handlers HTTP e o `ws` do Socket.IO, prontos para `setupWorker`/`setupServer`. */
+
   handlers: (RequestHandler | WebSocketHandler)[]
 }
 
 const unsupportedEncoder: AvatarEncoder = () => Promise.reject(new Error('avatarEncoder ausente'))
 
-/** Servidor mock completo: DB persistido, cenários, controle e handlers MSW. */
 export function createMockApp(options: MockAppOptions = {}): MockApp {
   const storage = options.storage ?? createMemoryStorage()
   const db = createDb({ storage })

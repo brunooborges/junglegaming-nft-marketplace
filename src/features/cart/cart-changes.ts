@@ -1,7 +1,6 @@
 import type { Cart, CartIssue } from '@/contracts'
 import { format, parse } from '@/lib/money'
 
-/** Aviso de mudança de preço ou disponibilidade de uma linha (aviso inline + live region). */
 export interface CartChange {
   itemId: string
   kind: 'price' | 'availability'
@@ -10,11 +9,6 @@ export interface CartChange {
 
 const eth = (value: string): string => `${format(parse(value))} ETH`
 
-/**
- * Compara duas leituras do carrinho do mesmo dono e descreve o que MUDOU no servidor (preço atual
- * ou estoque). Só linhas presentes nas duas leituras contam; a quantidade é do usuário e não é uma
- * mudança. Só formata, não faz conta de dinheiro.
- */
 export function diffCarts(previous: Cart, next: Cart): CartChange[] {
   const before = new Map(previous.items.map((item) => [item.id, item]))
   const changes: CartChange[] = []
@@ -44,7 +38,6 @@ export function diffCarts(previous: Cart, next: Cart): CartChange[] {
   return changes
 }
 
-/** Texto de uma pendência calculada pelo servidor para a linha (por `code`, nunca pelo texto). */
 export function describeCartItemIssue(issue: CartIssue): string {
   switch (issue.code) {
     case 'PRICE_CHANGED': {

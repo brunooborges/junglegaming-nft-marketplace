@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { NftListPage } from '@/contracts'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, type ReactNode } from 'react'
 import { CATALOG_ANCHOR_ID } from '../anchors'
 import { facetsQueryOptions, highlightsQueryOptions, useCatalogList } from '../queries'
 import { applyPatch, hasActiveFilters, type CatalogSearch } from '../search'
@@ -11,18 +11,15 @@ import { CatalogToolbar } from './CatalogToolbar'
 import type { FacetsState } from './facets-state'
 import { FeaturedBanner } from './FeaturedBanner'
 import { FiltersPanel } from './FiltersPanel'
-import { FiltersSheet } from './FiltersSheet'
 import { Pagination } from './Pagination'
-import { SearchField } from './SearchField'
 
-/** Como a rota (ou o teste) recebe uma nova busca: `replace` troca a entrada do histórico (digitação). */
 export type SearchChangeHandler = (next: CatalogSearch, options?: { replace?: boolean }) => void
 
 interface HomeCatalogProps {
   search: CatalogSearch
-  /** Ausente = inerte (a página no plano de fundo do diálogo de login: nada navega). */
+
   onSearchChange?: SearchChangeHandler
-  /** Conteúdo entre a busca e o catálogo (o banner do mobile). */
+
   intro?: ReactNode
 }
 
@@ -31,7 +28,6 @@ function resultCountText(page: NftListPage | undefined): string {
   return `${String(page.total)} ${page.total === 1 ? 'NFT encontrado' : 'NFTs encontrados'}`
 }
 
-/** Página pedida além da última (URL à mão, filtro que encolheu o resultado): volta para a última. */
 function useClampPage(
   search: CatalogSearch,
   page: NftListPage | undefined,
@@ -46,11 +42,6 @@ function useClampPage(
   }, [isCurrent, totalPages, requested, search, change])
 }
 
-/**
- * Busca, filtros, abas, ordenação, grade e paginação. Tudo vem de `search` (a URL) e volta por
- * `onSearchChange`: o componente não guarda estado de catálogo. A lista usa `keepPreviousData`:
- * trocar a consulta mantém a grade anterior, mais clara, com o indicador de atualização.
- */
 export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps) {
   const list = useCatalogList(search)
   const facetsQuery = useQuery(facetsQueryOptions())
@@ -74,10 +65,6 @@ export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps)
   const isRefreshing = list.isFetching && !list.isPending
   useClampPage(search, page, !list.isPlaceholderData, change)
 
-  const commitQuery = (text: string) => {
-    if (text === (search.q ?? '')) return
-    change(applyPatch(search, { q: text === '' ? undefined : text }), { replace: true })
-  }
   const clear = hasActiveFilters(search)
     ? () => {
         change(
@@ -96,21 +83,8 @@ export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps)
   return (
     <section
       aria-label="Catálogo"
-      className="container-page flex flex-col gap-4 py-6 max-md:px-6 max-md:pt-10 md:gap-6 md:py-10 lg:pt-6 lg:pb-10"
+      className="container-page flex flex-col gap-4 max-md:px-6 max-md:pt-6 md:gap-6"
     >
-      <SearchField
-        urlQuery={search.q}
-        onCommit={commitQuery}
-        action={
-          <FiltersSheet
-            search={search}
-            facets={facets}
-            onChange={(next) => {
-              change(next)
-            }}
-          />
-        }
-      />
       {intro}
       <div className="grid gap-12 lg:grid-cols-[310px_1fr]">
         <aside aria-label="Filtros" className="hidden flex-col gap-6 lg:flex">

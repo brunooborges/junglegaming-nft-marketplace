@@ -1,15 +1,10 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, PUBLIC_FIXTURES, test } from './fixtures/mock'
 
-/**
- * Autenticação e ciclo da sessão no build de demo: diálogo no desktop/tablet (>= 768 px) e
- * página cheia no mobile; login, cadastro, refresh, logout, expiração e merge do carrinho.
- */
-
 const ana = PUBLIC_FIXTURES.users.a
 const bia = PUBLIC_FIXTURES.users.b
 const DIALOG_MIN_WIDTH = 768
-/** Rascunho de checkout válido: o que a página lê; um valor fora do schema seria descartado. */
+
 const VALID_DRAFT = JSON.stringify({
   version: 1,
   form: {
@@ -40,7 +35,6 @@ interface StoredSession {
 const isDialogViewport = (page: Page): boolean =>
   (page.viewportSize()?.width ?? 0) >= DIALOG_MIN_WIDTH
 
-/** Onde ficam os campos: o diálogo (desktop/tablet) ou a seção da página cheia (mobile). */
 function authScope(page: Page): Locator {
   return isDialogViewport(page)
     ? page.getByRole('dialog')
@@ -126,7 +120,6 @@ test.describe('surface by viewport', () => {
     await expect(page.getByRole('banner')).toBeHidden()
     await expect(page.getByRole('contentinfo')).toBeHidden()
     await expect(page.getByRole('navigation', { name: 'Navegação rápida' })).toBeHidden()
-    await expect(section.getByText('Login social indisponível nesta demonstração.')).toBeVisible()
   })
 
   test('social buttons keep the 13px Figma label and stay disabled', async ({ page }) => {
@@ -292,8 +285,6 @@ test.describe('session lifecycle', () => {
       sessionStorage.setItem('kurio:checkout:usr_a', draft)
     }, VALID_DRAFT)
 
-    // Navegação cliente para o início e de volta (histórico) com a sessão já expirada no servidor.
-    // No mobile o checkout é tela cheia (sem cabeçalho): sai pelo "Voltar ao carrinho".
     const homeLink = page.getByRole('link', { name: 'KURIO, ir para o início' }).first()
     if (await homeLink.isVisible()) {
       await homeLink.click()
@@ -331,7 +322,6 @@ test.describe('session lifecycle', () => {
       sessionStorage.setItem('kurio:checkout:usr_a', draft)
     }, VALID_DRAFT)
 
-    // `fastForward`, nunca `pauseAt`: pausar o relógio congelaria o atraso do MSW.
     await page.clock.fastForward('01:01:00')
 
     await expect(page).toHaveURL(/\/login\?redirect=%2Fcheckout&reason=expired$/)
@@ -362,9 +352,6 @@ test.describe('session lifecycle', () => {
     expect(guestCart.body.items).toEqual([])
   })
 
-  // A troca de usuário sem logout (teardown 'switch': cache, socket e rascunho de A) só acontece
-  // com a sessão trocada por baixo, o que a UI não oferece; ela é coberta em Vitest
-  // (session-manager.test.ts e socket.test.ts). Aqui o caminho real é sair e entrar como B.
   test('user B never sees user A data after switching accounts', async ({ page, mock }) => {
     await loginAs(page, ana)
     await expect.poll(async () => (await readSession(page))?.userId).toBe(ana.id)

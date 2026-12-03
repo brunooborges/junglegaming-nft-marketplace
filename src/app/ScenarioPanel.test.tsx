@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http as mswHttp, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { SCENARIO_IDS } from '@/contracts'
+import { SCENARIO_IDS } from '@/contracts/mock-control'
 import { setupMockServer } from '@/mocks/test/server'
 import { DevScenarios } from './DevScenarios'
 import { ScenarioPanel } from './ScenarioPanel'
@@ -82,6 +82,41 @@ describe('ScenarioPanel', () => {
     await waitFor(() => {
       expect(kit.app.control.state().scenarios).toEqual(['slow'])
     })
+  })
+
+  it('keeps keyboard focus on the checkbox while the request is in flight and ignores extra toggles', async () => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const puts = vi.fn()
+    kit.server.use(
+      mswHttp.put('*/__mock/scenarios', async () => {
+        puts()
+        await gate
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { user, region } = await openPanel()
+    const box = within(region).getByRole('checkbox', { name: 'slow' })
+
+    box.focus()
+    await user.keyboard(' ')
+    await waitFor(() => {
+      expect(box).toHaveAttribute('aria-disabled', 'true')
+    })
+    await user.keyboard(' ')
+
+    expect(box).not.toBeDisabled()
+    expect(box).toHaveFocus()
+    expect(within(region).getByRole('button', { name: 'Restaurar dados' })).not.toBeDisabled()
+    expect(puts).toHaveBeenCalledTimes(1)
+
+    release()
+    await waitFor(() => {
+      expect(box).toHaveAttribute('aria-disabled', 'false')
+    })
+    expect(box).toHaveFocus()
   })
 
   it('resets data keeping scenarios (MOCK-1) and then calls onReset', async () => {

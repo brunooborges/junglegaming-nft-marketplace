@@ -3,18 +3,11 @@ import { PNG } from 'pngjs'
 import { ana, bearerHeaders, bia, isMobile, loginAndGo } from './fixtures/flow'
 import { expect, test } from './fixtures/mock'
 
-/**
- * Perfil e carteiras: erros de campo vindos do servidor, mudanças que sobrevivem ao
- * refresh, cabeçalho em dia com o perfil e a regra da carteira principal.
- */
-
-/** PNG 8x8 válido gerado na hora: o codificador do mock (canvas) o reduz a 256x256 WebP. */
 const AVATAR_PNG = PNG.sync.write(new PNG({ width: 8, height: 8, fill: true }))
 
 const primary = (page: Page) => page.getByRole('region', { name: 'Carteira principal' })
 const secondary = (page: Page) => page.getByRole('region', { name: 'Carteira secundária' })
 
-/** Nome do usuário no cabeçalho (desktop) ou no menu (mobile). */
 async function sessionName(page: Page): Promise<string> {
   if (!isMobile(page)) {
     const link = page.getByRole('banner').getByRole('link', { name: /Ana/ })

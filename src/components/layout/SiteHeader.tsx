@@ -12,15 +12,13 @@ import { SectionNav } from './SectionNav'
 import { useLoginRedirect } from './use-login-redirect'
 
 interface SiteHeaderProps {
-  /** Items in the cart (from the cart query); the badge shows only when > 0. */
   cartCount?: number
-  /** Logged-in user; `null`/omitted shows the "Entrar" action instead. */
+
   account?: AccountSummary | null
-  /** Linha divisória da base (o quadro do início a tem; carrinho e pagamento, não). */
+
   showDivider?: boolean
 }
 
-/** Ícone de 20 px do Figma; a área de toque (40 px) vem do pseudo-elemento, sem mexer no espaçamento. */
 const ICON_LINK =
   'relative isolate inline-flex size-5 items-center justify-center after:absolute after:-inset-2.5 after:-z-10 after:rounded-lg after:transition-colors hover:after:bg-surface-raised'
 

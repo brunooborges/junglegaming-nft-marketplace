@@ -1,3 +1,4 @@
+import { NftDetailSchema, OrderSchema } from '@/contracts'
 import {
   MockDuplicateLastRequestSchema,
   MockExpireSessionsRequestSchema,
@@ -8,13 +9,10 @@ import {
   MockSocketDisconnectRequestSchema,
   MockStaleNftRequestSchema,
   MockStateSchema,
-  NftDetailSchema,
-  OrderSchema,
-} from '@/contracts'
+} from '@/contracts/mock-control'
 import type { MockApp } from '@/mocks/app'
 import { parseBody, route } from './route'
 
-/** MOCK-1..MOCK-10 (contracts §7). Sem auth, sem latência, nunca bloqueados por `offline`. */
 export function controlHandlers(app: MockApp) {
   const { control } = app
 

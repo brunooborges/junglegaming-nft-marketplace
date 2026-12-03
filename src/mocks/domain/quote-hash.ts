@@ -3,8 +3,6 @@ import { canonicalJson, sha256Hex } from '@/lib/hash'
 import { compare, parse, toDecimalString } from '@/lib/money'
 import type { QuoteCore } from './quote-engine'
 
-/** Hash canônico da cotação e diferenças entre duas cotações (contracts §5.3 e §4.7). */
-
 type QuoteLike = Pick<
   QuoteCore,
   | 'cartVersion'
@@ -22,7 +20,6 @@ const normalize = (value: string): string => toDecimalString(parse(value))
 const isBlocked = (line: QuoteLike['lines'][number]): boolean =>
   line.issues.some((candidate) => candidate.severity === 'blocking')
 
-/** Conteúdo econômico: sem `nftVersion` (outra edição mudar não invalida a cotação). */
 export function quoteHashInput(quote: QuoteLike): object {
   return {
     cartVersion: quote.cartVersion,
@@ -103,7 +100,6 @@ function lineChanges(previous: Quote, next: Quote): QuoteChange[] {
   return changes
 }
 
-/** O que mudou entre a cotação antiga e a recalculada (`details.changes` do QUOTE_STALE). */
 export function diffQuotes(previous: Quote, next: Quote): QuoteChange[] {
   const changes = lineChanges(previous, next)
   if (!sameMoney(previous.networkFee, next.networkFee)) {

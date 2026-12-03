@@ -2,13 +2,6 @@ import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures/mock'
 
-/**
- * Transporte Socket.IO do servidor mock, no build de demonstração: um `socket.io-client`
- * REAL (bundle UMD do pacote, injetado na página) conecta ao `ws.link` do MSW e recebe os eventos
- * emitidos pelas mutações do DB. A camada de tempo real do app é coberta por `realtime.spec.ts`; aqui só se prova o
- * transporte. Só o projeto desktop roda (ver `MOCK_ONLY_SPECS` em playwright.config.ts).
- */
-
 const CLIENT_BUNDLE = path.join(process.cwd(), 'node_modules/socket.io-client/dist/socket.io.js')
 const BLOCK_MS = 1500
 
@@ -16,7 +9,7 @@ interface ProbeEvent {
   type: string
   payload: { eventId: string; version: number; payload: { editions: { price: string | null }[] } }
 }
-/** Só a parte do cliente Socket.IO (bundle UMD) que o spec usa. */
+
 interface BrowserSocket {
   onAny: (listener: (type: string, payload: ProbeEvent['payload']) => void) => void
   on: (event: string, listener: (arg: never) => void) => void
@@ -28,7 +21,6 @@ interface Probe {
   disconnects: string[]
 }
 
-/** Carrega o cliente real e conecta com `transports: ['websocket']`, como o app fará (§6). */
 async function openSocket(page: Page): Promise<void> {
   await page.addScriptTag({ path: CLIENT_BUNDLE })
   await page.evaluate(async () => {

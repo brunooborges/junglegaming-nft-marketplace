@@ -90,6 +90,34 @@ describe('ProfileSchema', () => {
   })
 })
 
+describe('avatarUrl', () => {
+  it.each([
+    'data:image/webp;base64,AAAA',
+    'data:image/png;base64,iVBORw0KGgo=',
+    '/avatars/ana.png',
+    'https://cdn.kurio.test/ana.png',
+  ])('accepts %s', (avatarUrl) => {
+    expect(ProfileSchema.safeParse({ ...profile, avatarUrl }).success).toBe(true)
+    expect(AuthResponseSchema.safeParse({ user: { ...user, avatarUrl }, session }).success).toBe(
+      true,
+    )
+  })
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html;base64,PHNjcmlwdD4=',
+    'http://tracker.example/pixel.gif',
+    '//tracker.example/pixel.gif',
+    'ana.png',
+    '',
+  ])('rejects %s', (avatarUrl) => {
+    expect(ProfileSchema.safeParse({ ...profile, avatarUrl }).success).toBe(false)
+    expect(AuthResponseSchema.safeParse({ user: { ...user, avatarUrl }, session }).success).toBe(
+      false,
+    )
+  })
+})
+
 describe('profile requests', () => {
   it('requires at least one field to update', () => {
     expect(UpdateProfileRequestSchema.safeParse({}).success).toBe(false)

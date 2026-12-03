@@ -13,10 +13,6 @@ import { route } from './route'
 import { walletConnectionHandlers } from './wallet-connections'
 import { walletHandlers } from './wallets'
 
-/**
- * Todos os handlers do mock. O coringa de `/api/*` vem por último: rota desconhecida →
- * 404 `NOT_FOUND` no envelope do contrato (e erro de rede sob `offline`, como qualquer REST).
- */
 export function createHandlers(app: MockApp): RequestHandler[] {
   return [
     ...authHandlers(app),

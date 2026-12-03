@@ -1,7 +1,5 @@
 import { sha256Hex } from '@/lib/hash'
 
-/** Recibo determinístico (contracts §3): `txHash = 0x + SHA-256(orderId)`; bloco derivado do hash. */
-
 const BLOCK_BASE = 19_000_000
 const BLOCK_SPAN = 1_000_000
 

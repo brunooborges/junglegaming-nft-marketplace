@@ -1,13 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, PUBLIC_FIXTURES, test, waitForMock } from './fixtures/mock'
 
-/**
- * Camada de tempo real no build de demo: o app usa o `socket.io-client` real contra o
- * servidor Socket.IO do MSW. Todo evento vem do servidor mock (`mock.*` e `window.__mock.emitEvent`),
- * nunca da UI. `<html data-realtime>` é o sinal determinístico de conexão: eventos emitidos antes de
- * `connected` se perderiam (sem buffer, contracts §6). Só o projeto desktop roda (playwright.config).
- */
-
 const bia = PUBLIC_FIXTURES.users.b
 const ana = PUBLIC_FIXTURES.users.a
 const NFT = 'nft_001'
@@ -31,7 +24,6 @@ async function open(page: Page, path: string): Promise<void> {
   await realtimeIs(page, 'connected')
 }
 
-/** Abre o detalhe e espera os DADOS (não só o socket): um evento antes do primeiro fetch não tem cópia para patchar. */
 async function openNft(page: Page): Promise<void> {
   await open(page, `/nft/${NFT}`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -44,7 +36,6 @@ async function dismissToasts(page: Page): Promise<void> {
   await expect(toasts(page)).toHaveCount(0)
 }
 
-/** Entra pelo diálogo de login (a rota abre sobre o marketplace) e volta para `redirect`. */
 async function loginAsBia(page: Page, redirect: string): Promise<void> {
   await page.goto(`/login?redirect=${encodeURIComponent(redirect)}`)
   await waitForMock(page)
@@ -56,7 +47,6 @@ async function loginAsBia(page: Page, redirect: string): Promise<void> {
   await realtimeIs(page, 'connected')
 }
 
-/** `order.updated` terminal emitido pelo servidor mock para `userId` (validado pelo contrato). */
 async function emitDeclinedOrder(page: Page, userId: string, orderId: string): Promise<void> {
   await page.evaluate(
     async ({ owner, id }) => {
@@ -108,7 +98,7 @@ test.describe('NFT updates reach the viewed page', () => {
 
     await mock.duplicateLast()
     await mock.staleNft(NFT)
-    // Sentinela: a ordem de entrega é a de emissão, então quando este evento chega os dois já passaram.
+
     await mock.patchNft(NFT, [{ id: FIRST_EDITION, price: SECOND_PRICE }])
 
     await expect(price(page, `${SECOND_PRICE} ETH`)).toBeVisible()
@@ -124,7 +114,7 @@ test.describe('NFT updates reach the viewed page', () => {
 
     await mock.disconnectSockets(BLOCK_RECONNECT_MS)
     await realtimeIs(page, 'disconnected')
-    // Durante a queda o evento se perde: só o refetch da reconexão mostra a mudança.
+
     await mock.patchNft(NFT, [{ id: FIRST_EDITION, price: CHEAPEST }])
     await expect(price(page, `${CHEAPEST} ETH`)).toHaveCount(0)
 
@@ -156,7 +146,6 @@ test.describe('private events', () => {
     await expect(toasts(page).first()).toContainText('Seu pedido foi recusado: saldo insuficiente.')
     await dismissToasts(page)
 
-    // Outro usuário nunca recebe: o servidor filtra a sala e o cliente confere de novo.
     await emitDeclinedOrder(page, ana.id, 'ord_ana_1')
     await emitDeclinedOrder(page, bia.id, 'ord_bia_2')
 
@@ -171,7 +160,7 @@ test.describe('private events', () => {
     await dismissToasts(page)
 
     await mock.duplicateLast('order.updated')
-    // Sentinela: um evento novo do mesmo usuário chega depois do duplicado.
+
     await emitDeclinedOrder(page, bia.id, 'ord_bia_2')
 
     await expect(toasts(page)).toHaveCount(1)
@@ -181,7 +170,7 @@ test.describe('private events', () => {
     await openNft(page)
 
     await emitDeclinedOrder(page, bia.id, 'ord_bia_1')
-    // Sentinela: um evento público depois do privado; quando o aviso do NFT aparece, o privado já passou.
+
     await mock.patchNft(NFT, [{ id: FIRST_EDITION, price: CHEAPEST }])
 
     await expect(toasts(page)).toHaveCount(1)

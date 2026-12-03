@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { isAuthPath, isKnownPath, isPrivatePath } from '@/lib/paths'
 import { router } from './router'
 
-/**
- * `KNOWN_ROUTE_PATTERNS` (validação do `redirect`) e a árvore de rotas não podem divergir: uma
- * rota nova sem padrão faria o `redirect` voltar a `/` em silêncio.
- */
-
-/** `/nft/$nftId` → `/nft/x`: um valor qualquer para cada parâmetro. */
 function sample(path: string): string {
   return path.replace(/\$[^/]*/g, 'x')
 }

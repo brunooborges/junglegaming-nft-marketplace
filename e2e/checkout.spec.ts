@@ -10,16 +10,9 @@ import {
 } from './fixtures/flow'
 import { expect, test, type MockControl } from './fixtures/mock'
 
-/**
- * Checkout no build de demo: pedido idempotente, clique duplo, recuperação depois de refresh,
- * expiração de sessão no envio (mesma chave), cotação que muda, carteira recusada, pagamento recusado e
- * tempo esgotado depois da criação. Os cenários vêm do servidor mock.
- */
-
 const OPEN_EDITION = { nftId: 'nft_001', editionId: 'nft_001-open' } as const
 const RECEIPT_TITLE = 'Seus NFTs agora estão na sua carteira'
 
-/** Carrinho de visitante com 2 unidades, login da Ana e chegada ao pagamento. */
 async function checkoutAsAna(page: Page, mock: MockControl): Promise<void> {
   await open(page, '/')
   await addGuestItem(page, mock, OPEN_EDITION.nftId, OPEN_EDITION.editionId, 2)
@@ -50,15 +43,26 @@ test.describe('happy path', () => {
     expect(orders.find((order) => order.total === '0.1642')?.status).toBe('confirmed')
   })
 
-  test('a double click creates exactly one order', async ({ page, mock }) => {
+  test('a double click sends one POST /orders and creates exactly one order', async ({
+    page,
+    mock,
+  }) => {
     await checkoutAsAna(page, mock)
     await expect(page.getByTestId('quote-total')).toHaveText('0.1642 ETH')
     const button = page.getByRole('button', { name: 'Confirmar compra' })
     await expect(button).toBeEnabled()
 
+    const posts: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/orders') {
+        posts.push(request.headers()['idempotency-key'] ?? '')
+      }
+    })
+
     await button.dblclick()
 
     await onOrderPage(page)
+    expect(posts).toHaveLength(1)
     const created = (await userOrders(page, mock)).filter((order) => order.total === '0.1642')
     expect(created).toHaveLength(1)
   })
@@ -97,7 +101,6 @@ test.describe('recovery', () => {
     await expect(page.getByRole('heading', { name: 'Aguardando confirmação' })).toBeVisible()
     expect(page.url()).toBe(url)
 
-    // Voltar ao pagamento: as linhas estão travadas pelo pedido em andamento → vai ao mesmo pedido.
     await open(page, '/checkout')
     await expect(page).toHaveURL(url)
     const pending = (await userOrders(page, mock)).filter((order) => order.status === 'pending')

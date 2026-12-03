@@ -1,7 +1,5 @@
 import type { CreateOrderRequest, Order, Quote, WalletConnection } from '@/contracts'
 
-/** Fixtures só de teste (valores de contrato válidos); os dados de negócio reais vêm do servidor mock. */
-
 export function buildQuote(overrides: Partial<Quote> = {}): Quote {
   return {
     id: 'qt_1',

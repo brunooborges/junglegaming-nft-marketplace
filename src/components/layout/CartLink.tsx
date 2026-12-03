@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import badgeSrc from '@/assets/figma/cart-badge.svg'
 import cartSrc from '@/assets/figma/icon-cart.svg'
 import { PATHS } from '@/lib/paths'
@@ -6,12 +6,10 @@ import { NavLink } from './NavLink'
 import { formatCartBadge, getCartLabel, isVisibleCartCount } from './nav'
 
 interface CartLinkProps {
-  /** Items in the cart; the badge renders only when this is a positive integer. */
   count?: number
   className?: string
 }
 
-/** Header cart link: icon 24x24 + Figma badge. The accessible name carries the exact count. */
 export function CartLink({ count, className }: CartLinkProps) {
   return (
     <NavLink

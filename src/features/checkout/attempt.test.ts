@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CreateOrderRequest } from '@/contracts'
-import {
-  beginAttempt,
-  markOrder,
-  markResolved,
-  markSubmitted,
-  releaseAttempt,
-  type Attempt,
-} from './attempt'
+import { beginAttempt, markOrder, markSubmitted, releaseAttempt, type Attempt } from './attempt'
 
 const request: CreateOrderRequest = {
   quoteId: 'qt_1',
@@ -62,12 +55,13 @@ describe('beginAttempt (contracts §5.1)', () => {
   })
 
   it('starts over after a resolved attempt (a new purchase is a new key)', () => {
-    const resolved = markResolved(
-      markOrder(
+    const resolved: Attempt = {
+      ...markOrder(
         markSubmitted(beginAttempt(null, { id: 'qt_1', hash: 'h1' }, keys('k1')), request),
         'ord_1',
       ),
-    )
+      state: 'resolved',
+    }
     expect(beginAttempt(resolved, { id: 'qt_1', hash: 'h1' }, keys('key-2')).idempotencyKey).toBe(
       'key-2',
     )
@@ -101,9 +95,5 @@ describe('attempt transitions', () => {
       orderId: null,
       idempotencyKey: 'key-1',
     })
-  })
-
-  it('resolves an attempt', () => {
-    expect(markResolved(base).state).toBe('resolved')
   })
 })

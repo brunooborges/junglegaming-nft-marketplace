@@ -13,14 +13,12 @@ import type { MockHttpError } from '@/mocks/util/http-error'
 import { ScenarioIdSchema, type ScenarioId } from './ids'
 import { scenarioDef, type RouteInfo, type ScenarioCounters } from './registry'
 
-/** Estado de cenários persistido em `localStorage['kurio-mock:scenarios']`. */
 export interface ScenarioState {
-  /** Em ordem de ativação (em conflito de latência, vale o último). */
   active: ScenarioId[]
-  /** One-shots já disparados desde a ativação. */
+
   fired: ScenarioId[]
   counters: { outOfOrder: number; flaky: number; latencyRngState: number | null }
-  /** Chaves de idempotência já criadas sob `timeout-after-create`. */
+
   keysCreated: string[]
 }
 
@@ -30,7 +28,6 @@ export function emptyScenarioState(active: ScenarioId[] = []): ScenarioState {
   return { active, fired: [], counters: { ...EMPTY_COUNTERS }, keysCreated: [] }
 }
 
-/** Remove `default` e duplicatas, preservando a ordem. */
 export function normalizeScenarios(ids: readonly ScenarioId[]): ScenarioId[] {
   return [...new Set(ids)].filter((id) => id !== 'default')
 }
@@ -58,17 +55,17 @@ export type GatePhase = 'early' | 'late'
 export interface ScenarioRuntime {
   active: () => ScenarioId[]
   isActive: (id: ScenarioId) => boolean
-  /** Substitui os ativos, zera one-shots e contadores e executa as ações de ativação. */
+
   activate: (ids: readonly ScenarioId[]) => void
-  /** Rearma sem mudar a lista (MOCK-1 sem `scenarios`). */
+
   rearm: () => void
-  /** `true` na primeira chamada de um one-shot ativo; depois `false` até a próxima ativação. */
+
   consumeOneShot: (id: ScenarioId) => boolean
-  /** Latência da requisição: 200 ms, sobrescrita pelo último cenário ativo que opina. */
+
   latencyFor: (info: RouteInfo) => number
-  /** Primeiro cenário ativo que bloqueia a requisição. */
+
   gateFor: (info: RouteInfo, phase?: GatePhase) => MockHttpError | 'network' | undefined
-  /** `timeout-after-create`: `true` se é a primeira criação sob essa chave desde a ativação. */
+
   claimFirstCreation: (key: string) => boolean
   snapshot: () => ScenarioState
 }

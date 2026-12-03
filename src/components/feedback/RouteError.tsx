@@ -3,10 +3,6 @@ import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { FEEDBACK_SECTION, FEEDBACK_TEXT, FEEDBACK_TITLE } from './feedback-styles'
 
-/**
- * Router `defaultErrorComponent`: generic pt-BR message (details never reach the UI) + retry.
- * The error itself is logged so a failure is diagnosable from the console.
- */
 export function RouteError({ error, reset }: Pick<ErrorComponentProps, 'error' | 'reset'>) {
   const router = useRouter()
 

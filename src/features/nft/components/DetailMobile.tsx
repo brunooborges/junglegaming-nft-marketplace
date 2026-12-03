@@ -1,5 +1,5 @@
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { ChevronLeft } from 'lucide-react'
 import shopSrc from '@/assets/figma/icon-shop.svg'
 import { MaskIcon } from '@/components/layout/MaskIcon'
@@ -21,7 +21,6 @@ interface DetailMobileProps {
   state: DetailState
 }
 
-/** Volta uma página; sem histórico (acesso direto pelo link) vai ao início. */
 function BackButton() {
   const router = useRouter()
   const canGoBack = useCanGoBack()
@@ -41,18 +40,12 @@ function BackButton() {
   )
 }
 
-/**
- * Detalhe abaixo de 768 px (Figma 15:5536): herói com a obra e os controles de voltar e favoritar,
- * folha de detalhes que a cobre por baixo e barra de compra fixa. Sem cabeçalho, rodapé nem tab bar
- * (a raiz os esconde neste tamanho). O espaço da barra é reservado no fim da página.
- */
 export function DetailMobile({ nft, state }: DetailMobileProps) {
   const { edition, quantity, cap, isAdding } = state
   const canBuy = edition !== null
 
   return (
     <div className="flex min-h-dvh flex-col pb-52">
-      {/* A folha cobre 36 px da base do herói: com miniaturas, o herói ganha esse espaço a mais. */}
       <div className={cn('relative pt-[66px] pr-[25px] pl-7', nft.images.length > 1 && 'pb-9')}>
         <div className="absolute inset-x-0 top-[23px] flex items-center justify-between pr-[25px] pl-7">
           <BackButton />

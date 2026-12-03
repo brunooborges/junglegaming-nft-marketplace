@@ -1,6 +1,5 @@
 import type { NftDetail } from '@/contracts'
 
-/** Metadados do Figma: ID do token, coleção e atributos (valores com o nome do traço). */
 export function MetaLines({ nft, className }: { nft: NftDetail; className?: string }) {
   const attributes = nft.attributes.map((attribute) => `${attribute.trait}: ${attribute.value}`)
   return (

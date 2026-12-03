@@ -15,7 +15,6 @@ import { httpError } from '@/mocks/util/http-error'
 import { route, type RouteContext } from './route'
 import { getOwn } from '@/mocks/util/own'
 
-/** Query string → objeto; parâmetro repetido vira `string[]`. */
 function queryObject(url: URL): Record<string, string | string[]> {
   const result: Record<string, string | string[]> = {}
   for (const key of new Set(url.searchParams.keys())) {
@@ -43,7 +42,6 @@ function parseCatalogQuery(ctx: RouteContext) {
   return parsed.data
 }
 
-/** CAT-1..CAT-5 (contracts §4.2). */
 export function catalogHandlers(app: MockApp) {
   const { db, scenarios } = app
 

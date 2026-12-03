@@ -34,7 +34,6 @@ function invalid(fieldErrors: FieldErrors): MockHttpError {
   return httpError.badRequest('VALIDATION_ERROR', { fieldErrors })
 }
 
-/** `form-server-validation`: 400 determinístico mesmo com entrada válida. */
 function guardScenario(app: MockApp, routeId: string): void {
   const errors = app.scenarios.isActive('form-server-validation')
     ? formValidationErrors(routeId)
@@ -139,7 +138,6 @@ function update(
     throw invalid({ sameAsPrimary: [fieldError('INVALID_FORMAT')] })
   }
   if (mirror === undefined && record.sameAsPrimary) {
-    // Carteira espelhada: para editar, desfaça o espelhamento enviando todos os campos.
     throw invalid({ sameAsPrimary: [fieldError('INVALID_FORMAT')] })
   }
   if (mirror === true) {
@@ -160,7 +158,6 @@ function update(
   Object.assign(record, merged, { sameAsPrimary: false, updatedAt: nowIso })
 }
 
-/** WAL-1..WAL-3 (contracts §4.9). */
 export function walletHandlers(app: MockApp) {
   const { db } = app
 

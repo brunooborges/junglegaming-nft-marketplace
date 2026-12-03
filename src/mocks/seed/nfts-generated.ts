@@ -8,8 +8,6 @@ import { buildAttributes, buildEditions, daysAgoIso, makeNft, type EditionRow } 
 import { REFERENCE_COLLECTIONS } from './nfts-reference'
 import { must } from '@/mocks/util/must'
 
-/** `nft_009`..`nft_064`: gerados com o PRNG da seed (a ordem das chamadas faz parte do contrato). */
-
 const FIRST_GENERATED = 9
 const LAST_GENERATED = 64
 const GENERATED_COUNT = LAST_GENERATED - FIRST_GENERATED + 1
@@ -23,16 +21,16 @@ const REFERENCE_CHAINS: readonly Network[] = [
   'ethereum',
   'polygon',
 ]
-/** Preço de listagem 0.02 e 12.30 garantidos (em unidades de 1e-4 ETH). */
+
 const FORCED_PRICE_UNITS: Record<number, number> = { 20: 200, 40: 123_000 }
-/** Faixas aproximadamente log-uniformes, em aritmética inteira (sem `Math.exp`/`Math.log`). */
+
 const PRICE_BUCKETS: readonly (readonly [number, number])[] = [
   [200, 999],
   [1000, 4999],
   [5000, 24_999],
   [25_000, 123_000],
 ]
-/** NFTs totalmente esgotados. */
+
 const SOLD_OUT_NUMBERS = new Set([17, 33, 48, 59])
 const TRENDING_COUNT = 15
 const NEW_COUNT = 10
@@ -42,14 +40,12 @@ function unitsToDecimal(units: number): string {
   return toPriceString(BigInt(units) * UNIT_WEI)
 }
 
-/** `base × percent / 100` truncado a 4 casas e sempre acima de `floor` (preços crescentes). */
 function scaledPrice(base: string, percent: number, floor: string): string {
   const scaled = floorToDecimals((parse(base) * BigInt(percent)) / 100n, 4)
   const minimum = parse(floor) + UNIT_WEI
   return toPriceString(scaled < minimum ? minimum : scaled)
 }
 
-/** ABERTA = preço de listagem; as edições mais raras custam progressivamente mais. */
 function priceLadder(rng: Prng, listing: string): [string, string, string, string] {
   const fifty = scaledPrice(listing, intBetween(rng, 150, 250), listing)
   const ten = scaledPrice(listing, intBetween(rng, 300, 500), fifty)

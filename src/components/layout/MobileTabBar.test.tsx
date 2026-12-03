@@ -21,14 +21,14 @@ describe('MobileTabBar', () => {
     )
   })
 
-  it('renders Favoritos as non-interactive text announced as coming soon', async () => {
+  it('renders Favoritos as non-interactive text marked as out of scope', async () => {
     await renderWithRouter(<MobileTabBar />)
     const bar = await findTabBar()
 
     expect(bar.queryByRole('link', { name: /Favoritos/ })).not.toBeInTheDocument()
     expect(bar.getByText('Favoritos')).toBeInTheDocument()
-    expect(bar.getByText('(em breve)')).toBeInTheDocument()
-    expect(bar.getByTitle('Em breve')).toHaveAttribute('data-coming-soon')
+    expect(bar.queryByText(/em breve/i)).not.toBeInTheDocument()
+    expect(bar.getByText('Favoritos').closest('[data-coming-soon]')).not.toBeNull()
   })
 
   it('uses a landmark name distinct from the header section navigation', async () => {

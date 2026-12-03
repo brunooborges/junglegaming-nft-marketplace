@@ -1,7 +1,5 @@
 import { lazy, Suspense } from 'react'
 
-// `import.meta.env.DEV` is a build-time constant: in production Rollup removes these branches
-// together with the dynamic imports, so no devtools chunk is emitted at all.
 const RouterDevtools = import.meta.env.DEV
   ? lazy(() =>
       import('@tanstack/react-router-devtools').then((m) => ({
@@ -20,8 +18,8 @@ export function Devtools() {
 
   return (
     <Suspense fallback={null}>
-      <RouterDevtools position="bottom-right" />
-      <QueryDevtools buttonPosition="bottom-left" />
+      <RouterDevtools position="top-right" />
+      <QueryDevtools buttonPosition="bottom-right" />
     </Suspense>
   )
 }

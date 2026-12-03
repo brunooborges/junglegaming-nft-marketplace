@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { CatalogFacets } from '@/contracts'
@@ -10,10 +10,10 @@ import { PriceRangeFilter } from './PriceRangeFilter'
 interface FiltersPanelProps {
   search: CatalogSearch
   facets: FacetsState
-  /** Aplica uma mudança de filtro (a página volta para 1). */
+
   onChange: (next: CatalogSearch) => void
   className?: string
-  /** Barra lateral do desktop: lista de opções sem a caixa desenhada (ver `OptionList`). */
+
   hideBoxes?: boolean
 }
 
@@ -40,20 +40,14 @@ interface OptionListProps<T extends string> {
   options: readonly FacetOption<T>[]
   selected: readonly T[]
   onToggle: (id: T) => void
-  /** Sem recuo à direita (a lista "Rede" do Figma estende a contagem até a borda do painel). */
+
   flushEnd?: boolean
-  /** Contagem em negrito (lista "Coleções" do Figma; a de "Rede" é regular). */
+
   boldCount?: boolean
-  /** Barra lateral do desktop (Figma): a caixa fica só para leitores de tela e teclado. */
+
   hideBox: boolean
 }
 
-/**
- * Linha de checkbox: nome à esquerda, contagem global à direita. Na barra lateral do desktop,
- * como no Figma, a caixa não é desenhada (fica só para leitores de tela e teclado); a linha marcada
- * fica em `text-accent` e sublinhada, para o estado não depender só da cor. No Sheet (sem quadro
- * no Figma) a caixa segue visível.
- */
 function OptionList<T extends string>({
   label,
   options,
@@ -182,7 +176,6 @@ function FacetFilters({
   )
 }
 
-/** Filtros do catálogo: a mesma árvore vai na barra lateral (desktop) e no Sheet (abaixo de lg). */
 export function FiltersPanel({
   search,
   facets,

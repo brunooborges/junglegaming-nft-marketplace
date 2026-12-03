@@ -8,10 +8,6 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 
-/**
- * App-wide toaster, mounted once in the root layout. Sonner renders an `aria-live="polite"`
- * region, so success/info toasts are announced without stealing focus. The design is dark only.
- */
 function Toaster(props: ToasterProps) {
   return (
     <Sonner

@@ -11,31 +11,24 @@ import {
 import { ensFromLabel, ensLabelOf } from '@/lib/ens'
 import { isApiError } from '@/lib/http/api-error'
 
-/**
- * Formulário de carteira (Figma 9:1670): os mesmos campos para a principal e a secundária.
- * Cliente e servidor aplicam as mesmas regras (docs/contracts.md §3, WAL-2/WAL-3); aqui ficam a
- * validação com o schema do contrato e as mensagens em pt-BR. Funções puras, sem React.
- */
-
 export interface WalletFormValues {
   displayName: string
   nickname: string
   network: Network | ''
   profileName: string
   address: string
-  /** Opcional: vazio vira `null` na requisição. */
+
   secondaryEnsOrAddress: string
   walletType: WalletType | ''
   referralCode: string
   email: string
-  /** Só o rótulo: o seletor ".eth" do Figma é fixo. */
+
   ensName: string
 }
 
 export type WalletField = keyof WalletFormValues
 export type WalletErrors = Partial<Record<WalletField, string>>
 
-/** Ordem de leitura e de tabulação: linha a linha, como as duas colunas do Figma. */
 export const WALLET_FIELD_ORDER: readonly WalletField[] = [
   'displayName',
   'nickname',
@@ -62,7 +55,6 @@ const EMPTY: WalletFormValues = {
   ensName: '',
 }
 
-/** Formulário vazio; `prefill` entrega o que já se sabe do coletor (e-mail, nome...). */
 export function emptyWalletValues(prefill: Partial<WalletFormValues> = {}): WalletFormValues {
   return { ...EMPTY, ...prefill }
 }
@@ -114,7 +106,6 @@ const isWalletField = (key: string): key is WalletField =>
 export type WalletValidation =
   { ok: true; data: WalletFields } | { ok: false; errors: WalletErrors; first: WalletField }
 
-/** O que o usuário digitou, normalizado (trim, e-mail e ENS em minúsculas, indicação em maiúsculas). */
 function normalized(values: WalletFormValues): Record<WalletField, string> {
   return {
     displayName: values.displayName.trim(),
@@ -130,7 +121,6 @@ function normalized(values: WalletFormValues): Record<WalletField, string> {
   }
 }
 
-/** Secundária opcional: ENS (.eth) ou endereço válido na rede (o schema só a confere com a rede). */
 function secondaryProblem(data: Record<WalletField, string>): boolean {
   const { secondaryEnsOrAddress: secondary, network } = data
   if (secondary === '') return false
@@ -138,7 +128,6 @@ function secondaryProblem(data: Record<WalletField, string>): boolean {
   return network === '' || !isValidWalletAddress(network as Network, secondary)
 }
 
-/** Valida com o schema do contrato (WAL-2). Vazio é "obrigatório" mesmo que o schema reprove o formato. */
 export function validateWallet(values: WalletFormValues): WalletValidation {
   const data = normalized(values)
   const errors: WalletErrors = {}
@@ -168,7 +157,6 @@ export function validateWallet(values: WalletFormValues): WalletValidation {
   return { ok: false, errors, first: first ?? 'displayName' }
 }
 
-/** Só o que mudou em relação à carteira salva (WAL-3 aceita campos parciais). */
 export function changedWalletFields(wallet: Wallet, next: WalletFields): Partial<WalletFields> {
   const changes: Record<string, unknown> = {}
   const current: WalletFields = { ...wallet, secondaryEnsOrAddress: wallet.secondaryEnsOrAddress }
@@ -180,7 +168,7 @@ export function changedWalletFields(wallet: Wallet, next: WalletFields): Partial
 
 export interface WalletApiErrors {
   fields: WalletErrors
-  /** Falha sem campo associado (conflito de papel, rede, servidor). */
+
   form?: string
 }
 
@@ -204,7 +192,6 @@ const FORM_MESSAGES: Record<string, string> = {
   PRIMARY_WALLET_REQUIRED: 'Cadastre a carteira principal antes da secundária.',
 }
 
-/** Erros do servidor (`fieldErrors` e códigos de conflito) → mensagens por campo ou do formulário. */
 export function errorsFromWalletApi(error: unknown): WalletApiErrors {
   if (!isApiError(error)) return { fields: {}, form: GENERIC }
 

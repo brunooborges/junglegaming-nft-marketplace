@@ -6,10 +6,6 @@ import { walletsQueryOptions } from '../queries'
 import { useWalletActions } from '../use-wallet-actions'
 import { WalletSection } from './WalletSection'
 
-/**
- * Carteiras (`/account/wallets`, rota privada): a principal e a secundária. O `key` por usuário
- * garante que um login diferente nunca reaproveita o estado dos formulários anteriores.
- */
 export function WalletsPage() {
   const { identity } = useAuth()
   if (identity === null) return null

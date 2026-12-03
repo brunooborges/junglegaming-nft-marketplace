@@ -1,7 +1,5 @@
 import type { CollectionSlug } from '@/contracts'
 
-/** Vocabulário pt-BR para os textos gerados da seed. */
-
 export const CREATORS: readonly { name: string; handle: string }[] = [
   { name: 'Luna Ferraz', handle: '@lunaferraz' },
   { name: 'Caio Mendes', handle: '@caiomendes' },

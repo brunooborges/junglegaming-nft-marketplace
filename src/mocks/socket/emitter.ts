@@ -8,23 +8,15 @@ import { getOwn } from '@/mocks/util/own'
 import { envelopeFor, staleNftEnvelope } from './envelopes'
 import type { Rooms } from './rooms'
 
-/**
- * Emissor: assina o barramento de mudanças do DB (`db.subscribe`, publicado só depois do commit) e
- * transforma cada `DbChange` em um envelope entregue às salas. Guarda o último envelope (global e
- * por tipo) para MOCK-7 e o snapshot anterior de cada NFT para MOCK-8. Eventos emitidos sem
- * sockets conectados se perdem (sem buffer, contracts §6): só o "último" fica na memória.
- */
-
 export interface Emitter {
-  /** Assinante do `db.subscribe`: um envelope por mudança, na ordem. */
   onChanges: (changes: readonly DbChange[]) => void
-  /** Entrega e memoriza um envelope já montado (hook `emitEvent` e testes). */
+
   emit: (event: AppEvent) => void
-  /** MOCK-7: reemite o último envelope (do tipo dado) com o MESMO `eventId`. */
+
   duplicateLast: (type?: string) => void
-  /** MOCK-8: `nft.updated` com `version − 1` e o snapshot anterior, `eventId` novo. */
+
   stale: (nftId: string) => void
-  /** MOCK-1: esquece o buffer e os snapshots. */
+
   reset: () => void
 }
 
@@ -34,11 +26,6 @@ interface NftHistory {
   reason: NftChangeReason
 }
 
-/**
- * Envelope antigo de um NFT (MOCK-8). Sem versão anterior (`version` 1) não há o que reemitir:
- * `version − 1` seria 0, fora do contrato (`VersionSchema ≥ 1`). Se a última mudança registrada
- * não é a da versão atual (recarga, reset), usa o snapshot atual.
- */
 function staleEnvelopeFor(nft: NftRecord, recorded: NftHistory | undefined) {
   if (nft.version <= 1) {
     throw httpError.badRequest('VALIDATION_ERROR', {

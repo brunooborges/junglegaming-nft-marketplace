@@ -29,7 +29,7 @@ describe('sanitizeRedirect', () => {
     ['login loop', '/login'],
     ['register loop', '/register?redirect=%2Fcheckout'],
     ['login loop with slash', '/login/'],
-    // O `new URL` normaliza segmentos de ponto: estes viram `//checkout`, `//cart`… (protocol-relative).
+
     ['dot segment to empty path', '/.//checkout'],
     ['dot-dot then empty', '/..//cart'],
     ['nested dot-dot then empty', '/nft/../..//cart'],

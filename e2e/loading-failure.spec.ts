@@ -2,15 +2,9 @@ import type { Page } from '@playwright/test'
 import { addGuestItem, ana, loginAndGo, open } from './fixtures/flow'
 import { expect, test, type MockControl } from './fixtures/mock'
 
-/**
- * Carregamento lento, falha e recuperação, complementando o catálogo
- * (catalog.spec.ts: `slow` e `flaky-then-ok`). Aqui: detalhe, carrinho e pagamento. A latência vem do
- * cenário `slow` (+2500 ms em todo GET e em POST /quotes) e a falha de `http-503`/`offline`; a
- * recuperação é feita pelo usuário (`Tentar novamente`) depois de o cenário sair, sem relógio real
- * além da latência do mock. Roda em desktop, tablet e mobile.
- */
-
 const SLOW_LOAD_TIMEOUT_MS = 15_000
+
+const CLS_BUDGET = 0.1
 
 async function guestCartWith(page: Page, mock: MockControl): Promise<void> {
   await open(page, '/')
@@ -47,7 +41,6 @@ test.describe('slow responses', () => {
     await expect(lines).toHaveCount(1, { timeout: SLOW_LOAD_TIMEOUT_MS })
     await expect(page.getByRole('status', { name: 'Carregando carrinho' })).toHaveCount(0)
 
-    // A cotação ainda está a caminho: o resumo não inventa valores e avisa que está ocupado.
     const total = page.getByTestId('quote-total')
     await expect(total).toHaveText('—')
     await expect(page.locator('dl[aria-busy="true"]')).toBeVisible()
@@ -58,6 +51,38 @@ test.describe('slow responses', () => {
     await expect(page.getByRole('link', { name: 'Conectar e finalizar' })).toBeVisible()
   })
 
+  test('the cart reserves its final height: no layout shift when the content replaces the skeleton', async ({
+    page,
+    mock,
+  }) => {
+    test.setTimeout(60_000)
+    await guestCartWith(page, mock)
+    await page.addInitScript(() => {
+      const shifts = { total: 0 }
+      Object.assign(window, { __layoutShifts: shifts })
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean }
+          if (!shift.hadRecentInput) shifts.total += shift.value
+        }
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await page.goto('/cart')
+
+    await expect(page.getByRole('status', { name: 'Carregando carrinho' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Colecionadores também viram' })).toBeVisible({
+      timeout: SLOW_LOAD_TIMEOUT_MS * 2,
+    })
+    await expect(page.getByTestId('quote-total')).toHaveText('0.0842 ETH', {
+      timeout: SLOW_LOAD_TIMEOUT_MS,
+    })
+
+    const total = await page.evaluate(
+      () => (window as unknown as { __layoutShifts: { total: number } }).__layoutShifts.total,
+    )
+    expect(total).toBeLessThanOrEqual(CLS_BUDGET)
+  })
+
   test('the checkout shows its loading state and a busy summary before the server quote', async ({
     page,
     mock,
@@ -66,7 +91,6 @@ test.describe('slow responses', () => {
     await guestCartWith(page, mock)
     await loginAndGo(page, ana, '/checkout')
 
-    // Primeiro o esqueleto da página; depois o formulário com o resumo ainda sem a cotação do servidor.
     const loading = page.getByRole('status', { name: /^(Carregando pagamento|Calculando resumo)$/ })
     await expect(loading.first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Confirmar compra' })).toHaveCount(0)
@@ -91,7 +115,6 @@ test.describe('failures and recovery', () => {
   }) => {
     await page.goto('/nft/nft_001')
 
-    // Depois das tentativas automáticas (503 com Retry-After) a falha aparece, com a ação de repetir.
     const alert = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar este NFT' })
     await expect(alert).toBeVisible({ timeout: SLOW_LOAD_TIMEOUT_MS })
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0)

@@ -1,9 +1,3 @@
-/**
- * Caminhos das rotas do app. Todas as telas existem na árvore de rotas: `login`, `register`,
- * `checkout`, `cart` e `profile` são literais (o `to` do TanStack é checado pelo compilador);
- * `account`, `nft` e `orders` são só prefixos de seção (não são rotas por si), usados em nav.ts.
- * O detalhe do NFT (`/nft/$nftId`) é uma rota real: links usam `to="/nft/$nftId"`.
- */
 export const PATHS = {
   home: '/',
   login: '/login',
@@ -16,10 +10,6 @@ export const PATHS = {
   profile: '/account/profile',
 } as const
 
-/**
- * Rotas conhecidas (ARCHITECTURE.md §3), usadas para validar `redirect`. `:x` casa um segmento e
- * `*` (no fim) casa um ou mais. Login e cadastro ficam de fora: um `redirect` para eles faria laço.
- */
 export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   '/',
   '/nft/:id',
@@ -31,7 +21,6 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   '/explorer/tx/:hash',
 ]
 
-/** Rotas que exigem sessão (os guards de `beforeLoad` e o `closeTarget` do diálogo usam a lista). */
 export const PRIVATE_ROUTE_PATTERNS: readonly string[] = [
   '/checkout',
   '/orders/*',
@@ -39,11 +28,6 @@ export const PRIVATE_ROUTE_PATTERNS: readonly string[] = [
   '/account/*',
 ]
 
-/**
- * Segmentos de um pathname: aceita uma barra final e rejeita (`null`) o que não começa com `/` ou
- * tem segmento vazio. `//checkout` NÃO é `/checkout`: um caminho que começa com `//` é lido pelo
- * navegador como URL relativa ao protocolo (outro host).
- */
 function segmentsOf(pathname: string): string[] | null {
   if (!pathname.startsWith('/') || pathname.includes('//')) return null
   const trimmed = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
@@ -67,15 +51,10 @@ export function isKnownPath(pathname: string): boolean {
   return KNOWN_ROUTE_PATTERNS.some((pattern) => matchesPattern(pathname, pattern))
 }
 
-/** Detalhe de um NFT (`/nft/$nftId`): no mobile ele tem tela própria, sem cabeçalho, rodapé nem tab bar. */
 export function isNftDetailPath(pathname: string): boolean {
   return matchesPattern(pathname, '/nft/:id')
 }
 
-/**
- * Carrinho e pagamento (`/cart`, `/checkout`): no mobile são telas cheias (o quadro não tem cabeçalho,
- * rodapé nem tab bar) e, no desktop, o cabeçalho não traz a linha divisória do início.
- */
 export function isCartFlowPath(pathname: string): boolean {
   return matchesPattern(pathname, PATHS.cart) || matchesPattern(pathname, PATHS.checkout)
 }

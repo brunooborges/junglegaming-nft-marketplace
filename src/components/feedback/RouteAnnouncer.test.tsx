@@ -10,7 +10,6 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { RouteAnnouncer } from './RouteAnnouncer'
 
-// Not in the app's generated route tree, hence typed as a plain string.
 const OTHER_PATH = '/outra' as string
 const SAME_TITLE_PATH = '/mesma' as string
 const LOGIN_PATH = '/login' as string
@@ -97,8 +96,6 @@ describe('RouteAnnouncer', () => {
       expect(region).toHaveTextContent('Outra página · Kurio')
     })
 
-    // Records every text the live region shows from now on: an identical title only counts as a
-    // new announcement if the region was cleared in between.
     const seen: string[] = []
     const observer = new MutationObserver(() => {
       seen.push(region.textContent)

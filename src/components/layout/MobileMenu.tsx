@@ -18,16 +18,14 @@ import { SectionNav } from './SectionNav'
 import { useLoginRedirect } from './use-login-redirect'
 
 interface MobileMenuProps {
-  /** Logged-in user; `null`/omitted shows the "Entrar" action instead. */
   account?: AccountSummary | null
 }
 
-/** Below md the section nav collapses into a focus-trapped Sheet opened by the menu button. */
 export function MobileMenu({ account }: MobileMenuProps) {
   const redirect = useLoginRedirect()
   const [open, setOpen] = useState(false)
   const router = useRouter()
-  // True while the sheet is closing because a link to *another path* was followed.
+
   const leavesCurrentPath = useRef(false)
 
   function handleNavigate(targetPathname: string) {
@@ -50,9 +48,7 @@ export function MobileMenu({ account }: MobileMenuProps) {
       </SheetTrigger>
       <SheetContent
         side="right"
-        // A link to another path makes RouteAnnouncer move focus to the new page: do not steal it
-        // back. A link to the current path (or only a hash) does not, so focus returns to the
-        // trigger instead of being lost on <body>.
+
         onCloseAutoFocus={(event) => {
           if (leavesCurrentPath.current) event.preventDefault()
         }}

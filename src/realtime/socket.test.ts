@@ -5,11 +5,6 @@ import { setupMockServer } from '@/mocks/test/server'
 import { eventually, settle } from '@/mocks/test/socket-client'
 import { createSocketManager, type SocketFactory, type SocketManager } from './socket'
 
-/**
- * Fábrica de sockets com `socket.io-client` REAL atrás do `msw/node`: o isolamento entre usuários
- * é verificado no transporte, não em mocks do cliente.
- */
-
 const { app, identity } = setupMockServer()
 
 const managers: SocketManager[] = []
@@ -132,7 +127,6 @@ describe('createSocketManager', () => {
   it('leaves no half-open connection on the server when it closes in the same tick it opened', async () => {
     const sockets = manager()
 
-    // Abre e fecha na mesma volta, como o efeito duplo do StrictMode.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       sockets.connect(null)
       sockets.disconnect()
@@ -143,7 +137,6 @@ describe('createSocketManager', () => {
   })
 
   it('opens its WebSocket through the CURRENT global, not the one that existed at import time', () => {
-    // O MSW troca `globalThis.WebSocket` depois que o engine.io foi avaliado (build de demo).
     const opened: string[] = []
     class SpySocket extends EventTarget {
       constructor(url: string | URL) {
@@ -151,7 +144,7 @@ describe('createSocketManager', () => {
         opened.push(String(url))
       }
       close(): void {
-        // sem conexão real
+        opened.length = 0
       }
     }
     vi.stubGlobal('WebSocket', SpySocket)

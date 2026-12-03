@@ -235,16 +235,16 @@ describe('wallet requests', () => {
     expect(
       UpdateWalletRequestSchema.safeParse({ sameAsPrimary: false, ...walletFields }).success,
     ).toBe(true)
-    // false without the fields, or with only some of them, is invalid
+
     expect(UpdateWalletRequestSchema.safeParse({ sameAsPrimary: false }).success).toBe(false)
     expect(
       UpdateWalletRequestSchema.safeParse({ sameAsPrimary: false, nickname: 'Nova' }).success,
     ).toBe(false)
-    // true cannot be combined with fields
+
     expect(
       UpdateWalletRequestSchema.safeParse({ sameAsPrimary: true, nickname: 'Nova' }).success,
     ).toBe(false)
-    // full-field branch still validates addresses
+
     expect(
       UpdateWalletRequestSchema.safeParse({
         sameAsPrimary: false,

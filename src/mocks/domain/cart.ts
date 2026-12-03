@@ -11,8 +11,6 @@ import { collectionName } from '@/mocks/seed/collections'
 import { editionStatus } from './editions'
 import { getOwn } from '@/mocks/util/own'
 
-/** Leitura do carrinho (contracts §3 e §4.4): issues recalculadas a cada leitura. */
-
 export const PENDING_CART_ID = 'cart_pending'
 
 export function ownerOf(ownerKey: string): { type: 'user' | 'guest'; id: string } {
@@ -20,12 +18,10 @@ export function ownerOf(ownerKey: string): { type: 'user' | 'guest'; id: string 
   return { type: type === 'user' ? 'user' : 'guest', id: rest.join(':') }
 }
 
-/** Preço atual da edição; `null` quando indisponível. */
 export function currentPrice(edition: EditionRecord): string | null {
   return editionStatus(edition) === 'unavailable' ? null : edition.price
 }
 
-/** Preço usado nas somas: o atual, ou `priceAtAdd` quando a edição ficou indisponível. */
 export function effectivePrice(item: CartItemRecord, edition: EditionRecord): string {
   return currentPrice(edition) ?? item.priceAtAdd
 }
@@ -92,7 +88,6 @@ function itemView(state: MockDbState, item: CartItemRecord): CartItem | null {
   }
 }
 
-/** Carrinho nunca mutado: `cart_pending`, versão 0. */
 export function cartView(state: MockDbState, ownerKey: string, nowMs: number): Cart {
   const owner = ownerOf(ownerKey)
   const record: CartRecord | undefined = getOwn(state.carts, ownerKey)
@@ -122,7 +117,6 @@ export function cartView(state: MockDbState, ownerKey: string, nowMs: number): C
   }
 }
 
-/** Subtotal (wei) das linhas não travadas, ao preço efetivo. */
 export function unlockedSubtotal(state: MockDbState, cart: CartRecord | undefined): bigint {
   let total = 0n
   for (const item of cart?.items ?? []) {

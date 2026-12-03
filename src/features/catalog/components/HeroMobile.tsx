@@ -5,7 +5,6 @@ import maskSrc from '@/assets/figma/mobile-hero-mask.svg'
 import { CATALOG_ANCHOR_ID } from '../anchors'
 import { ART_PATHS, ART_SIZE, HERO_COPY } from '../home-content'
 
-/** Banner do mobile (Figma 70395:240): 366×190 com duas obras sobrepostas. Só abaixo de md. */
 export function HeroMobile() {
   return (
     <section
@@ -13,7 +12,6 @@ export function HeroMobile() {
       className="relative flex min-h-[190px] items-stretch gap-2 overflow-hidden rounded-[30px] bg-no-repeat px-4 py-0 md:hidden"
       style={{ backgroundImage: `url("${maskSrc}")`, backgroundSize: '100% 100%' }}
     >
-      {/* Figma 70395:240: textos de 12 px empilhados do topo (o `cn` descarta `text-xs` com classe de cor, então o tamanho vai literal). */}
       <div className="flex min-w-0 flex-1 flex-col pt-1.5">
         <p className="text-[12px]/4 font-medium">{HERO_COPY.welcome}</p>
         <h2 className="mt-[5px] text-body-lg/[1.8125rem] font-bold">

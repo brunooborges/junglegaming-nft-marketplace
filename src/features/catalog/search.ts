@@ -11,15 +11,8 @@ import {
 import { normalizeCatalogQuery, type NormalizedCatalogQuery } from '@/lib/catalog-query'
 import { compare, parse } from '@/lib/money'
 
-/**
- * Search params de `/`. Tudo que chega da URL é lixo em potencial: cada campo é
- * saneado sozinho (valor inválido vira o padrão, nunca um erro de rota) e a saída segue a forma
- * canônica de `normalizeCatalogQuery` (padrões removidos, listas ordenadas), a mesma da query key.
- * `pageSize` não faz parte da URL (fixo em 12).
- */
 export type CatalogSearch = Omit<NormalizedCatalogQuery, 'pageSize'>
 
-/** O que um `Link` ou `navigate` pode passar: `collections` e `chains` aceitam uma string só. */
 export interface CatalogSearchInput extends SearchSchemaInput {
   q?: string | number
   collections?: string | readonly string[]
@@ -33,7 +26,6 @@ export interface CatalogSearchInput extends SearchSchemaInput {
 
 const MAX_QUERY_LENGTH = 100
 
-/** `string`, CSV (`'a,b'`) ou lista: tudo vira uma lista de pedaços de texto; o resto vira vazio. */
 function toPieces(raw: unknown): string[] {
   const parts: unknown[] = Array.isArray(raw) ? raw : [raw]
   return parts.flatMap((part) =>
@@ -46,7 +38,6 @@ function toPieces(raw: unknown): string[] {
   )
 }
 
-/** Lista cujos itens inválidos são descartados um a um (os válidos ficam). */
 function listOf<T extends z.ZodType>(item: T) {
   return z.unknown().transform((raw): z.output<T>[] =>
     toPieces(raw).flatMap((piece) => {
@@ -56,7 +47,6 @@ function listOf<T extends z.ZodType>(item: T) {
   )
 }
 
-/** O parser JSON do roteador transforma `?q=123` e `?priceMin=0.5` em número. */
 const textual = z.preprocess(
   (value) => (typeof value === 'number' ? String(value) : value),
   z.string(),
@@ -78,7 +68,6 @@ const searchSchema = z.object({
   page: z.coerce.number().int().min(1).catch(1),
 })
 
-/** Intervalo invertido (`priceMin > priceMax`) é trocado, não rejeitado. */
 function orderedPrices(min: string | undefined, max: string | undefined) {
   if (min !== undefined && max !== undefined && compare(parse(min), parse(max)) > 0) {
     return { priceMin: max, priceMax: min }
@@ -86,7 +75,6 @@ function orderedPrices(min: string | undefined, max: string | undefined) {
   return { priceMin: min, priceMax: max }
 }
 
-/** A busca da URL não carrega `pageSize` (fixo em 12). */
 function toSearch(query: NormalizedCatalogQuery): CatalogSearch {
   const search = { ...query }
   delete search.pageSize
@@ -100,12 +88,10 @@ export function parseCatalogSearch(raw: object): CatalogSearch {
   )
 }
 
-/** A consulta da API (CAT-3) para esta URL; `pageSize` usa o padrão do contrato. */
 export function toCatalogQuery(search: CatalogSearch): CatalogQueryInput {
   return normalizeCatalogQuery(search)
 }
 
-/** Liga ou desliga `value` numa lista sem alterar a original. */
 export function toggleValue<T extends string>(list: readonly T[] | undefined, value: T): T[] {
   const current = list ?? []
   return current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
@@ -113,17 +99,12 @@ export function toggleValue<T extends string>(list: readonly T[] | undefined, va
 
 export type CatalogPatch = Partial<CatalogSearch>
 
-/**
- * Aplica uma mudança à busca atual e devolve a forma canônica. Qualquer mudança que não seja a
- * própria página volta para a página 1: a página antiga pode nem existir no novo resultado.
- */
 export function applyPatch(search: CatalogSearch, patch: CatalogPatch): CatalogSearch {
   const merged: CatalogSearch = { ...search, ...patch }
   if (!('page' in patch)) delete merged.page
   return toSearch(normalizeCatalogQuery(merged))
 }
 
-/** "Limpar filtros" só aparece com algo para limpar: busca, coleção, rede ou preço. */
 export function hasActiveFilters(search: CatalogSearch): boolean {
   return (
     search.q !== undefined ||

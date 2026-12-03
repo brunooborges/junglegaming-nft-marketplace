@@ -143,11 +143,10 @@ describe('percentFloor', () => {
   })
 
   it('floors to the wei instead of rounding', () => {
-    // 1 wei * 10% = 0.1 wei -> 0
     expect(percentFloor(1n, 10)).toBe(0n)
-    // 19 wei * 10% = 1.9 wei -> 1
+
     expect(percentFloor(19n, 10)).toBe(1n)
-    // 0.333333333333333333 ETH * 10% = 0.0333333333333333333 -> floored at the 18th decimal
+
     expect(percentFloor(parse('0.333333333333333333'), 10)).toBe(parse('0.033333333333333333'))
   })
 
@@ -193,18 +192,17 @@ describe('format', () => {
   })
 
   it('rounds half to even at the 6th decimal', () => {
-    // exact ties
-    expect(format(parse('0.1234565'))).toBe('0.123456') // 6 is even -> stays
-    expect(format(parse('0.1234575'))).toBe('0.123458') // 7 is odd -> up
-    expect(format(parse('0.0000005'))).toBe('0.00') // 0 is even -> stays
-    expect(format(parse('0.0000015'))).toBe('0.000002') // 1 is odd -> up
-    // not ties
+    expect(format(parse('0.1234565'))).toBe('0.123456')
+    expect(format(parse('0.1234575'))).toBe('0.123458')
+    expect(format(parse('0.0000005'))).toBe('0.00')
+    expect(format(parse('0.0000015'))).toBe('0.000002')
+
     expect(format(parse('0.1234564999'))).toBe('0.123456')
     expect(format(parse('0.1234565001'))).toBe('0.123457')
   })
 
   it('carries rounding into the integer part', () => {
-    expect(format(parse('0.9999995'))).toBe('1.00') // 999999|5 -> 9 is odd -> up -> 1.000000
+    expect(format(parse('0.9999995'))).toBe('1.00')
     expect(format(parse('9.9999996'))).toBe('10.00')
   })
 

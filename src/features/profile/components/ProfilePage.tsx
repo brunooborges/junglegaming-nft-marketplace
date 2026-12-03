@@ -6,10 +6,6 @@ import { profileQueryOptions } from '../queries'
 import { useProfileActions } from '../use-profile-actions'
 import { ProfileForm } from './ProfileForm'
 
-/**
- * Perfil do colecionador (`/account/profile`, rota privada). O `key` por usuário garante que um login
- * diferente nunca reaproveita o estado do formulário anterior.
- */
 export function ProfilePage() {
   const { identity } = useAuth()
   if (identity === null) return null

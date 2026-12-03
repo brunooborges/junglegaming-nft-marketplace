@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -36,11 +36,6 @@ interface CatalogToolbarProps {
   onChange: (next: CatalogSearch) => void
 }
 
-/**
- * Abas e ordenação. As abas são links reais (`<nav>` com `aria-current`, não um tablist: trocam a
- * URL, não painéis). A aba ativa leva a própria busca, para o roteador marcá-la como ativa; as
- * outras levam a busca com a aba trocada e a página zerada.
- */
 export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
   const sortLabelId = useId()
   const currentTab = search.tab ?? 'all'
@@ -57,7 +52,6 @@ export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
             resetScroll={false}
             activeOptions={{ exact: true }}
             className={cn(
-              // Figma: texto de 20 px, sublinhado de 2 px a 1 px do texto e com ~86 % da largura.
               'relative -mt-px pb-[3px] text-sm/[18px] font-medium transition-colors md:mt-0 md:pb-[5px] md:text-[15px]/[18px]',
               tab === currentTab
                 ? "text-text-accent after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:content-[''] lg:after:w-[86%]"

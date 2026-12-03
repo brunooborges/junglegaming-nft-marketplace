@@ -383,7 +383,7 @@ describe('POST /cart/merge (CART-7)', () => {
     expect(result.adjustments).toEqual([
       { itemId: guestItemId, requested: 2, applied: 0, reason: 'OUT_OF_STOCK' },
     ])
-    // Nenhuma linha foi criada, então nenhum id `ci_` novo é consumido.
+
     expect(app.db.read().seq.ci).toBe(sequenceBefore)
   })
 

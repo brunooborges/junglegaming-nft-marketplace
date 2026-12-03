@@ -1,15 +1,9 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { ChevronDownIcon, EyeIcon } from 'lucide-react'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import hideSrc from '@/assets/figma/icon-hide.svg'
 import { Label } from '@/components/ui/label'
 import { ACCOUNT_CONTROL, ACCOUNT_ERROR } from './account-styles'
-
-/**
- * Peças dos formulários da conta (perfil e carteiras, Figma 9:1238 e 9:1670): rótulo visível com
- * asterisco nos obrigatórios, controle de 40 px e erro ligado por `aria-describedby`. Sem regra de
- * negócio: quem monta o formulário decide valores, validação e mensagens.
- */
 
 interface ControlProps {
   id: string
@@ -22,9 +16,9 @@ interface AccountFieldProps {
   label: string
   required?: boolean
   error?: string | undefined
-  /** Rótulo só para leitores de tela (o Figma não desenha o rótulo desse campo). */
+
   srOnlyLabel?: boolean
-  /** Espaço entre o rótulo (22 px) e o controle: o perfil usa 13 px, as carteiras 0. */
+
   gapClassName?: string
   className?: string
   children: (control: ControlProps) => ReactNode
@@ -83,7 +77,6 @@ interface AccountSelectProps extends Omit<ComponentProps<'select'>, 'value' | 'o
   options: readonly SelectOption[]
 }
 
-/** `<select>` nativo (teclado e leitores de tela de graça) com o chevron do Figma; vazio mostra o texto-guia. */
 export function AccountSelect({
   value,
   onValueChange,
@@ -127,7 +120,6 @@ interface EnsInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChang
   onValueChange: (value: string) => void
 }
 
-/** Nome ENS do Figma: seletor ".eth" (único sufixo aceito) e o campo do rótulo. */
 export function EnsInput({ value, onValueChange, className, ...props }: EnsInputProps) {
   return (
     <div className="flex gap-2.5">
@@ -166,11 +158,10 @@ interface AccountPasswordInputProps extends Omit<
 > {
   value: string
   onValueChange: (value: string) => void
-  /** Nome do campo para o botão: "Mostrar senha atual". */
+
   toggleLabel: string
 }
 
-/** Senha com botão de mostrar/ocultar (`aria-pressed`, operável por teclado). */
 export function AccountPasswordInput({
   value,
   onValueChange,

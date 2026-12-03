@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { cn } from 'cn'
-import { useRef } from 'react'
+import { cn } from '@/lib/utils'
+import { useRef, useState } from 'react'
 import closeSrc from '@/assets/figma/auth-close.svg'
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { MAIN_CONTENT_ID } from '@/components/feedback/RouteAnnouncer'
 import { PATHS } from '@/lib/paths'
 import { AUTH_COPY, type AuthViewProps } from './auth-view'
 import { ExpiredNotice } from './ExpiredNotice'
@@ -18,7 +19,6 @@ import { SocialBlock } from './SocialBlock'
 
 const TAB = 'rounded-sm transition-colors hover:text-text-accent'
 
-/** Título em duas abas ("Entrar | Criar conta"): links entre /login e /register. */
 function ModeLinks({ mode, redirect }: Pick<AuthViewProps, 'mode' | 'redirect'>) {
   const search = { redirect }
   return (
@@ -49,9 +49,15 @@ function ModeLinks({ mode, redirect }: Pick<AuthViewProps, 'mode' | 'redirect'>)
   )
 }
 
-/** Diálogo de 500 px sobre o marketplace (desktop): focus trap e retorno de foco do Radix. */
+function readOpener(): HTMLElement | null {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || active === document.body) return null
+  return active.id === MAIN_CONTENT_ID ? null : active
+}
+
 export function AuthDialog({ mode, redirect, reason, onClose, onSuccess }: AuthViewProps) {
   const contentRef = useRef<HTMLDivElement>(null)
+  const [opener] = useState(readOpener)
   const copy = AUTH_COPY[mode]
 
   return (
@@ -63,22 +69,24 @@ export function AuthDialog({ mode, redirect, reason, onClose, onSuccess }: AuthV
     >
       <DialogContent
         ref={contentRef}
-        // Lido pelo RouteAnnouncer: Entrar ↔ Criar conta não move o foco para fora do diálogo.
+
         data-auth-dialog=""
         showCloseButton={false}
-        // O Figma não tem véu escuro sobre a página: a camada segue capturando cliques (fecha o
-        // diálogo) e o foco continua preso, só não escurece nem desfoca (ARCHITECTURE.md §16).
+
         overlayClassName="bg-transparent backdrop-blur-none supports-backdrop-filter:backdrop-blur-none"
-        // O primeiro foco é o primeiro campo, não o link do título.
+        onCloseAutoFocus={(event) => {
+          if (opener?.isConnected !== true) return
+          event.preventDefault()
+          opener.focus()
+        }}
+
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           contentRef.current?.querySelector<HTMLElement>('input')?.focus()
         }}
         className={cn(
-          // Altura mínima do quadro do Figma (600 px; 656 px no cadastro): o aviso do login social
-          // ocupa o espaço vazio de baixo e a barra primária fica sempre no rodapé.
           'flex w-[500px] flex-col gap-0 overflow-hidden border-0 bg-surface-card p-0 sm:max-w-[500px]',
-          // Os dois quadros do Figma divergem: a entrada tem cantos retos, o cadastro raio 8.
+
           mode === 'login' ? 'min-h-[600px] rounded-none' : 'min-h-[656px] rounded-lg',
         )}
       >

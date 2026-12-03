@@ -10,15 +10,6 @@ import {
 } from './fixtures/flow'
 import { expect, test, type MockControl } from './fixtures/mock'
 
-/**
- * Tempo real durante o pagamento e a retomada de pedidos. Todo evento
- * nasce no servidor mock (`mock.patchNft`, `mock.settleOrder`, `mock.disconnectSockets`,
- * `mock.duplicateLast`, `window.__mock.emitEvent`) e chega pelo `socket.io-client` real do app; o
- * REST é o do MSW. O disparo é manual (o teste decide quando) e o pedido fica pendente por
- * `payment-pending-long` onde a liquidação precisa ser controlada. `<html data-realtime>` é o sinal
- * determinístico da conexão (evento antes de `connected` se perde). Roda em desktop, tablet e mobile.
- */
-
 const NFT = 'nft_001'
 const OPEN_EDITION = 'nft_001-open'
 const BLOCK_RECONNECT_MS = 1500
@@ -38,7 +29,6 @@ async function realtimeIs(page: Page, status: 'connected' | 'disconnected'): Pro
   await expect(page.locator('html')).toHaveAttribute('data-realtime', status)
 }
 
-/** Carrinho de visitante com 2 unidades, login da Ana e chegada ao pagamento já com o socket no ar. */
 async function checkoutAsAna(page: Page, mock: MockControl): Promise<void> {
   await open(page, '/')
   await addGuestItem(page, mock, NFT, OPEN_EDITION, 2)
@@ -53,7 +43,6 @@ async function checkoutAsAna(page: Page, mock: MockControl): Promise<void> {
 const pendingOrders = async (page: Page, mock: MockControl) =>
   (await userOrders(page, mock)).filter((order) => order.status === 'pending')
 
-/** `order.updated` emitido pelo servidor mock (validado pelo contrato) para `userId`. */
 async function emitOrderUpdated(
   page: Page,
   event: { userId: string; orderId: string; version: number; status: 'pending' | 'declined' },
@@ -89,7 +78,6 @@ test.describe('NFT change while on /checkout (item 9)', () => {
 
     await mock.patchNft(NFT, [{ id: OPEN_EDITION, price: '0.1' }])
 
-    // A interface informa a mudança e não deixa confirmar com a cotação antiga.
     await expect(changeAlert(page)).toContainText('mudou de 0.08 ETH para 0.10 ETH')
     await expect(confirmButton(page)).toBeDisabled()
     await expect(total(page)).toHaveText('0.2042 ETH')
@@ -101,7 +89,7 @@ test.describe('NFT change while on /checkout (item 9)', () => {
     await expect(confirmButton(page)).toBeEnabled()
     await confirmPurchase(page)
     await expect(page).toHaveURL(/\/orders\/ord_[^/]+$/)
-    // Um único pedido, pela cotação aceita (2 × 0.10 + taxa de rede).
+
     const created = (await userOrders(page, mock)).filter((order) => order.total === '0.2042')
     expect(created).toHaveLength(1)
   })
@@ -133,7 +121,7 @@ test.describe('NFT change while on /checkout (item 9)', () => {
 
     await mock.duplicateLast()
     await mock.staleNft(NFT)
-    // Sentinela: a entrega segue a ordem de emissão; quando este chega, o duplicado e o antigo já passaram.
+
     await mock.patchNft(NFT, [{ id: OPEN_EDITION, price: '0.12' }])
 
     await expect(changeAlert(page)).toContainText('mudou de 0.10 ETH para 0.12 ETH')
@@ -163,7 +151,7 @@ test.describe('pending order, disconnect and resume (item 10)', () => {
     await mock.disconnectSockets(BLOCK_RECONNECT_MS)
     await realtimeIs(page, 'disconnected')
     await expect(page.getByText(/consultando o pedido a cada 3 segundos/)).toBeVisible()
-    // O evento `order.updated` desta liquidação se perde: só o REST (reconexão ou polling) a revela.
+
     await mock.settleOrder(orderId, 'confirmed')
 
     await expect(page.getByRole('heading', { name: RECEIPT_TITLE })).toBeVisible({
@@ -171,10 +159,9 @@ test.describe('pending order, disconnect and resume (item 10)', () => {
     })
     await realtimeIs(page, 'connected')
 
-    // Duplicado e antigo depois do estado terminal: nada regride nem se reaplica.
     await mock.duplicateLast('order.updated')
     await emitOrderUpdated(page, { userId: ana.id, orderId, version: 1, status: 'pending' })
-    // Sentinela privada: quando o aviso aparece, os dois eventos anteriores já foram processados.
+
     await emitOrderUpdated(page, {
       userId: ana.id,
       orderId: 'ord_sentinel',
@@ -209,7 +196,7 @@ test.describe('pending order, disconnect and resume (item 10)', () => {
 
     await expect(page.getByRole('heading', { name: 'Pedido recusado' })).toBeVisible()
     expect(page.url()).toContain(orderId)
-    // Recusado é terminal: o pagamento volta ao carrinho preservado, sem pedido pendente nem novo.
+
     await open(page, '/checkout')
     await expect(page.getByRole('heading', { name: 'Perfil do colecionador' })).toBeVisible({
       timeout: LOAD_TIMEOUT_MS,

@@ -1,10 +1,3 @@
-/**
- * Conteúdo editorial estático do início (Figma 70353:242, 70353:241, 70343:253). Não é dado de
- * catálogo: é texto de página, como o do rodapé. As obras dos banners são os mesmos WebP de
- * `public/images/nfts` (o Figma só tem 4 obras). Nada aqui simula funcionalidade: os cartões
- * do blog são texto "em breve" (fora do escopo do desafio).
- */
-
 export const ART_PATHS = [
   '/images/nfts/art-01.webp',
   '/images/nfts/art-02.webp',

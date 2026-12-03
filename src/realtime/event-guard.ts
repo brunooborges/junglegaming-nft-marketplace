@@ -1,9 +1,3 @@
-/**
- * Regras de aceitação de eventos que dependem de memória (docs/contracts.md §6): `eventId` já visto
- * (LRU de 500) e última versão vista por recurso. O guarda não conhece o Query cache: cada recurso
- * compara também a versão da própria cópia antes de aplicar o patch.
- */
-
 export const MAX_EVENT_IDS = 500
 export const MAX_TRACKED_RESOURCES = 1000
 
@@ -13,16 +7,14 @@ export interface EventGuardOptions {
 }
 
 export interface EventGuard {
-  /** `true` se o id já foi marcado; rever um id o torna o mais recente (LRU). */
   hasSeen: (eventId: string) => boolean
   markSeen: (eventId: string) => void
-  /** Aceita só versões estritamente maiores que a última aceita para `resourceKey` (e a registra). */
+
   acceptVersion: (resourceKey: string, version: number) => boolean
-  /** Esquece as versões cujas chaves casam (ex.: dados privados ao trocar de identidade). */
+
   forgetVersions: (matches: (resourceKey: string) => boolean) => void
 }
 
-/** Reinsere a chave no fim do `Map` (a mais recente) e remove as mais antigas acima do limite. */
 function touch<V>(map: Map<string, V>, key: string, value: V, limit: number): void {
   map.delete(key)
   map.set(key, value)

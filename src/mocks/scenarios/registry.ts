@@ -12,24 +12,15 @@ import { fieldError } from '@/mocks/util/field-errors'
 import { MockHttpError } from '@/mocks/util/http-error'
 import type { ScenarioId } from './ids'
 
-/**
- * Registro declarativo dos cenários (docs/contracts.md §7). Cada definição responde só ao que
- * muda: latência, bloqueio da requisição (erro HTTP ou falha de rede) ou ação na ativação.
- * Comportamentos dentro de handlers (catalog-empty, one-shots de pedido, wallet-disconnect,
- * payment-*) consultam o runtime pelo id.
- */
-
 export interface RouteInfo {
   method: string
-  /** Id do endpoint no contrato (`CAT-3`, `ORD-1`…). */
+
   routeId: string
 }
 
-/** Contadores e PRNG persistidos que os cenários consomem. */
 export interface ScenarioCounters {
-  /** 1-based, por ordem de chegada. */
   nextOutOfOrderArrival: () => number
-  /** `true` enquanto ainda restam falhas de `flaky-then-ok`. */
+
   takeFlakyFailure: () => boolean
   nextVariableLatency: () => number
 }
@@ -39,10 +30,7 @@ export interface ScenarioDef {
   description: string
   latency?: (info: RouteInfo, counters: ScenarioCounters) => number | undefined
   gate?: (info: RouteInfo, counters: ScenarioCounters) => MockHttpError | 'network' | undefined
-  /**
-   * Quando o bloqueio vale: `early` (padrão) antes da autenticação, como falha de infraestrutura
-   * (offline, 5xx); `late` depois dela, para falhas do próprio recurso (favoritar, conectar carteira).
-   */
+
   gatePhase?: 'early' | 'late'
   onActivate?: (draft: MockDbState, nowMs: number) => void
 }
@@ -159,7 +147,6 @@ export function scenarioDef(id: ScenarioId): ScenarioDef {
   return def
 }
 
-/** `form-server-validation`: erros determinísticos por rota, mesmo com entrada válida. */
 export function formValidationErrors(routeId: string): FieldErrors | undefined {
   switch (routeId) {
     case 'PRF-2':

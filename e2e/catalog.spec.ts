@@ -1,19 +1,12 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Locator, Page, Request } from '@playwright/test'
 import type { NftListPage } from '../src/contracts'
 import { expect, test, waitForMock, type MockControl } from './fixtures/mock'
-
-/**
- * Início no build de demo: busca, filtros combinados, aba, ordenação, paginação e
- * histórico, tudo na URL. As expectativas vêm do próprio servidor mock (`mock.fetchApi`), então o
- * teste confere a tela contra o contrato e não contra nomes copiados.
- */
 
 const DESKTOP_MIN_WIDTH = 1024
 const PAGE_SIZE = 12
 
 const isDesktop = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= DESKTOP_MIN_WIDTH
 
-/** `goto` e espera do servidor mock: as expectativas vêm de `fetchApi`, que precisa do Service Worker pronto. */
 async function open(page: Page, path = '/'): Promise<void> {
   await page.goto(path)
   await waitForMock(page)
@@ -23,7 +16,6 @@ const grid = (page: Page): Locator => page.getByRole('list', { name: 'NFTs do ca
 const refreshing = (page: Page): Locator =>
   page.getByRole('status', { name: 'Atualizando resultados' })
 
-/** Nomes dos cartões que a tela mostra agora (um poll, porque a grade troca depois da requisição). */
 const shownNames = (page: Page): Promise<string[]> =>
   grid(page).getByRole('heading').allTextContents()
 
@@ -38,7 +30,6 @@ async function expectShown(page: Page, names: string[]): Promise<void> {
   await expect(refreshing(page)).toBeHidden()
 }
 
-/** Valores da URL já decodificados (o serializador do roteador guarda texto numérico entre aspas). */
 function urlParams(page: Page): Record<string, unknown> {
   const params: Record<string, unknown> = {}
   for (const [key, value] of new URL(page.url()).searchParams) {
@@ -56,7 +47,6 @@ interface Filters {
   close: () => Promise<void>
 }
 
-/** Desktop: a barra lateral. Abaixo de 1024 px: o Sheet aberto pelo botão "Filtros". */
 async function openFilters(page: Page): Promise<Filters> {
   if (isDesktop(page)) {
     return {
@@ -78,7 +68,7 @@ async function openFilters(page: Page): Promise<Filters> {
 
 async function toggle(page: Page, option: RegExp | string): Promise<void> {
   const { scope, close } = await openFilters(page)
-  // `force`: na barra lateral do desktop a caixa não é desenhada (Figma); o clique cai no rótulo.
+
   await scope.getByRole('checkbox', { name: option }).click({ force: true })
   await close()
 }
@@ -96,7 +86,6 @@ test.describe('catalog: filters, sort, pagination and history', () => {
     await open(page, '/')
     await expectShown(page, await apiNames(mock, ''))
 
-    // Página 2 primeiro: qualquer filtro novo precisa devolver a página 1.
     await page.getByRole('link', { name: 'Página 2' }).click()
     await expect(page).toHaveURL(/page=2/)
     await expectShown(page, await apiNames(mock, 'page=2'))
@@ -121,7 +110,6 @@ test.describe('catalog: filters, sort, pagination and history', () => {
       ),
     )
 
-    // Faixa de preço: o slider só escreve na URL ao "Aplicar".
     const { scope, close } = await openFilters(page)
     const minThumb = scope.getByRole('slider', { name: 'Preço mínimo' })
     await minThumb.focus()
@@ -247,7 +235,7 @@ test.describe('catalog: filters, sort, pagination and history', () => {
     await page.getByRole('searchbox').fill('aurora')
     await expect.poll(() => urlParams(page).q).toBe('aurora')
     await expectShown(page, await apiNames(mock, 'q=aurora'))
-    // A digitação substitui a entrada do histórico: voltar sai do catálogo, não passa por "ritmo".
+
     await toggle(page, /Arte Digital/)
     await expectShown(page, await apiNames(mock, 'q=aurora&collections=arte-digital'))
 
@@ -435,22 +423,33 @@ test.describe('catalog: out-of-order responses', () => {
   test.use({ scenarios: ['out-of-order'] })
 
   test('never shows the page of an older request that arrives last', async ({ page, mock }) => {
-    // Chegadas ímpares demoram 1500 ms e as pares 150 ms: a 1ª (carga) e a 3ª são lentas.
+    const settledPages: string[] = []
+    const onSettled = (request: Request): void => {
+      const url = new URL(request.url())
+      if (url.pathname === '/api/nfts') settledPages.push(url.searchParams.get('page') ?? '1')
+    }
+    page.on('requestfinished', onSettled)
+    page.on('requestfailed', onSettled)
+
     await open(page, '/')
     await expect(grid(page).getByRole('listitem')).toHaveCount(PAGE_SIZE, { timeout: 10_000 })
 
-    await page.getByRole('link', { name: 'Página 2' }).click() // 2ª chegada, rápida
+    await page.getByRole('link', { name: 'Página 2' }).click()
     await expect(page).toHaveURL(/page=2/)
     await expect(refreshing(page)).toBeHidden()
 
-    await page.getByRole('link', { name: 'Página 3' }).click() // 3ª chegada, lenta
+    await page.getByRole('link', { name: 'Página 3' }).click()
     await expect(page).toHaveURL(/page=3/)
-    await page.getByRole('link', { name: 'Página 4' }).click() // 4ª chegada, rápida: a mais nova
+    await page.getByRole('link', { name: 'Página 4' }).click()
     await expect(page).toHaveURL(/page=4/)
 
+    await expect
+      .poll(() => ['3', '4'].every((pageNumber) => settledPages.includes(pageNumber)), {
+        timeout: 10_000,
+      })
+      .toBe(true)
     await expect(refreshing(page)).toBeHidden({ timeout: 10_000 })
-    // A resposta lenta da página 3 chega depois da 4: não pode trocar a grade.
-    await page.waitForTimeout(2000)
+
     const finalNames = await shownNames(page)
     await mock.setScenarios([])
     expect(finalNames).toEqual(await apiNames(mock, 'page=4'))

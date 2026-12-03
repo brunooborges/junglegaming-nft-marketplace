@@ -50,17 +50,21 @@ describe('SiteFooter', () => {
     expect(column.getByText('Minha coleção')).toBeVisible()
   })
 
-  it('announces out-of-scope entries as coming soon', async () => {
+  it('marks out-of-scope entries as inert text without any coming-soon notice', async () => {
     await renderWithRouter(<SiteFooter />)
-    const column = within(await screen.findByRole('navigation', { name: 'Meu perfil' }))
+    const nav = await screen.findByRole('navigation', { name: 'Meu perfil' })
+    const column = within(nav)
 
-    for (const item of column.getAllByTitle('Em breve')) {
-      expect(item).toHaveAttribute('data-coming-soon')
+    const inert = nav.querySelectorAll('[data-coming-soon]')
+    expect(inert).toHaveLength(4)
+    for (const item of inert) {
+      expect(item).not.toHaveAttribute('title')
+      expect(column.queryByRole('link', { name: item.textContent })).not.toBeInTheDocument()
     }
-    expect(column.getAllByText('(em breve)')).toHaveLength(4)
+    expect(column.queryByText(/em breve/i)).not.toBeInTheDocument()
   })
 
-  it('exposes social networks as text announced as coming soon, not as images inside a list', async () => {
+  it('exposes social networks as inert text with decorative icons inside a list', async () => {
     await renderWithRouter(<SiteFooter />)
     const heading = await screen.findByRole('heading', { name: 'Redes sociais' })
     const container = heading.closest('section')
@@ -71,8 +75,13 @@ describe('SiteFooter', () => {
     expect(section.queryByAltText('Facebook')).not.toBeInTheDocument()
     const items = section.getAllByRole('listitem')
     expect(items).toHaveLength(5)
-    expect(items[0]).toHaveTextContent('Facebook (em breve)')
-    expect(items[4]).toHaveTextContent('YouTube (em breve)')
+    expect(items[0]).toHaveTextContent(/^Facebook$/)
+    expect(items[4]).toHaveTextContent(/^YouTube$/)
+    expect(section.queryByRole('link')).not.toBeInTheDocument()
+    expect(section.queryByText(/em breve/i)).not.toBeInTheDocument()
+    for (const item of items) {
+      expect(item.querySelector('[data-coming-soon]')).not.toBeNull()
+    }
   })
 
   it('shows wallets and the copyright line', async () => {
@@ -91,7 +100,7 @@ describe('SiteFooter', () => {
       await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Informe um e-mail válido.')
-      expect(screen.getByRole('status')).toBeEmptyDOMElement()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
     })
 
     it('rejects an empty submission', async () => {
@@ -104,36 +113,31 @@ describe('SiteFooter', () => {
       expect(screen.getByLabelText('E-mail')).toBeInvalid()
     })
 
-    it('says honestly that the newsletter is unavailable for a valid e-mail', async () => {
+    it('shows no error and no unavailable notice for a valid e-mail', async () => {
       const user = userEvent.setup()
       await renderWithRouter(<SiteFooter />)
 
       await user.type(await screen.findByLabelText('E-mail'), 'ana@kurio.test')
       await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
-      const status = await screen.findByRole('status')
-      expect(status).toHaveTextContent('Newsletter indisponível nesta demonstração')
-      expect(status).toHaveTextContent('não foi enviado')
       expect(screen.getByRole('alert')).toBeEmptyDOMElement()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(screen.queryByText(/indisponível/i)).not.toBeInTheDocument()
+      expect(screen.getByLabelText('E-mail')).not.toBeInvalid()
     })
 
-    it('mounts the live regions up front and keeps the same nodes across submissions', async () => {
+    it('mounts the alert region up front and keeps the same node across submissions', async () => {
       const user = userEvent.setup()
       await renderWithRouter(<SiteFooter />)
       const alert = await screen.findByRole('alert')
-      const status = screen.getByRole('status')
       expect(alert).toBeEmptyDOMElement()
-      expect(status).toBeEmptyDOMElement()
-      expect(status).toHaveAttribute('aria-live', 'polite')
 
       await user.click(screen.getByRole('button', { name: 'Enviar' }))
       await user.type(screen.getByLabelText('E-mail'), 'ana@kurio.test')
       await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
       expect(screen.getByRole('alert')).toBe(alert)
-      expect(screen.getByRole('status')).toBe(status)
       expect(alert).toBeEmptyDOMElement()
-      expect(status).toHaveTextContent('Newsletter indisponível')
     })
 
     it('describes the invalid field by the alert and clears the link once valid', async () => {

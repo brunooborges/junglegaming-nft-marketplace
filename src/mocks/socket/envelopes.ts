@@ -15,12 +15,6 @@ import type {
 import type { NftRecord } from '@/mocks/db/types'
 import { editionView, listingPrice, nftStatus, totalAvailable } from '@/mocks/domain/editions'
 
-/**
- * `DbChange` → envelope do contrato (docs/contracts.md §6). `version` é a do recurso APÓS a mudança
- * (o mesmo contador do REST); `eventId` é um uuid v4 novo a cada envelope e `occurredAt` usa o
- * relógio da página (`Date`), de modo que `page.clock` controla o carimbo.
- */
-
 type NftPayload = NftUpdatedEvent['payload']
 type EditionPayload = NftPayload['editions'][number]
 
@@ -132,10 +126,6 @@ export function envelopeFor(change: DbChange): AppEvent {
   }
 }
 
-/**
- * MOCK-8: `nft.updated` ANTIGO. Leva o snapshot anterior (`previous`) com `version − 1` e um
- * `eventId` novo; o cliente deve descartá-lo pela regra de versão (contracts §6, regra 4).
- */
 export function staleNftEnvelope(
   previous: NftRecord,
   currentVersion: number,

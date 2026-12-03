@@ -7,8 +7,6 @@ import { hashQuote } from './quote-hash'
 import type { ResolvedWallet } from './wallet-selection'
 import { getOwn } from '@/mocks/util/own'
 
-/** Criação e persistência de cotações (retenção de 1 h, TTL de 5 min no relógio do mock). */
-
 export interface BuildQuoteArgs {
   state: MockDbState
   ownerKey: string
@@ -17,7 +15,6 @@ export interface BuildQuoteArgs {
   nowMs: number
 }
 
-/** Calcula a cotação (sem id): o hash é assíncrono, então roda antes da transação. */
 export async function calculateQuote(
   args: BuildQuoteArgs,
 ): Promise<Omit<Quote, 'id' | 'createdAt' | 'expiresAt'>> {
@@ -37,7 +34,6 @@ export async function calculateQuote(
   return { ...core, ownerKey: args.ownerKey, hash: await hashQuote(core) }
 }
 
-/** Dá id à cotação, persiste e descarta as que passaram da retenção. */
 export function storeQuote(
   draft: MockDbState,
   calculated: Omit<Quote, 'id' | 'createdAt' | 'expiresAt'>,

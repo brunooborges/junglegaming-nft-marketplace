@@ -11,8 +11,6 @@ import { SEED_EPOCH_MS } from './constants'
 import { ATTRIBUTE_POOLS, CREATORS, DESCRIPTION_SENTENCES } from './words'
 import { intBetween, pick, shuffle, type Prng } from '@/mocks/util/prng'
 
-/** Peças compartilhadas pelos NFTs de referência (escritos à mão) e pelos gerados. */
-
 export const EDITION_DEFS: readonly {
   label: EditionLabel
   suffix: string
@@ -31,7 +29,6 @@ export interface EditionRow {
   reason?: UnavailableReason
 }
 
-/** `rows` na ordem 1/1, 1/10, 1/50, ABERTA. */
 export function buildEditions(nftId: string, rows: readonly EditionRow[]): EditionRecord[] {
   return EDITION_DEFS.map((def, index) => {
     const row = rows[index]
@@ -49,9 +46,8 @@ export function buildEditions(nftId: string, rows: readonly EditionRow[]): Editi
   })
 }
 
-/** O Figma só tem 4 obras distintas: a seed as reutiliza em ciclo. Arquivos em `public/images/nfts`. */
 export const IMAGE_POOL_SIZE = 4
-/** Lado real dos WebP (640x640). */
+
 const IMAGE_SIZE = 640
 
 export function poolImage(index: number, alt: string): ImageRef {
@@ -59,7 +55,6 @@ export function poolImage(index: number, alt: string): ImageRef {
   return { src: `/images/nfts/art-${number}.webp`, alt, width: IMAGE_SIZE, height: IMAGE_SIZE }
 }
 
-/** `count` imagens da galeria; a primeira é a principal. */
 export function galleryFor(
   index: number,
   name: string,
@@ -92,7 +87,6 @@ export function buildAttributes(rng: Prng): { trait: string; value: string }[] {
 }
 
 export interface NftParts {
-  /** Número 1..64. */
   number: number
   name: string
   collection: CollectionSlug

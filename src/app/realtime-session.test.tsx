@@ -15,12 +15,6 @@ import {
 } from '@/realtime'
 import { orderUpdatedEvent } from '@/test/realtime-events'
 
-/**
- * Ciclo de vida completo: gerenciador de sessão REAL (login, logout, troca de usuário) + socket REAL
- * + `RealtimeProvider` em StrictMode. Prova o critério "sem vazamento de listeners entre logout e
- * login" e que um evento privado só é aplicado para a identidade atual.
- */
-
 const { app } = setupMockServer()
 const ana = PUBLIC_FIXTURES.users.a
 const bia = PUBLIC_FIXTURES.users.b
@@ -108,7 +102,7 @@ describe('realtime bound to the session lifecycle', () => {
     expect(listeners(sockets.current())).toEqual([1, 1, 1])
     const previous = created.filter((socket) => socket !== sockets.current())
     for (const socket of previous) expect(listeners(socket)).toEqual([0, 0, 0])
-    // Todo socket antigo foi fechado no servidor: só o atual segue conectado.
+
     await eventually(() => app.socket.size() === 1)
   })
 

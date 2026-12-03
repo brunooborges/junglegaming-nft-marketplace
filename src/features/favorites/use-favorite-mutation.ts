@@ -6,20 +6,10 @@ import { notifyError } from '@/lib/notify'
 import { qk } from '@/lib/query-keys'
 import { addFavorite, removeFavorite } from './api'
 
-/**
- * Favoritar / desfavoritar com atualização otimista (ARCHITECTURE.md §7, "Mutations"):
- * `cancelQueries` → snapshot → patch; sucesso grava a lista do servidor; falha devolve o snapshot,
- * avisa (toast de erro, com "Tentar novamente") e `onSettled` invalida para convergir com o servidor.
- *
- * Toda continuação compara o usuário da sessão com o que iniciou a mutation antes de tocar o
- * cache ou avisar. Uma resposta tardia de quem já saiu (logout, expiração, troca) não recria o
- * cache `['user', U]` que o gerenciador acabou de remover nem fala de outro usuário.
- */
-
 export interface FavoriteVariables {
   userId: string
   nftId: string
-  /** `true` = favoritar, `false` = remover. */
+
   makeFavorite: boolean
 }
 
@@ -27,7 +17,6 @@ interface FavoriteContext {
   previous: Favorites | undefined
 }
 
-/** Lista com o NFT no topo (mais recente primeiro, como o servidor) ou sem ele. */
 export function patchFavorites(
   current: Favorites,
   nftId: string,
@@ -59,7 +48,7 @@ export function useFavoriteMutation() {
       const key = qk.favorites(userId)
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<Favorites>(key)
-      // Sem lista carregada não há o que remendar: o sucesso grava a do servidor.
+
       if (previous !== undefined && isCurrentUser(userId)) {
         queryClient.setQueryData(key, patchFavorites(previous, nftId, makeFavorite))
       }

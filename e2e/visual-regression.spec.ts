@@ -2,18 +2,6 @@ import type { Page } from '@playwright/test'
 import { addGuestItem, ana, loginAndGo, open } from './fixtures/flow'
 import { expect, test, type MockControl } from './fixtures/mock'
 
-/**
- * Regressão visual: início, detalhe, carrinho e pagamento, em desktop (1440) e mobile
- * (390), contra baselines versionadas em `e2e/visual-regression.spec.ts-snapshots/`
- * (`<tela>-<projeto>-<plataforma>.png`). Atualizar de propósito: `pnpm test:e2e:update -- visual-regression`.
- * É diferente de `e2e/visual/` (comparação com o Figma, fora da suíte).
- *
- * Estabilidade: seed fixa (o fixture reinicia o mock a cada teste), cenário padrão, relógio fixo
- * (`page.clock.install`, sem pausar: pausar congelaria o atraso do MSW), `reducedMotion: 'reduce'`,
- * animações e cursor desligados pelo `toHaveScreenshot`, painel de desenvolvimento escondido, fontes e
- * imagens carregadas antes de cada captura. Nenhuma região é mascarada.
- */
-
 const FROZEN_TIME = new Date('2026-06-01T12:00:00.000Z')
 const DEV_PANEL_KEY = 'kurio-dev-panel'
 const NFT = 'nft_001'
@@ -30,7 +18,6 @@ test.beforeEach(async ({ page }, testInfo) => {
   }, DEV_PANEL_KEY)
 })
 
-/** Rola a página inteira (dispara imagens `lazy`), espera fontes e imagens e volta ao topo. */
 async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready

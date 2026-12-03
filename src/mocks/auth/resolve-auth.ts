@@ -3,20 +3,12 @@ import { MockHttpError, httpError } from '@/mocks/util/http-error'
 import { fieldError } from '@/mocks/util/field-errors'
 import { getOwn } from '@/mocks/util/own'
 
-/**
- * Autenticação do mock (docs/contracts.md §1, legenda):
- * - `A`: Bearer obrigatório (sem token ou desconhecido → UNAUTHENTICATED; expirado → SESSION_EXPIRED).
- * - `G`: Bearer **ou** `X-Guest-Id`. Bearer presente e inválido → 401, sem fallback para visitante
- *   (`X-Guest-Id` malformado → 400; sem nenhum dos dois → 401).
- * - `optional-A`: token válido identifica o usuário; qualquer outro caso segue anônimo.
- */
-
 export type AuthMode = 'none' | 'A' | 'G' | 'optional-A'
 
 export interface AuthContext {
   user: { id: string; token: string } | null
   guestId: string | null
-  /** Dono do carrinho: `user:<id>` ou `guest:<id>`; `null` em rotas sem dono. */
+
   owner: { type: 'user' | 'guest'; id: string; key: string } | null
 }
 
@@ -30,7 +22,6 @@ function bearerOf(headers: Headers): string | null | undefined {
   return BEARER.exec(raw)?.[1] ?? null
 }
 
-/** Usuário da sessão, ou o erro 401 correspondente. */
 export function validateToken(
   state: MockDbState,
   token: string | null,

@@ -1,6 +1,5 @@
 import type { PasswordRecord } from '@/mocks/db/types'
 
-/** PBKDF2-SHA-256 via WebCrypto, 100 000 iterações, salt por usuário (docs/contracts.md §4.1). */
 export const PBKDF2_ITERATIONS = 100_000
 const KEY_BITS = 256
 const SALT_BYTES = 16
@@ -35,7 +34,6 @@ export async function derivePasswordHash(
   return toHex(new Uint8Array(bits))
 }
 
-/** Novo registro com salt aleatório (cadastro e troca de senha). */
 export async function createPasswordRecord(password: string): Promise<PasswordRecord> {
   const salt = toHex(crypto.getRandomValues(new Uint8Array(SALT_BYTES)))
   return {

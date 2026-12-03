@@ -6,8 +6,6 @@ import { orderBody, place, prepare } from '@/mocks/test/orders-kit'
 import { setupMockServer } from '@/mocks/test/server'
 import { connectSocket, eventually, settle } from '@/mocks/test/socket-client'
 
-/** MOCK-7/8/9, reset (MOCK-1) e as metades de socket dos cenários `offline` e de sessão. */
-
 const { app, identity } = setupMockServer()
 
 const post = (url: string, data?: unknown) => requestNoContent({ method: 'POST', url, data })
@@ -256,8 +254,6 @@ describe('offline scenario (socket half)', () => {
   it('refuses a brand-new connection while offline', async () => {
     app.control.setScenarios(['offline'])
 
-    // Guarda a dependência de `refuse()` nos internos do MSW: sem o evento `error` na página, o
-    // cliente real nunca emitiria `connect_error` (e não tentaria de novo).
     await expect(connectSocket({ reconnection: false })).rejects.toMatchObject({
       message: 'websocket error',
     })

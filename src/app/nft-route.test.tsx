@@ -12,11 +12,6 @@ import { routeTree } from '@/routeTree.gen'
 import { createFakeSession } from '@/test/fake-session'
 import { authenticatedSession, gate } from '@/test/render-with-providers'
 
-/**
- * A rota `/nft/$nftId` real (loader, estados, navegação) com o servidor mock em Node. O layout
- * (desktop x mobile) vem de `matchMedia`, que o jsdom não implementa: cada teste escolhe um.
- */
-
 const kit = setupMockServer()
 const { app, server, identity } = kit
 
@@ -82,7 +77,6 @@ function guest() {
 const fetchDetail = (id: string): Promise<NftDetail> =>
   request(NftDetailSchema, { url: `/nfts/${id}` })
 
-/** A seção do produto é uma região com o nome do NFT (título + controles de compra). */
 async function productRegion(name: string) {
   return within(await screen.findByRole('region', { name }))
 }
@@ -181,8 +175,7 @@ describe('gallery', () => {
     )
 
     thumbs[0]?.focus()
-    // O Radix move o foco num `setTimeout` e só marca o rádio se a tecla ainda estiver apertada:
-    // segurar a seta até a mudança imita o toque real (o `user.keyboard('{ArrowDown}')` solta na hora).
+
     await user.keyboard('{ArrowDown>}')
     await waitFor(() => {
       expect(thumbs[1]).toBeChecked()
@@ -292,7 +285,7 @@ describe('quantity stepper', () => {
     await open('/nft/nft_006')
     const nft = await fetchDetail('nft_006')
     const product = await productRegion(nft.name)
-    await user.click(product.getByRole('radio', { name: '1/10' })) // estoque 2 (< máx. por pedido 5)
+    await user.click(product.getByRole('radio', { name: '1/10' }))
 
     const plus = product.getByRole('button', { name: 'Aumentar quantidade' })
     await user.click(plus)
@@ -308,7 +301,7 @@ describe('quantity stepper', () => {
     const user = userEvent.setup()
     await open('/nft/nft_001')
     const product = await productRegion('Aurora Cibernética')
-    await user.click(product.getByRole('radio', { name: '1/10' })) // estoque 10, máx. 5
+    await user.click(product.getByRole('radio', { name: '1/10' }))
 
     const plus = product.getByRole('button', { name: 'Aumentar quantidade' })
     for (let i = 0; i < 8; i += 1) await user.click(plus)
@@ -331,7 +324,7 @@ describe('quantity stepper', () => {
     await user.click(product.getByRole('button', { name: 'Diminuir quantidade' }))
     expect(product.getByRole('status', { name: 'Quantidade' })).toHaveTextContent('3')
 
-    await user.click(product.getByRole('radio', { name: '1/50' })) // máx. 10: mantém
+    await user.click(product.getByRole('radio', { name: '1/50' }))
     expect(product.getByRole('status', { name: 'Quantidade' })).toHaveTextContent('3')
   })
 })
@@ -366,7 +359,7 @@ describe('add to cart', () => {
     await open('/nft/nft_006')
     const nft = await fetchDetail('nft_006')
     const product = await productRegion(nft.name)
-    await user.click(product.getByRole('radio', { name: '1/10' })) // estoque 2, já no carrinho
+    await user.click(product.getByRole('radio', { name: '1/10' }))
 
     await user.click(product.getByRole('button', { name: 'Comprar' }))
 
@@ -504,15 +497,16 @@ describe('related NFTs (CAT-5)', () => {
 })
 
 describe('share links', () => {
-  it('are inert and say they are unavailable, never a fake share', async () => {
+  it('are inert text, never a link or a fake share', async () => {
     await open('/nft/nft_001')
     const product = await productRegion('Aurora Cibernética')
 
     expect(product.getByText('Compartilhar este NFT:')).toBeVisible()
     expect(product.queryByRole('link', { name: /LinkedIn/ })).not.toBeInTheDocument()
-    expect(product.getByText('LinkedIn').closest('[data-coming-soon]')).toHaveTextContent(
-      'em breve',
-    )
+    expect(product.queryByRole('button', { name: /LinkedIn/ })).not.toBeInTheDocument()
+    const linkedin = product.getByText('LinkedIn').closest('[data-coming-soon]')
+    expect(linkedin).not.toBeNull()
+    expect(linkedin).not.toHaveTextContent(/em breve/i)
   })
 })
 

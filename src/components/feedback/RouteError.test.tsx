@@ -1,8 +1,10 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { AxiosError, AxiosHeaders } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NotFound } from './NotFound'
 import { renderWithRouter } from '@/test/render-with-router'
+import { normalizeAxiosError, type ApiError } from '@/lib/http/api-error'
 import { RouteError } from './RouteError'
 
 afterEach(() => {
@@ -18,6 +20,23 @@ describe('RouteError', () => {
     await screen.findByRole('alert')
 
     expect(consoleError).toHaveBeenCalledWith(expect.any(String), error)
+  })
+
+  it('never logs the request credentials carried by a failed HTTP call', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const config = {
+      headers: new AxiosHeaders({ Authorization: 'Bearer secret-token' }),
+      data: JSON.stringify({ password: 'hunter2' }),
+    }
+    const error = normalizeAxiosError(new AxiosError('failed', 'ERR_BAD_REQUEST', config))
+
+    await renderWithRouter(<RouteError error={error} reset={vi.fn()} />)
+    await screen.findByRole('alert')
+
+    const logged = consoleError.mock.calls.flat()
+    const cause = logged.find((value): value is ApiError => value instanceof Error)?.cause
+    expect(cause).not.toHaveProperty('config')
+    expect(String(cause)).not.toMatch(/secret-token|hunter2/)
   })
 
   it('uses neutral copy that does not blame the connection', async () => {

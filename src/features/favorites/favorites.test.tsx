@@ -40,7 +40,6 @@ function ApplyIntent({ nftId }: { nftId: string }) {
 
 const serverFavorites = () => request(FavoritesSchema, { url: '/me/favorites' })
 
-/** O que o PUT real faria no servidor: as respostas controladas dos testes precisam persistir também. */
 function persistFavorite(nftId: string): void {
   app.db.transaction((draft) => {
     const user = 'usr_a'
@@ -212,7 +211,6 @@ describe('useFavorite as an authenticated user', () => {
     )
     await user.click(button)
 
-    // A sessão vira outra e a limpeza do gerenciador remove o escopo de A antes da resposta chegar.
     act(() => {
       session.setState(OTHER_USER)
     })

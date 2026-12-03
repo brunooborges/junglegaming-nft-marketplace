@@ -1,14 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { qk } from '@/lib/query-keys'
-import { useRealtimeStatus } from '@/realtime'
+import { invalidateAfterTerminalOrder, useRealtimeStatus } from '@/realtime'
+import { clearCheckoutDraft } from './checkout-draft'
 import { orderQueryOptions, pendingOrdersQueryOptions } from './queries'
 
-/**
- * Pedido do usuário atual, com o polling de 3 s como contingência quando o tempo real está fora. Ao
- * virar terminal (por evento ou por polling) o carrinho e as listas de pedidos são relidos: os
- * itens comprados saem do carrinho (o redutor faz o mesmo no evento; aqui cobre o caminho do polling).
- */
 export function useOrder(userId: string, orderId: string) {
   const realtime = useRealtimeStatus()
   const queryClient = useQueryClient()
@@ -16,15 +11,8 @@ export function useOrder(userId: string, orderId: string) {
   const status = query.data?.status
   useEffect(() => {
     if (status !== 'confirmed' && status !== 'declined') return
-    void queryClient.invalidateQueries({ queryKey: qk.cart(qk.owner.user(userId)), exact: true })
-    void queryClient.invalidateQueries({ queryKey: [...qk.owner.user(userId), 'quote'] })
-    void queryClient.invalidateQueries({
-      predicate: ({ queryKey }) =>
-        queryKey[0] === 'user' &&
-        queryKey[1] === userId &&
-        queryKey[2] === 'orders' &&
-        typeof queryKey[3] === 'object',
-    })
+    invalidateAfterTerminalOrder(queryClient, userId)
+    clearCheckoutDraft(userId)
   }, [status, userId, queryClient])
   return query
 }

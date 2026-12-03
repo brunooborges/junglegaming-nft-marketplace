@@ -7,7 +7,6 @@ function isMobile(page: Page): boolean {
   return viewport !== null && viewport.width <= MOBILE_MAX_WIDTH
 }
 
-/** Só `outline` conta: um box-shadow qualquer (sombra decorativa) não é indicador de foco. */
 async function hasFocusIndicator(page: Page): Promise<boolean> {
   return page.evaluate(() => {
     const el = document.activeElement
@@ -21,7 +20,7 @@ interface FocusSnapshot {
   inTabBar: boolean
   inFooter: boolean
   label: string
-  /** Distância entre a base do elemento focado e o topo da tab bar (>= 0: não encoberto). */
+
   clearanceAboveTabBar: number
 }
 
@@ -104,8 +103,7 @@ test.describe('shell layout', () => {
 
     const copyright = page.getByText('© 2026 Kurio. Propriedade digital para todos.')
     await expect(copyright).toBeAttached()
-    // A troca da web font muda a altura da página depois do primeiro layout: espera as fontes e
-    // rola até o fim de novo até a posição estabilizar, em vez de medir um scroll antigo.
+
     await page.evaluate(() => document.fonts.ready)
     const bar = page.getByRole('navigation', { name: 'Navegação rápida' })
     await expect
@@ -207,7 +205,7 @@ test.describe('keyboard and focus', () => {
         reachedTabBar = true
       } else if (focus.inFooter) {
         footerStops++
-        // O navegador rola o elemento focado para a vista; aguarda a posição estabilizar.
+
         await expect
           .poll(async () => (await readFocus(page)).clearanceAboveTabBar, {
             message: `foco em "${focus.label}" encoberto pela tab bar`,
@@ -300,7 +298,6 @@ test.describe('motion', () => {
   test('skeleton shimmer animates by default and stops with prefers-reduced-motion', async ({
     page,
   }) => {
-    // Rota inexistente não usa skeleton; renderiza um bloco de teste com a mesma classe.
     await page.goto('/')
     await page.evaluate(() => {
       const probe = document.createElement('div')
@@ -337,7 +334,6 @@ test.describe('navigation announcements', () => {
     await page.goto('/')
     await expect(page.getByRole('main')).not.toBeFocused()
 
-    // Navegação cliente para a rota 404, via history do roteador.
     await page.evaluate(() => {
       history.pushState({}, '', '/rota-que-nao-existe')
       dispatchEvent(new PopStateEvent('popstate'))

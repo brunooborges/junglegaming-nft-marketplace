@@ -4,14 +4,12 @@ import { Link } from '@tanstack/react-router'
 import { CATALOG_ANCHOR_ID } from '../anchors'
 import { ART_PATHS, ART_SIZE, HERO_COPY } from '../home-content'
 
-/** Banner do desktop (Figma 70353:242): texto editorial à esquerda, obra à direita. Some abaixo de md. */
 export function Hero() {
   return (
     <section
       aria-label="Boas-vindas"
-      className="relative container-page hidden items-center gap-8 py-10 md:grid md:grid-cols-[1fr_minmax(0,24rem)] lg:mt-8 lg:grid-cols-[1fr_450px] lg:py-0"
+      className="relative container-page hidden items-center gap-8 md:mt-8 md:grid md:grid-cols-[1fr_minmax(0,24rem)] lg:grid-cols-[1fr_450px]"
     >
-      {/* Figma 70353:242: painel de 1200x450, texto com 40 px de recuo, obra de 450 px à direita. */}
       <div className="flex flex-col lg:self-start lg:pt-[43px] lg:pl-10">
         <p className="text-body/4 font-medium tracking-wordmark">{HERO_COPY.welcome}</p>
         <h2 className="mt-5 text-2xl/10 font-bold lg:mt-[9px] lg:text-display">

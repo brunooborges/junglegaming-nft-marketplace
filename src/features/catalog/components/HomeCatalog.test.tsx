@@ -1,17 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { NftListPage } from '@/contracts'
 import { setupMockServer } from '@/mocks/test/server'
-import { fetchNfts } from '../api'
+import { fetchFacets, fetchNfts } from '../api'
 import { formatPrice } from '../format-price'
+import { renderWithRouter } from '@/test/render-with-router'
 import { renderCatalog } from './catalog-test-utils'
+import { FiltersSheet } from './FiltersSheet'
 
 const { app, server } = setupMockServer()
 
 beforeAll(() => {
-  // jsdom não implementa o que o Radix Select usa para abrir a lista.
   Element.prototype.hasPointerCapture = () => false
   Element.prototype.releasePointerCapture = () => undefined
   Element.prototype.scrollIntoView = () => undefined
@@ -29,7 +30,6 @@ async function firstPage(query: Parameters<typeof fetchNfts>[0] = {}): Promise<N
   return fetchNfts(query)
 }
 
-/** Resposta controlada por teste: o handler só responde quando `release()` é chamado. */
 function gate() {
   let release: () => void = () => undefined
   const opened = new Promise<void>((resolve) => {
@@ -61,13 +61,14 @@ describe('first load', () => {
     expect(image).toHaveAttribute('height')
   })
 
-  it('has the anchors #busca (search field) and #catalogo (grid)', async () => {
+  it('has the #catalogo anchor around the grid and no search field anchor', async () => {
     await renderCatalog()
 
     await waitFor(() => {
       expect(gridItems()).toHaveLength(12)
     })
-    expect(document.getElementById('busca')).toBe(screen.getByRole('searchbox'))
+    expect(document.getElementById('busca')).toBeNull()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(document.getElementById('catalogo')).toContainElement(
       screen.getByRole('list', { name: 'NFTs do catálogo' }),
     )
@@ -79,21 +80,14 @@ describe('first load', () => {
     expect(await screen.findByText('64 NFTs encontrados')).toBeInTheDocument()
   })
 
-  it('focuses the search field when the URL hash is #busca', async () => {
+  it('renders no search field and takes no focus even with the #busca hash', async () => {
     await renderCatalog({}, { path: '/#busca' })
-
-    await waitFor(() => {
-      expect(screen.getByRole('searchbox')).toHaveFocus()
-    })
-  })
-
-  it('does not steal the focus without the #busca hash', async () => {
-    await renderCatalog()
 
     await waitFor(() => {
       expect(gridItems()).toHaveLength(12)
     })
-    expect(screen.getByRole('searchbox')).not.toHaveFocus()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(document.body).toHaveFocus()
   })
 })
 
@@ -153,9 +147,15 @@ describe('filters', () => {
     expect(screen.getByText('Preço: 0.02 - 12.30 ETH')).toBeInTheDocument()
 
     const maxThumb = screen.getByRole('slider', { name: 'Preço máximo' })
+    expect(maxThumb).toHaveAttribute('aria-valuetext', '12.30 ETH')
     maxThumb.focus()
     await user.keyboard('{ArrowLeft}')
     expect(screen.getByText('Preço: 0.02 - 12.29 ETH')).toBeInTheDocument()
+    expect(maxThumb).toHaveAttribute('aria-valuetext', '12.29 ETH')
+    expect(screen.getByRole('slider', { name: 'Preço mínimo' })).toHaveAttribute(
+      'aria-valuetext',
+      '0.02 ETH',
+    )
     expect(onSearchChange).not.toHaveBeenCalled()
     await user.click(apply)
 
@@ -165,7 +165,6 @@ describe('filters', () => {
 
 describe('tabs, sort and pagination', () => {
   it('renders the tabs as links to the tab URL and marks the current one', async () => {
-    // A URL do histórico acompanha a busca: o roteador marca como ativo o link igual a ela.
     await renderCatalog({ tab: 'new' }, { path: '/?tab=new' })
     const nav = await screen.findByRole('navigation', { name: 'Seções do catálogo' })
 
@@ -241,41 +240,28 @@ describe('tabs, sort and pagination', () => {
   })
 })
 
-describe('search', () => {
-  it('debounces typing and commits the trimmed text with replace', async () => {
-    const user = userEvent.setup()
-    const { onSearchChange } = await renderCatalog({ page: 2 })
-    const field = await screen.findByRole('searchbox')
-
-    await user.type(field, ' ape ')
-    expect(onSearchChange).not.toHaveBeenCalled()
-
-    await waitFor(() => {
-      expect(onSearchChange).toHaveBeenCalledTimes(1)
-    })
-    expect(onSearchChange).toHaveBeenCalledWith({ q: 'ape' }, { replace: true })
-  })
-
-  it('commits at once on Enter', async () => {
-    const user = userEvent.setup()
-    const { onSearchChange } = await renderCatalog()
-    const field = await screen.findByRole('searchbox')
-
-    await user.type(field, 'macaco{Enter}')
-
-    expect(onSearchChange).toHaveBeenCalledWith({ q: 'macaco' }, { replace: true })
-  })
-
-  it('filters the results by name, creator or collection', async () => {
-    const user = userEvent.setup()
-    await renderCatalog()
-    const field = await screen.findByRole('searchbox')
-
-    await user.type(field, 'Aurora Cibernética{Enter}')
+describe('search from the URL', () => {
+  it('filters the results by the q param without rendering a search field', async () => {
+    const { onSearchChange } = await renderCatalog({ q: 'Aurora Cibernética' })
 
     await waitFor(() => {
       expect(cardNames()).toEqual(['Aurora Cibernética'])
     })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(onSearchChange).not.toHaveBeenCalled()
+  })
+
+  it('matches the q param against the creator and the collection too', async () => {
+    const page = await firstPage()
+    const [first] = page.items
+    if (first === undefined) throw new Error('catálogo sem itens')
+    const byCreator = await firstPage({ q: first.creator.name })
+    await renderCatalog({ q: first.creator.name })
+
+    await waitFor(() => {
+      expect(cardNames()).toEqual(byCreator.items.map((nft) => nft.name))
+    })
+    expect(cardNames()).toContain(first.name)
   })
 })
 
@@ -407,7 +393,7 @@ describe('background refresh (keepPreviousData) and stale responses', () => {
       expect(cardNames()).toEqual(newer.items.map((nft) => nft.name))
     })
     gates.price_asc.release()
-    // Dá tempo de a resposta antiga ser processada: ela não pode trocar a grade.
+
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(cardNames()).toEqual(newer.items.map((nft) => nft.name))
@@ -416,16 +402,26 @@ describe('background refresh (keepPreviousData) and stale responses', () => {
 })
 
 describe('filters sheet (below the desktop breakpoint)', () => {
-  it('opens the same filters in a dialog, applies a collection and closes with the button', async () => {
-    const user = userEvent.setup()
-    const { onSearchChange } = await renderCatalog()
+  it('has no filters button in the catalog now that the search field is gone', async () => {
+    await renderCatalog()
     await screen.findByRole('checkbox', { name: /Música/ })
 
-    await user.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect(screen.queryByRole('button', { name: 'Filtros' })).not.toBeInTheDocument()
+  })
+
+  it('opens the same filters in a dialog, applies a collection and closes with the button', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const data = await fetchFacets()
+    await renderWithRouter(
+      <FiltersSheet search={{}} facets={{ status: 'success', data }} onChange={onChange} />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Filtros' }))
     const dialog = await screen.findByRole('dialog', { name: 'Filtros' })
     await user.click(within(dialog).getByRole('checkbox', { name: /Fotografia/ }))
 
-    expect(onSearchChange).toHaveBeenLastCalledWith({ collections: ['fotografia'] }, undefined)
+    expect(onChange).toHaveBeenLastCalledWith({ collections: ['fotografia'] })
     await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -443,11 +439,28 @@ describe('filters sheet (below the desktop breakpoint)', () => {
 
 describe('inert mode (background of the login dialog)', () => {
   it('renders the default catalog without a search handler and without stealing the focus', async () => {
-    const { onSearchChange } = await renderCatalog({}, { controlled: false })
+    await renderCatalog({}, { controlled: false })
 
     await waitFor(() => {
       expect(gridItems()).toHaveLength(12)
     })
-    expect(onSearchChange).not.toHaveBeenCalled()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('ignores filter and search interactions: nothing navigates and the filters stay as they were', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderCatalog({}, { controlled: false })
+    await waitFor(() => {
+      expect(gridItems()).toHaveLength(12)
+    })
+    const before = router.state.location.href
+
+    const musica = await screen.findByRole('checkbox', { name: /Música/ })
+    await user.click(musica)
+
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(musica).not.toBeChecked()
+    expect(router.state.location.href).toBe(before)
+    expect(gridItems()).toHaveLength(12)
   })
 })

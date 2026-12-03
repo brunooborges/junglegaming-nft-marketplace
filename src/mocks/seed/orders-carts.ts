@@ -5,8 +5,6 @@ import { ORD_A_TX_HASH, SEED_EPOCH_MS } from './constants'
 import { daysAgoIso } from './nft-factory'
 import { buildWallets } from './users'
 
-/** Pedido confirmado de A (`ord_a_0001`) e o carrinho de B. */
-
 const SETTLE_MS = 3000
 
 export function buildSeedOrders(nfts: Record<string, NftRecord>): OrderRecord[] {

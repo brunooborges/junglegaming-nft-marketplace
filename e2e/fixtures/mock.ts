@@ -2,16 +2,6 @@ import { test as base, expect, type Page } from '@playwright/test'
 import type { MockState, NftDetail, Order } from '../../src/contracts'
 import type { ScenarioId } from '../../src/mocks/scenarios/ids'
 
-/**
- * Fixture do servidor mock. O Service Worker só intercepta requisições da PÁGINA, então todo
- * controle passa por `page.evaluate(fetch(...))` (nunca `page.request`). Os ids de cenário e as
- * fixtures públicas vêm de `src/mocks` por caminho relativo: fonte única, nada é copiado.
- *
- * Por teste: abre `/`, espera `window.__mock.ready` e chama `POST /api/__mock/reset` com a opção
- * `scenarios`. Atenção: `page.clock.pauseAt` congela o `delay()` do MSW; use `fastForward`/`runFor`
- * ou um cenário sem latência.
- */
-
 export { PUBLIC_FIXTURES } from '../../src/mocks/seed/constants'
 export type { ScenarioId } from '../../src/mocks/scenarios/ids'
 
@@ -73,13 +63,13 @@ export interface MockControl {
   ) => Promise<Order>
   disconnectConnection: (connectionId: string) => Promise<void>
   expireSessions: (userId?: string) => Promise<void>
-  /** MOCK-7: reemite o último envelope (do tipo dado) com o mesmo `eventId`. */
+
   duplicateLast: (type?: string) => Promise<void>
-  /** MOCK-8: `nft.updated` com `version − 1` e o snapshot anterior. */
+
   staleNft: (nftId: string) => Promise<void>
-  /** MOCK-9: o servidor mock fecha os sockets e recusa reconexão por `blockReconnectMs`. */
+
   disconnectSockets: (blockReconnectMs?: number) => Promise<void>
-  /** `fetch` da página (passa pelo Service Worker), para asserções sobre o REST do mock. */
+
   fetchApi: <T = unknown>(
     path: string,
     init?: { method?: string; body?: unknown; headers?: Record<string, string> },
@@ -132,7 +122,6 @@ function createControl(page: Page): MockControl {
 const START_TIMEOUT_MS = 10_000
 const pageErrors = new WeakMap<Page, string[]>()
 
-/** Guarda erros de console e exceções da página para explicar uma falha de inicialização. */
 function collectPageErrors(page: Page): void {
   const messages: string[] = []
   pageErrors.set(page, messages)
@@ -144,10 +133,6 @@ function collectPageErrors(page: Page): void {
   })
 }
 
-/**
- * Espera o worker, os cenários da URL e `window.__mock` (o sinal `ready`). Sem `ready` em 10 s
- * falha com o motivo (erros da página) em vez de esperar o timeout geral do teste.
- */
 export async function waitForMock(page: Page): Promise<void> {
   try {
     await page.waitForFunction(
@@ -163,7 +148,6 @@ export async function waitForMock(page: Page): Promise<void> {
 }
 
 export const test = base.extend<{ scenarios: ScenarioId[]; mock: MockControl }>({
-  /** Cenários ativos durante o teste (padrão: nenhum = `default`). Use `test.use({ scenarios })`. */
   scenarios: [[], { option: true }],
 
   mock: [

@@ -17,14 +17,12 @@ export interface AuthApiActions {
   logout: SessionManager['logout']
 }
 
-/** Estado da sessão (reativo) e as ações de login, cadastro e logout. */
 export function useAuth(): SessionState & AuthApiActions {
   const manager = useSessionManager()
   const state = useSyncExternalStore(manager.subscribe, manager.getState)
   return { ...state, login: manager.login, register: manager.register, logout: manager.logout }
 }
 
-/** Usuário da sessão (nome e avatar do header); `null` para visitante ou enquanto carrega. */
 export function useSessionUser(): User | null {
   const { status } = useAuth()
   const { data } = useQuery({ ...sessionQueryOptions(), enabled: status === 'authenticated' })

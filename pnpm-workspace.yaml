@@ -1,2 +1,4 @@
 allowBuilds:
   msw: false
+overrides:
+  ws: '>=8.23.1'

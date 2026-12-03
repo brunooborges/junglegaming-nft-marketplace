@@ -10,12 +10,6 @@ import type * as ApiModule from './api'
 import { fetchProfile } from './api'
 import { ProfilePage } from './components/ProfilePage'
 
-/**
- * O XHR do jsdom não entrega `multipart/form-data` ao msw/node (mesma limitação de
- * `mocks/handlers/profile.test.ts`). O envio real com `FormData` roda no e2e; aqui o upload usa o
- * adaptador `fetch` do Axios com o corpo multipart montado à mão, pelo mesmo cliente (interceptors
- * e normalização de erros incluídos).
- */
 vi.mock('./api', async (importOriginal) => {
   const original = await importOriginal<typeof ApiModule>()
   const { request } = await import('@/lib/http/client')
@@ -25,7 +19,6 @@ vi.mock('./api', async (importOriginal) => {
   return {
     ...original,
     uploadAvatar: async (file: File) => {
-      // Via data URL: o `ArrayBuffer` do FileReader do jsdom é de outro realm e `new Uint8Array` o ignora.
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => {
@@ -57,7 +50,7 @@ vi.mock('./api', async (importOriginal) => {
         url: '/me/profile/avatar',
         data: body,
         headers: { 'Content-Type': `multipart/form-data; boundary=${BOUNDARY}` },
-        // `fetch` do Node só entende URL absoluta.
+
         baseURL: `${window.location.origin}/api`,
         adapter: 'fetch',
       })
@@ -72,7 +65,6 @@ const kit = setupMockServer()
 const { app, identity, server } = kit
 const ANA = PUBLIC_FIXTURES.users.a
 
-/** Faz o papel do cabeçalho: mostra o nome da sessão, que o perfil precisa manter em dia. */
 function SessionProbe() {
   const user = useSessionUser()
   return (
@@ -111,7 +103,6 @@ afterEach(() => {
 })
 
 function pngFile(name = 'avatar.png', type = 'image/png', size = 0): File {
-  // Assinatura PNG: o mock também confere os bytes, não só o tipo declarado.
   const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
   const file = new File([bytes], name, { type })
   return size === 0 ? file : Object.defineProperty(file, 'size', { value: size })
@@ -285,6 +276,38 @@ describe('ProfilePage', () => {
       await waitFor(() => {
         expect(screen.getByLabelText('Sessão')).toHaveTextContent('Ana Ribeiro|')
       })
+    })
+
+    it('revokes the preview object URL when the form unmounts mid-upload', async () => {
+      const created = vi.fn(() => 'blob:kurio-preview')
+      const revoked = vi.fn()
+      const originalCreate: unknown = Reflect.get(URL, 'createObjectURL')
+      const originalRevoke: unknown = Reflect.get(URL, 'revokeObjectURL')
+      Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked })
+      let release: () => void = () => undefined
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      server.use(
+        http.put('*/api/me/profile/avatar', async () => {
+          await gate
+          return HttpResponse.json({}, { status: 500 })
+        }),
+      )
+      try {
+        const user = userEvent.setup()
+        const { unmount } = await renderProfile()
+
+        await user.upload(screen.getByLabelText('Arquivo do avatar'), pngFile())
+        expect(created).toHaveBeenCalledTimes(1)
+        expect(revoked).not.toHaveBeenCalled()
+        unmount()
+
+        expect(revoked).toHaveBeenCalledWith('blob:kurio-preview')
+      } finally {
+        release()
+        Object.assign(URL, { createObjectURL: originalCreate, revokeObjectURL: originalRevoke })
+      }
     })
 
     it('shows the server error when the bytes are not an image', async () => {

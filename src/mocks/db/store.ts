@@ -7,17 +7,13 @@ import type { MockDbState } from './types'
 export type EmitChange = (change: DbChange) => void
 
 export interface MockDb {
-  /** Estado confirmado atual. Tratar como imutável; para mudar, use `transaction`. */
   read: () => MockDbState
-  /**
-   * Roda `fn` sobre um clone do estado. Sucesso: troca a referência, persiste e só então publica
-   * as mudanças. Exceção: descarta o rascunho (nada é persistido nem publicado).
-   */
+
   transaction: <T>(fn: (draft: MockDbState, emit: EmitChange) => T) => T
-  /** Restaura a seed (byte a byte) e invalida timers pendentes (`generation` muda). */
+
   reset: () => void
   subscribe: (listener: DbListener) => () => void
-  /** Muda a cada `reset`: timers capturam o valor e viram no-op se ele mudou. */
+
   generation: () => number
   serialize: () => string
 }

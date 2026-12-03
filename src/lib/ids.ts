@@ -5,10 +5,6 @@ function toHex(byte: number): string {
   return byte.toString(16).padStart(2, '0')
 }
 
-/**
- * UUID v4. `crypto.randomUUID` só existe em contextos seguros (HTTPS/localhost); em HTTP puro
- * (por exemplo, preview na rede local) cai para `getRandomValues`.
- */
 export function uuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
 

@@ -1,4 +1,3 @@
-/** Aviso de sessão expirada (`?reason=expired`). `role="alert"`: é anunciado ao abrir a tela. */
 export function ExpiredNotice() {
   return (
     <p

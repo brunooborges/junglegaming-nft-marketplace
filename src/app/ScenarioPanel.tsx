@@ -1,20 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MockStateSchema, type MockState, type ScenarioId } from '@/contracts'
+import { MockStateSchema, type MockState, type ScenarioId } from '@/contracts/mock-control'
 import { request, requestNoContent } from '@/lib/http/client'
-
-/**
- * Painel de dev do servidor mock. Só fala HTTP com os endpoints MOCK-1..3 (`GET
- * /__mock/state`, `PUT /__mock/scenarios`, `POST /__mock/reset`) pelo cliente HTTP do app; nunca
- * importa `src/mocks`. Montado por `DevScenarios`, que o exclui do build de produção.
- */
 
 const DEFAULT_SCENARIO: ScenarioId = 'default'
 
-/**
- * `localStorage[HIDE_KEY] = 'hidden'` esconde o painel (capturas de comparação visual, `pnpm
- * visual:compare`). Sem a chave o painel aparece.
- */
 const HIDE_KEY = 'kurio-dev-panel'
 
 function isHiddenByStorage(): boolean {
@@ -42,10 +32,9 @@ function reloadPage() {
 }
 
 const PANEL_BUTTON =
-  'rounded-md border border-border-soft px-3 py-1.5 text-xs text-text-primary hover:bg-surface-raised disabled:opacity-50'
+  'rounded-md border border-border-soft px-3 py-1.5 text-xs text-text-primary hover:bg-surface-raised aria-disabled:opacity-50'
 
 export interface ScenarioPanelProps {
-  /** Chamado depois de um reset (MOCK-1): os dados mudaram, então o padrão recarrega a página. */
   onReset?: () => void
 }
 
@@ -89,7 +78,6 @@ export function ScenarioPanel({ onReset = reloadPage }: ScenarioPanelProps) {
     [],
   )
 
-  // Escape recolhe o painel (e devolve o foco ao botão) só quando o foco está dentro dele.
   useEffect(() => {
     if (!open) return
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -110,10 +98,14 @@ export function ScenarioPanel({ onReset = reloadPage }: ScenarioPanelProps) {
   }
 
   function toggleScenario(id: ScenarioId, enabled: boolean) {
-    if (!state) return
+    if (!state || busy) return
     const active = state.scenarios.filter((current) => current !== id)
     const next = enabled ? [...active, id] : active
     void run(() => putScenarios(next), refresh)
+  }
+
+  function resetWith(scenarios: ScenarioId[] | undefined) {
+    if (!busy) void run(() => postReset(scenarios), onReset)
   }
 
   const active = state?.scenarios ?? []
@@ -121,7 +113,6 @@ export function ScenarioPanel({ onReset = reloadPage }: ScenarioPanelProps) {
 
   if (hidden) return null
 
-  // Portal no <body>: o painel é ferramenta de dev, não parte da casca da página (1440 px).
   return createPortal(
     <div
       className="fixed top-24 right-2 z-50 flex flex-col-reverse items-end gap-2 md:top-auto md:right-auto md:bottom-4 md:left-4 md:flex-col md:items-start"
@@ -154,7 +145,7 @@ export function ScenarioPanel({ onReset = reloadPage }: ScenarioPanelProps) {
           )}
 
           {choices.length > 0 && (
-            <fieldset className="flex flex-col gap-1.5" disabled={busy}>
+            <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1 text-text-secondary">Cenários</legend>
               {choices.map((id) => (
                 <label key={id} className="flex cursor-pointer items-center gap-2">
@@ -162,6 +153,7 @@ export function ScenarioPanel({ onReset = reloadPage }: ScenarioPanelProps) {
                     type="checkbox"
                     name={id}
                     checked={active.includes(id)}
+                    aria-disabled={busy}
                     onChange={(event) => {
                       toggleScenario(id, event.target.checked)
                     }}
@@ -177,16 +169,20 @@ export function ScenarioPanel({ onReset = reloadPage }: ScenarioPanelProps) {
             <button
               type="button"
               className={PANEL_BUTTON}
-              disabled={busy}
-              onClick={() => void run(() => postReset(), onReset)}
+              aria-disabled={busy}
+              onClick={() => {
+                resetWith(undefined)
+              }}
             >
               Restaurar dados
             </button>
             <button
               type="button"
               className={PANEL_BUTTON}
-              disabled={busy}
-              onClick={() => void run(() => postReset([DEFAULT_SCENARIO]), onReset)}
+              aria-disabled={busy}
+              onClick={() => {
+                resetWith([DEFAULT_SCENARIO])
+              }}
             >
               Restaurar tudo (padrão)
             </button>

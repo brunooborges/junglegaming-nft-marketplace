@@ -1,12 +1,10 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 
 interface MaskIconProps {
-  /** URL of a single-color SVG; only its alpha is used so the icon follows `currentColor`. */
   src: string
   className?: string
 }
 
-/** Decorative icon painted with `currentColor` through a CSS mask, so states stay token-driven. */
 export function MaskIcon({ src, className }: MaskIconProps) {
   const mask = `url("${src}") center / contain no-repeat`
   return (

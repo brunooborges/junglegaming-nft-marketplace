@@ -1,10 +1,5 @@
 import { PUBLIC_FIXTURES, expect, test, waitForMock } from './fixtures/mock'
 
-/**
- * Servidor mock: cenário por URL, reset, fixture por teste, offline. Roda no build de
- * demonstração (`pnpm build:demo`), apenas no projeto desktop (`testIgnore` nos demais em playwright.config.ts): o servidor mock não depende de viewport.
- */
-
 const DB_KEY = 'kurio-mock:db:v1'
 
 interface Listing {
@@ -82,8 +77,6 @@ test.describe('opção scenarios do fixture', () => {
 
 test.describe('cenários reprodutíveis', () => {
   test('flaky-then-ok repete a mesma sequência depois de cada reset', async ({ page, mock }) => {
-    // O reset derruba os sockets; na reconexão o catálogo ativo refaz GET /nfts e consumiria
-    // uma das falhas contadas. A página de detalhe não mantém listas do catálogo ativas.
     await page.goto('/nft/nft_001')
     await waitForMock(page)
     const run = async (): Promise<number[]> => {

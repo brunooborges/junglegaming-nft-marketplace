@@ -15,7 +15,6 @@ import type { CatalogSearch } from '../search'
 import type { FacetsState } from './facets-state'
 import { FiltersPanel } from './FiltersPanel'
 
-/** `lg` do Tailwind: daí em diante os filtros ficam na barra lateral. */
 const DESKTOP_QUERY = '(min-width: 64rem)'
 
 interface FiltersSheetProps {
@@ -24,16 +23,10 @@ interface FiltersSheetProps {
   onChange: (next: CatalogSearch) => void
 }
 
-/**
- * Filtros abaixo do desktop: botão (ícone de filtro do Figma) que abre o mesmo `FiltersPanel` num
- * Sheet à esquerda. O conteúdo só entra no DOM com o Sheet aberto, então não há controles duplicados;
- * se a janela crescer até lg com ele aberto, ele fecha e a barra lateral assume.
- */
 export function FiltersSheet({ search, facets, onChange }: FiltersSheetProps) {
   const [isOpen, setIsOpen] = useState(false)
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
-  // Ajuste durante a renderização (padrão do React): ao chegar em lg o Sheet fecha sem efeito extra.
   if (isDesktop && isOpen) setIsOpen(false)
 
   return (

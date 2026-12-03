@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { checkoutDraftKey } from '@/features/auth'
 import { ORD_A_TX_HASH } from '@/mocks/seed/constants'
 import { setupMockServer } from '@/mocks/test/server'
 import { orderBody, place, prepare } from '@/mocks/test/orders-kit'
@@ -13,8 +14,14 @@ import { OrderPage } from './components/OrderPage'
 const kit = setupMockServer()
 const { app, identity, server } = kit
 
+beforeEach(() => {
+  sessionStorage.clear()
+})
+
 afterEach(() => {
+  server.events.removeAllListeners()
   setViewport('mobile')
+  sessionStorage.clear()
 })
 
 async function renderOrder(orderId: string, user: 'a' | 'b' = 'a') {
@@ -25,7 +32,6 @@ async function renderOrder(orderId: string, user: 'a' | 'b' = 'a') {
   })
 }
 
-/** Cria um pedido pendente de verdade pelo `POST /orders` do mock (usuária A, carteira principal). */
 async function pendingOrder(): Promise<string> {
   identity.loginAs('a')
   const setup = await prepare()
@@ -44,7 +50,7 @@ describe('OrderPage', () => {
     expect(screen.getByTestId('tx-hash')).toHaveTextContent(ORD_A_TX_HASH)
     expect(screen.getByText('MetaMask')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Continuar explorando' })).toBeVisible()
-    // Sem rota de explorador: o hash é texto, nunca um link quebrado.
+
     expect(screen.queryByRole('link', { name: /Etherscan|explorador/i })).toBeNull()
   })
 
@@ -148,4 +154,71 @@ describe('OrderPage', () => {
       expect(screen.getByTestId('tx-hash')).toBeVisible()
     })
   })
+
+  it('renders nothing and never asks for the order as a guest after the logout', async () => {
+    const requests: string[] = []
+    const { session } = await renderOrder('ord_a_0001')
+    await screen.findByTestId('tx-hash')
+    server.events.on('request:start', ({ request }) => {
+      requests.push(`${request.method} ${new URL(request.url).pathname}`)
+    })
+
+    act(() => {
+      session.setState({ status: 'guest', identity: null })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('tx-hash')).toBeNull()
+    })
+    expect(screen.queryByRole('status', { name: 'Carregando pedido' })).toBeNull()
+    expect(requests.filter((request) => request.includes('/orders'))).toEqual([])
+  })
+})
+
+describe('OrderPage and the checkout draft', () => {
+  const draft = JSON.stringify({
+    version: 1,
+    form: {
+      displayName: 'Ana',
+      username: 'ana',
+      profileName: 'Ana',
+      email: 'ana@kurio.test',
+      ensName: 'ana.eth',
+      referralCode: 'KURIO-2026',
+      note: '',
+      network: '',
+      address: '',
+      secondaryEnsOrAddress: '',
+      walletType: '',
+    },
+    walletId: null,
+    useOther: false,
+    attempt: null,
+  })
+
+  it('clears the draft (personal data) once the order is confirmed', async () => {
+    sessionStorage.setItem(checkoutDraftKey('usr_a'), draft)
+    await renderOrder('ord_a_0001')
+
+    await screen.findByTestId('tx-hash')
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem(checkoutDraftKey('usr_a'))).toBeNull()
+    })
+  })
+
+  it('keeps the draft while the order is pending and clears it when declined', async () => {
+    const id = await pendingOrder()
+    sessionStorage.setItem(checkoutDraftKey('usr_a'), draft)
+    await renderOrder(id)
+    await screen.findByRole('heading', { name: 'Aguardando confirmação' })
+    expect(sessionStorage.getItem(checkoutDraftKey('usr_a'))).toBe(draft)
+
+    app.control.settleOrder(id, { status: 'declined', declineReason: 'risk_declined' })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pedido recusado' }, { timeout: 6000 }),
+    ).toBeVisible()
+    expect(sessionStorage.getItem(checkoutDraftKey('usr_a'))).toBeNull()
+  }, 10_000)
 })

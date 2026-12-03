@@ -1,19 +1,14 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { RadioGroup } from 'radix-ui'
 import { useState } from 'react'
 import type { ImageRef } from '@/contracts'
 
 interface GalleryProps {
   images: readonly ImageRef[]
-  /** Desktop: miniaturas à esquerda (lg+) e imagem em cartão. Mobile: imagem cheia e miniaturas abaixo. */
+
   layout: 'desktop' | 'mobile'
 }
 
-/**
- * Galeria operável por teclado: as miniaturas são um grupo de rádio (Tab entra no grupo, as setas
- * movem e escolhem, como o Radix implementa) e a imagem principal acompanha a escolhida. Com uma só
- * imagem não há faixa de miniaturas (um rádio sozinho seria ruído).
- */
 export function Gallery({ images, layout }: GalleryProps) {
   const [index, setIndex] = useState(0)
   const current = images[Math.min(index, images.length - 1)]
@@ -21,7 +16,6 @@ export function Gallery({ images, layout }: GalleryProps) {
   const isDesktop = layout === 'desktop'
 
   return (
-    // `flex-col-reverse`: as miniaturas vêm primeiro no DOM (ordem de Tab) e aparecem abaixo da imagem.
     <div
       className={cn(
         'flex gap-4',
@@ -47,8 +41,7 @@ export function Gallery({ images, layout }: GalleryProps) {
               key={`${image.src}-${String(position)}`}
               value={String(position)}
               aria-label={`Imagem ${String(position + 1)} de ${String(images.length)}`}
-              // Seleção segue o foco (padrão de rádio do WAI-ARIA): o Radix só marca o item se a tecla
-              // ainda estiver apertada quando o foco chega, o que falha num toque rápido de seta.
+
               onFocus={() => {
                 setIndex(position)
               }}

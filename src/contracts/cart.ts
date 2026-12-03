@@ -13,8 +13,6 @@ import {
   VersionSchema,
 } from './common'
 
-/** Carrinho (docs/contracts.md §3 "Carrinho" e §4.4). */
-
 export const CartIssueCodeSchema = z.enum([
   'PRICE_CHANGED',
   'OUT_OF_STOCK',
@@ -49,15 +47,15 @@ export const CartItemSchema = z.object({
     version: VersionSchema,
   }),
   edition: z.object({ label: EditionLabelSchema, maxPerOrder: z.number().int().min(1) }),
-  /** Preço atual da edição. */
+
   unitPrice: DecimalStringSchema.nullable(),
-  /** Preço no momento da inclusão. */
+
   priceAtAdd: DecimalStringSchema,
-  /** Estoque atual da edição. */
+
   available: NonNegativeIntSchema,
-  /** Linha em pedido pendente: não editável. */
+
   lockedByOrderId: IdSchema.nullable(),
-  /** Calculadas no servidor a cada leitura; linhas travadas não geram issues. */
+
   issues: z.array(CartIssueSchema),
   addedAt: IsoDateTimeSchema,
 })
@@ -66,12 +64,12 @@ export type CartItem = z.infer<typeof CartItemSchema>
 export const CartSchema = z.object({
   id: IdSchema,
   owner: z.object({ type: z.enum(['user', 'guest']), id: IdSchema }),
-  /** Ordem: `addedAt` crescente. */
+
   items: z.array(CartItemSchema),
   couponCode: z.string().nullable(),
-  /** Soma das quantidades. */
+
   itemCount: NonNegativeIntSchema,
-  /** 0 = carrinho inexistente. */
+
   version: CartVersionSchema,
   updatedAt: IsoDateTimeSchema,
 })
@@ -91,8 +89,6 @@ export const MergeResultSchema = z.object({
 })
 export type MergeResult = z.infer<typeof MergeResultSchema>
 
-// ---- Requisições
-
 export const AddCartItemRequestSchema = z.object({
   nftId: IdSchema,
   editionId: IdSchema,
@@ -100,7 +96,6 @@ export const AddCartItemRequestSchema = z.object({
 })
 export type AddCartItemRequest = z.infer<typeof AddCartItemRequestSchema>
 
-/** `quantity` mínimo 1: para remover use `DELETE`. */
 export const UpdateCartItemRequestSchema = z.object({ quantity: QuantitySchema })
 export type UpdateCartItemRequest = z.infer<typeof UpdateCartItemRequestSchema>
 

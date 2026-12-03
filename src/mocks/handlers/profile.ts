@@ -73,7 +73,6 @@ async function readAvatar(ctx: RouteContext): Promise<Blob> {
   return new Blob([file.bytes], { type: file.type })
 }
 
-/** PRF-1..PRF-5 (contracts §4.8). */
 export function profileHandlers(app: MockApp) {
   const { db } = app
   const nowIso = (ctx: RouteContext): string => new Date(ctx.nowMs).toISOString()

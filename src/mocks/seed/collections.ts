@@ -1,6 +1,5 @@
 import type { CollectionSlug, Network } from '@/contracts'
 
-/** As 9 coleções do filtro do Figma, com contagem global estática. Soma = 64. */
 export interface CollectionSeed {
   slug: CollectionSlug
   name: string
@@ -31,7 +30,6 @@ export const CHAINS: readonly { id: Network; name: string; count: number }[] = [
   { id: 'solana', name: 'Solana', count: 14 },
 ]
 
-/** Nomes das obras por coleção; o primeiro de cada lista é o NFT de referência. */
 export const NFT_NAMES: Record<CollectionSlug, readonly string[]> = {
   'arte-digital': [
     'Aurora Cibernética',

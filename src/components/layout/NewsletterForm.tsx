@@ -7,10 +7,6 @@ const emailSchema = z.email()
 
 type Feedback = { kind: 'invalid' } | { kind: 'unavailable' } | null
 
-/**
- * Newsletter signup is out of scope: there is no endpoint, so the form validates the
- * address and then says plainly that nothing was sent. It never shows a success state.
- */
 export function NewsletterForm() {
   const inputId = useId()
   const errorId = useId()
@@ -45,15 +41,9 @@ export function NewsletterForm() {
           Enviar
         </Button>
       </div>
-      {/* Live regions are mounted up front and only their text changes: a region inserted together
-          with its content is not reliably announced. Empty, they take no space (not-empty:mt-3). */}
+
       <p id={errorId} role="alert" className="text-caption text-destructive not-empty:mt-3">
         {isInvalid ? 'Informe um e-mail válido.' : null}
-      </p>
-      <p role="status" aria-live="polite" className="text-caption text-text-accent not-empty:mt-3">
-        {feedback?.kind === 'unavailable'
-          ? 'Newsletter indisponível nesta demonstração. Seu e-mail não foi enviado.'
-          : null}
       </p>
       <p className="mt-3 text-caption text-text-secondary">
         Receba lançamentos selecionados, histórias de criadores e novidades do mercado.

@@ -28,7 +28,6 @@ function ownerKeyOf(ctx: RouteContext): string {
   return key
 }
 
-/** CART-1..CART-7 (contracts §4.4). Toda mutação incrementa `Cart.version`. */
 export function cartHandlers(app: MockApp) {
   const { db } = app
   const nowIso = (ctx: RouteContext): string => new Date(ctx.nowMs).toISOString()

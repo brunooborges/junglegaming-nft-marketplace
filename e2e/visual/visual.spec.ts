@@ -6,24 +6,6 @@ import { PNG } from 'pngjs'
 import { ana, guestHeaders, loginAndGo } from '../fixtures/flow'
 import { PUBLIC_FIXTURES, waitForMock } from '../fixtures/mock'
 
-/**
- * Comparação visual com os quadros do Figma (`pnpm visual:compare`, ver playwright.visual.config.ts).
- *
- * Para cada tela: abre a rota no build de demonstração (seed determinística, mock reiniciado),
- * captura a página em 2x e a compara com o quadro exportado do Figma (`<tela>.png` em
- * `VISUAL_REFERENCE_DIR`, padrão `design/figma-reference/`; os PNG não são versionados e a tela
- * é ignorada, com aviso, quando o arquivo não existe). Saída por tela em
- * `reports/visual-qa/<tela>/`: `ours.png`, `reference.png`,
- * `diff.png` (2x), `side-by-side.png` (nossa | Figma, em 1x) e `result.json`; o resumo com o
- * percentual de diferença de todas as telas fica em `visual-qa/summary.md`.
- *
- * Regras da comparação:
- * - O quadro do Figma é a régua: nossa captura é recortada (ou completada com magenta, que conta
- *   como diferença) para a altura do quadro. No mobile o quadro é uma tela (414x896): capturamos só
- *   a viewport. No desktop capturamos a página inteira.
- * - Limiar do pixelmatch 0,1 com antialiasing ignorado; o percentual é sobre todos os pixels do quadro.
- */
-
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const REFERENCE_DIR = path.resolve(
   ROOT,
@@ -34,9 +16,9 @@ const SCALE = 2
 const DESKTOP_WIDTH = 1440
 const MOBILE_WIDTH = 414
 const MOBILE_HEIGHT = 896
-/** O diálogo é centrado na janela; o Figma o põe em y=160 (600 px de altura): 920 px de janela dá o mesmo topo. */
+
 const DESKTOP_DIALOG_VIEWPORT_HEIGHT = 920
-/** Quadro do cadastro (656 px de altura) centrado: topo em y=158. */
+
 const REGISTER_DIALOG_VIEWPORT_HEIGHT = 972
 const PAD_COLOR = [255, 0, 255, 255] as const
 const DIFF_THRESHOLD = 0.1
@@ -46,23 +28,18 @@ interface Screen {
   name: string
   route: string
   device: 'desktop' | 'mobile'
-  /** Altura da viewport desktop; padrão = altura do quadro de referência. */
+
   viewportHeight?: number
-  /**
-   * Seletores de elementos que o quadro do Figma não tem por causa de dados ou de funções que o
-   * quadro omite (ex.: a 4a fileira do catálogo, 12 cartões contra 9; o cabeçalho e a ordenação
-   * do mobile). Eles são ocultados na captura ALINHADA; o percentual sem ocultar também é gravado.
-   */
+
   hide?: readonly string[]
-  /** Dados da tela (carrinho, login...), depois do reset do mock e antes de abrir a rota. */
+
   setup?: (page: Page) => Promise<void>
-  /** Interação depois de a rota carregar (ex.: marcar "Usar outra carteira?"). */
+
   afterLoad?: (page: Page) => Promise<void>
 }
 
-/** 12 cartões por página (contrato) contra 9 no quadro: some a 4a fileira (cartões 10 a 12). */
 const GRID_EXTRA_ROW = ['ul[aria-label="NFTs do catálogo"] > li:nth-child(n+10)'] as const
-/** O quadro mobile não tem o cabeçalho do site nem a ordenação do catálogo. */
+
 const MOBILE_HOME_EXTRAS = [
   'a[href="#conteudo"] + div',
   'div:has(> [data-slot="select-trigger"])',
@@ -74,10 +51,6 @@ interface CartSeedLine {
   quantity: number
 }
 
-/**
- * Carrinho do visitante pela API do mock (o que "Comprar" faz). Edição 1/50 (até 10 por pedido):
- * o quadro desktop tem 3 linhas (2, 6 e 9 un.), o mobile 4 (1, 1, 2 e 2 un.).
- */
 const DESKTOP_CART: readonly CartSeedLine[] = [
   { nftId: 'nft_001', editionId: 'nft_001-1of50', quantity: 2 },
   { nftId: 'nft_002', editionId: 'nft_002-1of50', quantity: 6 },
@@ -110,29 +83,21 @@ async function addGuestLines(page: Page, lines: readonly CartSeedLine[]): Promis
 
 const fillGuestCart = (lines: readonly CartSeedLine[]) => (page: Page) => addGuestLines(page, lines)
 
-/** Entra como Ana levando o carrinho do visitante (o merge do login o traz para a conta). */
 const loginWithCart = (lines: readonly CartSeedLine[]) => async (page: Page) => {
   await addGuestLines(page, lines)
   await loginAndGo(page, ana, '/checkout')
 }
 
-/** Ana tem carteiras cadastradas; o quadro mostra o formulário vazio: "Usar outra carteira?". */
 async function useOtherWallet(page: Page): Promise<void> {
   await page.getByLabel('Usar outra carteira?').check()
 }
 
-/** Entra como Ana: o pedido `ord_a_0001` (confirmado) está na seed. */
 async function loginAsAna(page: Page): Promise<void> {
   await loginAndGo(page, ana, '/')
 }
 
-/** Entra como Ana e abre a tela da conta (perfil e carteiras são privadas). */
 const loginAndOpen = (route: string) => (page: Page) => loginAndGo(page, ana, route)
 
-/**
- * Os quadros de conta mostram os formulários vazios. Esvazia os campos de texto e as listas da
- * página (dado da seed, não layout); o resto da tela segue como renderiza.
- */
 async function emptyAccountForms(page: Page): Promise<void> {
   const main = page.locator('main')
   for (const field of await main
@@ -143,7 +108,7 @@ async function emptyAccountForms(page: Page): Promise<void> {
   for (const select of await main.locator('select:not([aria-label="Domínio ENS"])').all()) {
     await select.selectOption('')
   }
-  // O último `fill` deixa o campo focado: o quadro não mostra anel de foco.
+
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
   })
@@ -229,7 +194,7 @@ interface Result {
   totalPixels: number
   referenceSize: { width: number; height: number }
   oursPageHeight: number
-  /** Só com `alignGrid`: diferença da captura sem o ajuste de fileiras. */
+
   rawDiffPercent?: number
 }
 
@@ -241,7 +206,6 @@ function writePng(file: string, png: PNG): void {
   writeFileSync(file, PNG.sync.write(png))
 }
 
-/** Copia `source` para uma tela `width`x`height` (recorta ou completa com `PAD_COLOR`). */
 function fitTo(source: PNG, width: number, height: number): PNG {
   const out = new PNG({ width, height })
   for (let i = 0; i < out.data.length; i += 4) out.data.set(PAD_COLOR, i)
@@ -258,7 +222,6 @@ function fitTo(source: PNG, width: number, height: number): PNG {
   return out
 }
 
-/** Pixels transparentes do quadro (os cantos arredondados dos quadros mobile) não entram na conta. */
 function transparencyMask(reference: PNG): Uint8Array {
   const mask = new Uint8Array(reference.width * reference.height)
   for (let pixel = 0; pixel < mask.length; pixel += 1) {
@@ -277,7 +240,6 @@ function cropPng(source: PNG, region: Crop): PNG {
   return out
 }
 
-/** Reduz pela metade (média 2x2) para o lado-a-lado caber em um arquivo manejável. */
 function halve(source: PNG): PNG {
   const width = Math.floor(source.width / 2)
   const height = Math.floor(source.height / 2)
@@ -319,7 +281,6 @@ function parseCrop(raw: string | undefined): Crop | null {
   return { x: x ?? 0, y: y ?? 0, width: width ?? 0, height: height ?? 0 }
 }
 
-/** Rola até o fim e volta: dispara as imagens `loading="lazy"` abaixo da dobra. */
 async function scrollThrough(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const step = window.innerHeight
@@ -342,7 +303,7 @@ async function settle(page: Page): Promise<void> {
     undefined,
     { timeout: 15_000 },
   )
-  // Uma passada de layout depois das imagens (alturas dependem delas).
+
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
@@ -355,7 +316,6 @@ async function settle(page: Page): Promise<void> {
   )
 }
 
-/** Esconde o painel de cenários de dev (`ScenarioPanel`) nas capturas e nas medições. */
 async function hideDevPanel(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     window.localStorage.setItem('kurio-dev-panel', 'hidden')
@@ -411,10 +371,6 @@ function writeSummary(): void {
   writeFileSync(path.join(OUTPUT_DIR, 'summary.md'), lines.join('\n'))
 }
 
-/**
- * Largura máxima da página: 1440 px (o quadro do Figma). Em uma janela de 1920 px a casca fica
- * centrada (margem de 240 px de cada lado) e nenhum elemento fora de fluxo fixo passa dela.
- */
 const MAX_PAGE_WIDTH = 1440
 const WIDE_VIEWPORT = { width: 1920, height: 1080 }
 const WIDE_ROUTES = [

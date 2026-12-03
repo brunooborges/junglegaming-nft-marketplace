@@ -1,5 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import {
   CircleAlertIcon,
   DownloadIcon,
@@ -16,7 +16,6 @@ import { ComingSoon } from './ComingSoon'
 import { NavLink } from './NavLink'
 
 interface AccountShellProps {
-  /** O layout não importa `features/`: quem monta a rota entrega a ação de sair. */
   onLogout: () => void
   children: ReactNode
 }
@@ -36,7 +35,6 @@ const ITEMS: readonly ScopedItem[] = [
   { label: 'Carteiras', to: '/account/wallets', icon: MapPinIcon },
 ]
 
-/** Fora do escopo do desafio: texto "em breve", nunca link nem botão. */
 const OUT_OF_SCOPE: readonly { label: string; icon: LucideIcon }[] = [
   { label: 'Atividade', icon: ShoppingCartIcon },
   { label: 'Lista de interesse', icon: HeartIcon },
@@ -45,11 +43,6 @@ const OUT_OF_SCOPE: readonly { label: string; icon: LucideIcon }[] = [
   { label: 'Suporte', icon: CircleAlertIcon },
 ]
 
-/**
- * Casca das telas da conta (Figma 9:1238 e 9:1670): barra lateral "Meu perfil" de 310 px + conteúdo
- * de 862 px a partir de lg. Abaixo de lg a barra vira uma faixa horizontal só com as telas reais e
- * "Sair" (derivado: não há quadro mobile).
- */
 export function AccountShell({ onLogout, children }: AccountShellProps) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
 

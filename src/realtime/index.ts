@@ -7,6 +7,7 @@ export {
   type RealtimeSession,
 } from './controller'
 export { useRealtimeStatus } from './hooks'
+export { invalidateAfterTerminalOrder } from './order-cache'
 export { RealtimeProvider } from './RealtimeProvider'
 export {
   createSocketManager,

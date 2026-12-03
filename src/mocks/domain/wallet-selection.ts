@@ -5,16 +5,13 @@ import { httpError } from '@/mocks/util/http-error'
 import { effectiveFields } from './wallets'
 import { getOwn } from '@/mocks/util/own'
 
-/** Resolve a `WalletSelection` de QUOTE-1, WC-1 e ORD-1 para uma carteira concreta. */
-
 export interface ResolvedWallet {
-  /** `null` para carteira avulsa. */
   walletId: string | null
-  /** `walletId` (salva) ou `oneoff:<network>:<address>`. */
+
   walletKey: string
   network: Network
   address: string
-  /** Para o snapshot do pedido (a avulsa usa a `walletKey` como id e papel `primary`). */
+
   snapshot: { id: string; role: 'primary' | 'secondary'; nickname: string; walletType: WalletType }
   fields: WalletFields
 }
@@ -23,7 +20,6 @@ export function oneOffWalletKey(network: Network, address: string): string {
   return `oneoff:${network}:${address}`
 }
 
-/** Carteira salva do usuário (404/403) ou avulsa (referralCode semeado). */
 export function resolveWalletSelection(
   state: MockDbState,
   userId: string,

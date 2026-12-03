@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { RadioGroup } from 'radix-ui'
 import { useId } from 'react'
 import type { Edition } from '@/contracts'
@@ -6,13 +6,12 @@ import { editionUnavailability } from '../edition'
 
 interface EditionSelectorProps {
   editions: readonly Edition[]
-  /** Id da edição escolhida; `null` quando nenhuma pode ser comprada. */
+
   selectedId: string | null
   onSelect: (editionId: string) => void
   className?: string
 }
 
-/** Larguras fixas das pílulas do Figma (`edition-pill-*`), por rótulo (os mesmos no desktop e no mobile). */
 const PILL_WIDTH: Record<Edition['label'], string> = {
   '1/1': 'w-9',
   '1/10': 'w-[42px]',
@@ -20,11 +19,6 @@ const PILL_WIDTH: Record<Edition['label'], string> = {
   ABERTA: 'w-[66px]',
 }
 
-/**
- * Seletor de edição (1/1, 1/10, 1/50, ABERTA): grupo de rádio com as quatro pílulas do Figma. Uma
- * edição indisponível fica desabilitada e o motivo aparece em texto e na descrição acessível do
- * próprio rádio (`aria-describedby`), não só em cor ou tooltip.
- */
 export function EditionSelector({
   editions,
   selectedId,

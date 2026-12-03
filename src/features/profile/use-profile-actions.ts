@@ -6,13 +6,6 @@ import { qk } from '@/lib/query-keys'
 import { changePassword, removeAvatar, updateProfile, uploadAvatar } from './api'
 import { errorsFromProfileApi, type ProfileApiErrors } from './form'
 
-/**
- * Mutations do perfil (ARCHITECTURE.md §7): pessimistas, a resposta do servidor vira o cache
- * `qk.profile(U)` e a sessão (`qk.session()`) é invalidada para o nome e o avatar do cabeçalho
- * acompanharem. Depois de um logout ou troca de usuário a resposta tardia não grava no cache
- * nem avisa.
- */
-
 export type ActionResult = { ok: true } | { ok: false; errors: ProfileApiErrors }
 
 export interface ProfileActions {

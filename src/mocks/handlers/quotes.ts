@@ -5,7 +5,6 @@ import { resolveWalletSelection } from '@/mocks/domain/wallet-selection'
 import { httpError } from '@/mocks/util/http-error'
 import { parseBody, route } from './route'
 
-/** QUOTE-1 (contracts §4.5): a cotação é a fonte dos totais; é persistida por 1 h. */
 export function quoteHandlers(app: MockApp) {
   const { db } = app
 
@@ -19,7 +18,7 @@ export function quoteHandlers(app: MockApp) {
         const owner = ctx.auth.owner
         if (!owner) throw httpError.unauthorized()
         const body = parseBody(QuoteRequestSchema, await ctx.optionalJson())
-        // `wallet` exige sessão: visitante com carteira → 401.
+
         if (body.wallet && !ctx.auth.user) throw httpError.unauthorized()
         const state = db.read()
         const wallet =

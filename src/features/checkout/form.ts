@@ -12,13 +12,6 @@ import {
   type WalletType,
 } from '@/contracts'
 
-/**
- * Formulário do checkout (Figma 11:2862): dados do coletor + campos da carteira. Com carteira
- * cadastrada os campos da carteira vêm dela e ficam travados; sem carteira, ou com "Usar outra
- * carteira?", são digitados e viram uma `WalletSelection` `oneOff`. Cliente e servidor aplicam as
- * mesmas regras (docs/contracts.md §3); aqui ficam só as mensagens em pt-BR.
- */
-
 export interface CheckoutFormValues {
   displayName: string
   username: string
@@ -36,7 +29,6 @@ export interface CheckoutFormValues {
 export type FormField = keyof CheckoutFormValues
 export type FormErrors = Partial<Record<FormField, string>>
 
-/** Ordem de leitura e de tabulação: linha a linha, como as duas colunas do Figma. */
 export const FORM_FIELD_ORDER: readonly FormField[] = [
   'displayName',
   'username',
@@ -51,7 +43,6 @@ export const FORM_FIELD_ORDER: readonly FormField[] = [
   'note',
 ]
 
-/** Campos que vêm da carteira cadastrada e ficam travados. */
 export const WALLET_FIELDS: readonly FormField[] = [
   'network',
   'address',
@@ -80,7 +71,6 @@ type WalletFormFields = Pick<
   'network' | 'address' | 'secondaryEnsOrAddress' | 'walletType'
 >
 
-/** Campos travados de uma carteira cadastrada. */
 export function walletFieldsOf(wallet: Wallet): WalletFormFields {
   return {
     network: wallet.network,
@@ -90,12 +80,10 @@ export function walletFieldsOf(wallet: Wallet): WalletFormFields {
   }
 }
 
-/** Campos da carteira vazios (início de uma carteira avulsa). */
 export function emptyWalletFields(): WalletFormFields {
   return { network: '', address: '', secondaryEnsOrAddress: '', walletType: '' }
 }
 
-/** Pré-preenche do perfil (coletor) e da carteira (nome do perfil, indicação e campos travados). */
 export function prefillForm(
   profile: Profile | undefined,
   wallet: Wallet | null,
@@ -151,7 +139,6 @@ const INVALID: Record<FormField, string> = {
 const isField = (key: string): key is FormField =>
   (FORM_FIELD_ORDER as readonly string[]).includes(key)
 
-/** Aceita "carteira salva" (campos da carteira travados, não validados aqui) ou avulsa. */
 export type WalletMode = { kind: 'saved' } | { kind: 'oneOff' }
 
 export type FormValidation =
@@ -221,7 +208,6 @@ function validateOneOff(
   return undefined
 }
 
-/** Valida o formulário. Os campos da carteira só valem no modo `oneOff` (com carteira salva são travados). */
 export function validateCheckoutForm(values: CheckoutFormValues, mode: WalletMode): FormValidation {
   const errors: FormErrors = {}
   const data = normalized(values)
@@ -242,7 +228,6 @@ const SERVER_MESSAGES: Partial<Record<string, string>> = {
   REFERRAL_CODE_INVALID: 'Código de indicação não reconhecido.',
 }
 
-/** Erros de campo do servidor (`collector.x`, `wallet.wallet.x`) → campos do formulário. */
 export function mapServerFieldErrors(fieldErrors: FieldErrors | undefined): FormErrors {
   const errors: FormErrors = {}
   for (const [path, list] of Object.entries(fieldErrors ?? {})) {

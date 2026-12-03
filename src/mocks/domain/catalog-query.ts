@@ -5,8 +5,6 @@ import { TRENDING_THRESHOLD } from '@/mocks/seed/constants'
 import { normalizeText } from '@/mocks/util/text'
 import { allNfts, summaryOf } from './catalog-views'
 
-/** CAT-3: filtros (AND entre eles, OR dentro de cada um), abas relativas à seed, ordenação e página. */
-
 function matchesSearch(summary: NftSummary, needle: string): boolean {
   return [summary.name, summary.creator.name, summary.collection.name].some((field) =>
     normalizeText(field).includes(needle),

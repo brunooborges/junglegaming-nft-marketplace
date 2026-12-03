@@ -3,12 +3,6 @@ import type { Cart, Quote } from '../src/contracts'
 import { addGuestItem, bia, guestHeaders, loginAndGo, open } from './fixtures/flow'
 import { expect, PUBLIC_FIXTURES, test, type MockControl } from './fixtures/mock'
 
-/**
- * Carrinho no build de demo: totais vindos da cotação do servidor, edição de quantidade
- * respeitando o estoque, cupom (válido, inválido, expirado), persistência após refresh, merge do
- * carrinho de visitante no login e aviso ao vivo de mudança de preço.
- */
-
 const OPEN_EDITION = { nftId: 'nft_001', editionId: 'nft_001-open' } as const
 const total = (page: Page) => page.getByTestId('quote-total')
 const lines = (page: Page) =>
@@ -61,7 +55,7 @@ test.describe('cart page', () => {
     await page.getByRole('button', { name: /Aumentar quantidade de/ }).click()
     await expect(total(page)).toHaveText('0.1642 ETH')
     expect((await guestCart(page, mock)).itemCount).toBe(2)
-    // Attached, not visible: on mobile the cart screen has no header or tab bar (Figma 16:360).
+
     await expect(page.locator('a[aria-label="Carrinho, 2 itens"]').first()).toBeAttached()
 
     await page.getByRole('button', { name: /^Remover .* do carrinho$/ }).click()
@@ -130,7 +124,6 @@ test.describe('login merge', () => {
 
     await loginAndGo(page, bia, '/cart')
 
-    // Bia já tinha `nft_006-1of10` no carrinho (seed); o item de visitante chega junto.
     await expect(lines(page)).toHaveCount(2)
     await page.reload()
     await expect(lines(page)).toHaveCount(2)
