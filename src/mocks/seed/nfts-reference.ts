@@ -5,7 +5,7 @@ import { buildEditions, daysAgoIso, makeNft, type EditionRow } from './nft-facto
 
 /**
  * `nft_001`..`nft_008`: escritos à mão, com as propriedades garantidas de docs/contracts.md §8.
- * `available` já é líquido do pedido confirmado `ord_a_0001` (2 × `nft_001-1of50`, O3).
+ * `available` já é líquido do pedido confirmado `ord_a_0001` (2 × `nft_001-1of50`).
  */
 
 interface ReferenceSpec {

@@ -21,7 +21,7 @@ const EMPTY_SEARCH: CatalogSearch = {}
 
 /**
  * Início: banner, catálogo (busca, filtros, abas, ordenação, paginação), banners editoriais e blog.
- * Não conhece o roteador: a rota entrega `search` e `onSearchChange` (S8-h), então a mesma página
+ * Não conhece o roteador: a rota entrega `search` e `onSearchChange`, então a mesma página
  * serve de plano de fundo do login sem navegar por conta própria.
  */
 export function HomePage({

@@ -64,7 +64,7 @@ function recordIdempotencyKeys(): string[] {
   return keys
 }
 
-describe('CheckoutPage form (D4)', () => {
+describe('CheckoutPage form', () => {
   it('prefills the collector from the profile and locks the fields of the saved wallet', async () => {
     await seedCart()
     await renderCheckout()
@@ -134,7 +134,7 @@ describe('CheckoutPage summary (quote from the server)', () => {
     expect(screen.getByText('(x 2)')).toBeVisible()
   })
 
-  it('blocks the purchase and says why when the wallet network differs from the items (D1)', async () => {
+  it('blocks the purchase and says why when the wallet network differs from the items', async () => {
     const user = userEvent.setup()
     await seedCart()
     await renderCheckout()
@@ -171,7 +171,7 @@ describe('CheckoutPage placing the order', () => {
     expect(draft.attempt?.idempotencyKey).toBe(keys[0])
   })
 
-  it('creates a one-off wallet order (D5) without saving the wallet', async () => {
+  it('creates a one-off wallet order without saving the wallet', async () => {
     const user = userEvent.setup()
     await seedCart()
     await renderCheckout()

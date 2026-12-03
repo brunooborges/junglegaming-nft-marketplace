@@ -4,8 +4,9 @@ Fonte única dos contratos de transporte. Os schemas Zod em `src/contracts/` imp
 este documento e são consumidos pelo cliente (Axios → Zod → Query) **e** pelos handlers MSW.
 Qualquer divergência é bug; altere doc e schema no mesmo commit.
 
-Decisões vinculantes: [`docs/progress/decisions.md`](progress/decisions.md) (D1–D3, F1–F5, O1–O4).
-Requisitos: [`docs/CHALLENGE.md`](CHALLENGE.md) §3–§7.
+As decisões de produto que afetam o contrato (rede única por pedido, campos obrigatórios da carteira,
+carteira avulsa, estoque reservado no pedido) estão descritas nas seções abaixo e em
+[`ARCHITECTURE.md` §17](../ARCHITECTURE.md#17-decisões-de-ux).
 
 ## 1. Convenções
 
@@ -97,9 +98,9 @@ deste contrato: corpo não-JSON, proxy ou código desconhecido; o status HTTP é
 | `QUOTE_STALE`                                                                       | 409  | `details: { quote: Quote; changes: QuoteChange[] }`   | Mostra diferenças, exige nova confirmação                                    |
 | `QUOTE_EXPIRED`                                                                     | 409  | Cotação passou de `expiresAt`                         | Re-cotar e exigir nova confirmação                                           |
 | `QUOTE_NOT_PURCHASABLE`                                                             | 409  | `details: { issues: QuoteIssue[] }`                   | Exibe pendências bloqueantes                                                 |
-| `CHAIN_MISMATCH`                                                                    | 409  | `details: { network, walletNetwork, itemIds }` (D1)   | Aviso de rede incompatível                                                   |
+| `CHAIN_MISMATCH`                                                                    | 409  | `details: { network, walletNetwork, itemIds }`        | Aviso de rede incompatível                                                   |
 | `WALLET_REJECTED`                                                                   | 409  | Usuário recusou conexão (simulada)                    | Mensagem + "Tentar conectar novamente"                                       |
-| `WALLET_DISCONNECTED`                                                               | 409  | Conexão caiu (O1)                                     | Reconectar e reenviar (mesma chave)                                          |
+| `WALLET_DISCONNECTED`                                                               | 409  | Conexão caiu                                          | Reconectar e reenviar (mesma chave)                                          |
 | `WALLET_ROLE_TAKEN`                                                                 | 409  | Slot principal/secundária já ocupado                  | Erro no formulário                                                           |
 | `WALLET_ADDRESS_DUPLICATE`                                                          | 409  | Endereço igual ao do outro slot                       | Erro no campo `address`                                                      |
 | `PRIMARY_WALLET_REQUIRED`                                                           | 409  | Secundária sem principal                              | Mensagem com link para principal                                             |
@@ -116,7 +117,7 @@ deste contrato: corpo não-JSON, proxy ou código desconhecido; o status HTTP é
 
 ```ts
 type DecimalString = string // ver §1
-type Network = 'ethereum' | 'polygon' | 'solana' // = chain do NFT (D1)
+type Network = 'ethereum' | 'polygon' | 'solana' // = chain do NFT
 type CollectionSlug =
   | 'arte-digital'
   | 'fotografia'
@@ -130,7 +131,7 @@ type CollectionSlug =
 type ImageRef = { src: string; alt: string; width: number; height: number } // src local (/images/...)
 
 // ---- Catálogo / NFT
-type EditionLabel = '1/1' | '1/10' | '1/50' | 'ABERTA' // F1
+type EditionLabel = '1/1' | '1/10' | '1/50' | 'ABERTA'
 type EditionStatus = 'available' | 'sold_out' | 'unavailable'
 type Edition = {
   id: string
@@ -138,7 +139,7 @@ type Edition = {
   label: EditionLabel
   price: DecimalString | null // null só quando status = 'unavailable'
   supply: number
-  available: number // available = supply − vendidos − reservados (O3)
+  available: number // available = supply − vendidos − reservados
   maxPerOrder: number // 1/1→1, 1/10→5, 1/50→10, ABERTA→20
   status: EditionStatus
   unavailableReason: 'NOT_OFFERED' | 'PAUSED' | null
@@ -166,13 +167,13 @@ type NftDetail = NftSummary & {
   tokenId: string
   contractAddress: string
   attributes: { trait: string; value: string }[]
-  rating: { average: number; count: number } // display-only (F5)
+  rating: { average: number; count: number } // display-only
   editions: Edition[] // sempre as 4 edições, na ordem 1/1, 1/10, 1/50, ABERTA
 }
 // Cache público de NFT nunca contém dado de usuário (sem isFavorite).
 
 type CatalogFacets = {
-  collections: { slug: CollectionSlug; name: string; count: number }[] // contagens globais estáticas (O4)
+  collections: { slug: CollectionSlug; name: string; count: number }[] // contagens globais estáticas
   chains: { id: Network; name: string; count: number }[]
   priceRange: { min: DecimalString; max: DecimalString } // '0.02' .. '12.30'
 }
@@ -195,7 +196,7 @@ type Profile = {
   email: string
   ensName: string
   walletNickname: string
-  avatarUrl: string | null // F4
+  avatarUrl: string | null
   updatedAt: string
 }
 type Favorites = { nftIds: string[] } // mais recente primeiro
@@ -314,7 +315,7 @@ type QuoteChange = {
   to: string | number | null
 }
 
-// ---- Carteiras (F2) e conexão simulada
+// ---- Carteiras e conexão simulada
 type WalletType = 'metamask' | 'walletconnect' | 'coinbase'
 type WalletFields = {
   displayName: string
@@ -326,7 +327,7 @@ type WalletFields = {
   walletType: WalletType
   referralCode: string
   email: string
-  ensName: string // D3: ambos obrigatórios
+  ensName: string // ambos obrigatórios
 }
 type Wallet = WalletFields & {
   id: string
@@ -350,11 +351,11 @@ type WalletConnection = {
 }
 
 // ---- Pedidos
-// D4: carteira cadastrada (campos travados) ou avulsa ("Usar outra carteira?" ou usuário sem carteira)
+// Carteira cadastrada (campos travados) ou avulsa ("Usar outra carteira?" ou usuário sem carteira)
 type WalletSelection =
   { kind: 'saved'; walletId: string } | { kind: 'oneOff'; wallet: WalletFields } // validada como WAL-2; não é salva; vale só para este pedido
 type Collector = {
-  // F3 (campos do coletor; campos de carteira vêm de WalletSelection)
+  // campos do coletor; campos de carteira vêm de WalletSelection
   displayName: string
   username: string
   profileName: string
@@ -379,7 +380,7 @@ type OrderItem = {
   lineTotal: DecimalString
 }
 type Receipt = { txHash: string; explorerPath: string; blockNumber: number; confirmedAt: string }
-//   txHash: '0x' + 64 hex determinístico (SHA-256 do orderId); explorerPath: '/explorer/tx/<txHash>' (O2)
+//   txHash: '0x' + 64 hex determinístico (SHA-256 do orderId); explorerPath: '/explorer/tx/<txHash>' (o app não tem essa rota: o hash é texto no recibo)
 type Order = {
   id: string
   userId: string
@@ -411,21 +412,21 @@ type Order = {
 
 ### Regras de validação de formulário (cliente e servidor)
 
-| Campo (label Figma)        | Campo                         | Regra                                                                                                                                        |
-| -------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nome de exibição           | `displayName`                 | 2–50 caracteres após trim                                                                                                                    |
-| Nome de usuário            | `username`                    | `^[a-z0-9_.]{3,30}$`                                                                                                                         |
-| Nome do perfil             | `profileName`                 | 2–50                                                                                                                                         |
-| E-mail                     | `email`                       | e-mail válido, ≤ 254, comparado em minúsculas                                                                                                |
-| Senha / Nova senha         | `password`, `newPassword`     | 8–72, ≥ 1 letra e ≥ 1 dígito → senão `WEAK_PASSWORD`                                                                                         |
-| Nome ENS                   | `ensName`                     | `^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?\.eth$` → `ENS_INVALID`. Obrigatório em carteira, checkout e perfil (D3, F4: o frame 9:1238 marca com *) |
-| Código de indicação        | `referralCode`                | Obrigatório (D3); formato `^[A-Z0-9-]{4,20}$`; servidor aceita só códigos semeados → `REFERRAL_CODE_INVALID`                                 |
-| Apelido da carteira        | `nickname` / `walletNickname` | 2–30; obrigatório também no perfil (F4)                                                                                                      |
-| Endereço da carteira       | `address`                     | ethereum/polygon `^0x[a-fA-F0-9]{40}$`; solana `^[1-9A-HJ-NP-Za-km-z]{32,44}$` → `ADDRESS_INVALID`                                           |
-| ENS ou carteira secundária | `secondaryEnsOrAddress`       | Opcional; ENS válido ou endereço válido para a rede                                                                                          |
-| Tipo de carteira           | `walletType`                  | `metamask` / `walletconnect` / `coinbase`                                                                                                    |
-| Observação do colecionador | `note`                        | Opcional, ≤ 500                                                                                                                              |
-| Cupom                      | `code`                        | trim + maiúsculas, 3–20                                                                                                                      |
+| Campo (label Figma)        | Campo                         | Regra                                                                                                                                         |
+| -------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nome de exibição           | `displayName`                 | 2–50 caracteres após trim                                                                                                                     |
+| Nome de usuário            | `username`                    | `^[a-z0-9_.]{3,30}$`                                                                                                                          |
+| Nome do perfil             | `profileName`                 | 2–50                                                                                                                                          |
+| E-mail                     | `email`                       | e-mail válido, ≤ 254, comparado em minúsculas                                                                                                 |
+| Senha / Nova senha         | `password`, `newPassword`     | 8–72, ≥ 1 letra e ≥ 1 dígito → senão `WEAK_PASSWORD`                                                                                          |
+| Nome ENS                   | `ensName`                     | `^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?\.eth$` → `ENS_INVALID`. Obrigatório em carteira, checkout e perfil (o frame 9:1238 do Figma marca com *) |
+| Código de indicação        | `referralCode`                | Obrigatório; formato `^[A-Z0-9-]{4,20}$`; servidor aceita só códigos semeados → `REFERRAL_CODE_INVALID`                                       |
+| Apelido da carteira        | `nickname` / `walletNickname` | 2–30; obrigatório também no perfil                                                                                                            |
+| Endereço da carteira       | `address`                     | ethereum/polygon `^0x[a-fA-F0-9]{40}$`; solana `^[1-9A-HJ-NP-Za-km-z]{32,44}$` → `ADDRESS_INVALID`                                            |
+| ENS ou carteira secundária | `secondaryEnsOrAddress`       | Opcional; ENS válido ou endereço válido para a rede                                                                                           |
+| Tipo de carteira           | `walletType`                  | `metamask` / `walletconnect` / `coinbase`                                                                                                     |
+| Observação do colecionador | `note`                        | Opcional, ≤ 500                                                                                                                               |
+| Cupom                      | `code`                        | trim + maiúsculas, 3–20                                                                                                                       |
 
 ## 4. Endpoints
 
@@ -506,7 +507,7 @@ type ApplyCouponRequest = { code: string }
 
 Regras:
 
-- CART-2 soma à linha existente de mesmo `nftId + editionId`. Quantidade final ≤ `min(available, maxPerOrder)`, senão 409 `QUANTITY_EXCEEDS_AVAILABLE` com `details`. Carrinho com redes misturadas é permitido (bloqueio só na cotação, D1).
+- CART-2 soma à linha existente de mesmo `nftId + editionId`. Quantidade final ≤ `min(available, maxPerOrder)`, senão 409 `QUANTITY_EXCEEDS_AVAILABLE` com `details`. Carrinho com redes misturadas é permitido (bloqueio só na cotação).
 - CART-3: reduções são sempre aceitas, mesmo acima do estoque; aumentos respeitam o limite. Para remover use CART-4 (`quantity` mínimo 1).
 - Toda mutação incrementa `Cart.version`. Linhas com `lockedByOrderId` não podem ser alteradas nem removidas.
 - CART-7: soma as linhas do visitante às do usuário, limita ao estoque e a `maxPerOrder`, reporta `adjustments`, mantém o cupom do usuário (ou adota o do visitante se o usuário não tiver), apaga o carrinho visitante. Idempotente: carrinho visitante ausente → carrinho do usuário com `adjustments: []`.
@@ -523,19 +524,19 @@ type QuoteRequest = { network?: Network; wallet?: WalletSelection } // walletId 
 
 Cálculo (servidor é a fonte da verdade; o cliente nunca recalcula totais):
 
-| Passo          | Regra                                                                                                                                                                                                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rede efetiva   | `network` informado; senão a `network` da carteira selecionada (saved ou oneOff); senão a rede comum das linhas; se as linhas misturam redes → `network: null`, `networkFee: '0'`, issue `CHAIN_MISMATCH` `target:'cart'` (blocking)                                                            |
-| D1 linha       | Linha com `chain ≠ network` → `CHAIN_MISMATCH` `target:'line'` (blocking)                                                                                                                                                                                                                       |
-| D1 carteira    | carteira selecionada (saved ou oneOff) com `network` ≠ rede efetiva → `CHAIN_MISMATCH` `target:'wallet'` (blocking)                                                                                                                                                                             |
-| Estoque        | `available = 0` → `OUT_OF_STOCK`; `quantity > available` → `QUANTITY_EXCEEDS_AVAILABLE`; edição `unavailable` → `EDITION_UNAVAILABLE` (todas blocking)                                                                                                                                          |
-| Preço          | `unitPrice ≠ priceAtAdd` → `PRICE_CHANGED` (warning)                                                                                                                                                                                                                                            |
-| Subtotal       | Σ `unitPrice × quantity`                                                                                                                                                                                                                                                                        |
-| Desconto       | Cupom `percent`: `floor(subtotal × pct)`; `fixed`: `min(valor, subtotal)`. Cupom expirado após aplicado → `coupon.status:'expired'`, desconto 0, issue `COUPON_EXPIRED` (warning). Abaixo do mínimo → `min_subtotal_not_met`, desconto 0, `COUPON_MIN_SUBTOTAL` (warning). Nunca vira erro HTTP |
-| Taxa de rede   | Fixa por rede: ethereum `0.0042`, polygon `0.0003`, solana `0.0001`; 0 se carrinho vazio ou rede nula                                                                                                                                                                                           |
-| Total          | `subtotal − discount + networkFee` (o desconto não incide sobre a taxa)                                                                                                                                                                                                                         |
-| Carrinho vazio | `EMPTY_CART` (blocking)                                                                                                                                                                                                                                                                         |
-| Sem carteira   | `WALLET_REQUIRED` (`info`; impede `isPurchasable`, a página do carrinho não o exibe como erro)                                                                                                                                                                                                  |
+| Etapa           | Regra                                                                                                                                                                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rede efetiva    | `network` informado; senão a `network` da carteira selecionada (saved ou oneOff); senão a rede comum das linhas; se as linhas misturam redes → `network: null`, `networkFee: '0'`, issue `CHAIN_MISMATCH` `target:'cart'` (blocking)                                                            |
+| Rede (linha)    | Linha com `chain ≠ network` → `CHAIN_MISMATCH` `target:'line'` (blocking)                                                                                                                                                                                                                       |
+| Rede (carteira) | carteira selecionada (saved ou oneOff) com `network` ≠ rede efetiva → `CHAIN_MISMATCH` `target:'wallet'` (blocking)                                                                                                                                                                             |
+| Estoque         | `available = 0` → `OUT_OF_STOCK`; `quantity > available` → `QUANTITY_EXCEEDS_AVAILABLE`; edição `unavailable` → `EDITION_UNAVAILABLE` (todas blocking)                                                                                                                                          |
+| Preço           | `unitPrice ≠ priceAtAdd` → `PRICE_CHANGED` (warning)                                                                                                                                                                                                                                            |
+| Subtotal        | Σ `unitPrice × quantity`                                                                                                                                                                                                                                                                        |
+| Desconto        | Cupom `percent`: `floor(subtotal × pct)`; `fixed`: `min(valor, subtotal)`. Cupom expirado após aplicado → `coupon.status:'expired'`, desconto 0, issue `COUPON_EXPIRED` (warning). Abaixo do mínimo → `min_subtotal_not_met`, desconto 0, `COUPON_MIN_SUBTOTAL` (warning). Nunca vira erro HTTP |
+| Taxa de rede    | Fixa por rede: ethereum `0.0042`, polygon `0.0003`, solana `0.0001`; 0 se carrinho vazio ou rede nula                                                                                                                                                                                           |
+| Total           | `subtotal − discount + networkFee` (o desconto não incide sobre a taxa)                                                                                                                                                                                                                         |
+| Carrinho vazio  | `EMPTY_CART` (blocking)                                                                                                                                                                                                                                                                         |
+| Sem carteira    | `WALLET_REQUIRED` (`info`; impede `isPurchasable`, a página do carrinho não o exibe como erro)                                                                                                                                                                                                  |
 
 ### 4.6 Conexão de carteira (simulada)
 
@@ -545,7 +546,7 @@ Cálculo (servidor é a fonte da verdade; o cliente nunca recalcula totais):
 | WC-2 | `GET /wallet-connections/:connectionId`    | A    | —                             | 200 `WalletConnection`                                                                                 | 401, 403 `FORBIDDEN`, 404 `CONNECTION_NOT_FOUND`                           |
 | WC-3 | `DELETE /wallet-connections/:connectionId` | A    | —                             | 204 (idempotente; desconexão pelo usuário, `reason:'user'`, sem evento)                                | 401                                                                        |
 
-Desconexão pelo provedor (cenário ou controle) marca `status:'disconnected'`, incrementa `version` e emite `wallet.disconnected` (O1).
+Desconexão pelo provedor (cenário ou controle) marca `status:'disconnected'`, incrementa `version` e emite `wallet.disconnected`.
 
 ### 4.7 Pedidos
 
@@ -566,7 +567,7 @@ type CreateOrderRequest = {
 | ORD-3 | `GET /orders`          | A                     | `?status=pending\|confirmed\|declined&txHash=0x…&limit=1..50` (padrão 20) | 200 `{ items: Order[] }` (só do usuário, `createdAt` desc)                        | 400, 401                                          |
 
 Ciclo de vida: criado `pending` (reserva estoque, trava as linhas do carrinho, emite `nft.updated`
-por NFT afetado — O3) → liquidação em `settleAt` (padrão `createdAt + 3000 ms`):
+por NFT afetado) → liquidação em `settleAt` (padrão `createdAt + 3000 ms`):
 
 - `confirmed`: efetiva a venda, gera `receipt`, subtrai do carrinho **apenas** as quantidades compradas (linha zerada é removida), destrava linhas, emite `order.updated`.
 - `declined`: libera a reserva (emite `nft.updated`), destrava linhas sem alterar o carrinho, emite `order.updated`.
@@ -615,13 +616,13 @@ type UpdateWalletRequest =
 | WAL-2 | `POST /me/wallets`            | A    | `CreateWalletRequest` | 201 `WalletList` | 400 (`ADDRESS_INVALID`, `ENS_INVALID`, `REFERRAL_CODE_INVALID`, `REQUIRED`…), 401, 409 `WALLET_ROLE_TAKEN` / `WALLET_ADDRESS_DUPLICATE` / `PRIMARY_WALLET_REQUIRED` |
 | WAL-3 | `PATCH /me/wallets/:walletId` | A    | `UpdateWalletRequest` | 200 `WalletList` | 400, 401, 403 `WALLET_FORBIDDEN`, 404 `WALLET_NOT_FOUND`, 409 `WALLET_ADDRESS_DUPLICATE`                                                                            |
 
-Exatamente um slot principal e um secundário (F2). `sameAsPrimary: true` na secundária
+Exatamente um slot principal e um secundário. `sameAsPrimary: true` na secundária
 ("Igual à carteira principal") espelha os campos da principal na leitura e não é selecionável
 separadamente no checkout. Trocar `sameAsPrimary` para `false` exige enviar todos os `WalletFields` (`{ sameAsPrimary: false }` sozinho ou com campos parciais é 400); `{ sameAsPrimary: true }` não admite outros campos.
 `secondaryEnsOrAddress` é opcional (§3): pode ser omitido ou `null`; o formulário do cliente converte `""` em `null` antes de enviar (uma string vazia enviada falha como `ADDRESS_INVALID`).
-**Validação de endereço no PATCH:** o schema só valida o endereço contra a rede quando `network` e `address` vêm juntos no corpo. Um `PATCH` com `address` (ou `secondaryEnsOrAddress`) sem `network` é validado **pelo servidor contra a `network` armazenada** da carteira (o mock do Passo 5 deve fazê-lo), com `ADDRESS_INVALID` em caso de falha.
-**Checkout (D4):** com carteira cadastrada, os campos vêm dela e ficam travados (`kind:'saved'`); sem carteira cadastrada, ou com "Usar outra carteira?" marcado, os campos ficam editáveis e o pedido usa `kind:'oneOff'` (validação igual a WAL-2, sem salvar). A mesma `WalletSelection` vai para QUOTE-1, WC-1 e ORD-1; a cotação e o pedido verificam D1 com a `network` da carteira avulsa.
-Exclusão de carteira e troca de papéis estão fora do escopo (brief: consulta, cadastro, atualização).
+**Validação de endereço no PATCH:** o schema só valida o endereço contra a rede quando `network` e `address` vêm juntos no corpo. Um `PATCH` com `address` (ou `secondaryEnsOrAddress`) sem `network` é validado **pelo servidor contra a `network` armazenada** da carteira (o mock deve fazê-lo), com `ADDRESS_INVALID` em caso de falha.
+**Checkout:** com carteira cadastrada, os campos vêm dela e ficam travados (`kind:'saved'`); sem carteira cadastrada, ou com "Usar outra carteira?" marcado, os campos ficam editáveis e o pedido usa `kind:'oneOff'` (validação igual a WAL-2, sem salvar). A mesma `WalletSelection` vai para QUOTE-1, WC-1 e ORD-1; a cotação e o pedido verificam a regra de rede (`CHAIN_MISMATCH`) com a `network` da carteira avulsa.
+Exclusão de carteira e troca de papéis estão fora do escopo do desafio (consulta, cadastro e atualização).
 
 ## 5. Idempotência de pedidos
 
@@ -639,7 +640,7 @@ Exclusão de carteira e troca de papéis estão fora do escopo (brief: consulta,
 
 ### 5.2 Ordem de verificação no servidor (`POST /orders`)
 
-A latência simulada é aplicada **antes** do passo 1; os passos 3–12 rodam de forma síncrona (atômica), então duas requisições concorrentes com a mesma chave resultam em uma criação e um replay.
+A latência simulada é aplicada **antes** da verificação 1; as verificações 3–12 rodam de forma síncrona (atômica), então duas requisições concorrentes com a mesma chave resultam em uma criação e um replay.
 
 | #   | Verificação                                                                                                                                                   | Resultado em falha                                                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -651,7 +652,7 @@ A latência simulada é aplicada **antes** do passo 1; os passos 3–12 rodam de
 | 6   | Cotação existe, pertence ao usuário, `walletKey`/`network` coincidem                                                                                          | 404 `QUOTE_NOT_FOUND` / 403 `QUOTE_FORBIDDEN` / 400 `QUOTE_PARAMS_MISMATCH`       |
 | 7   | Conexão existe, é da carteira e está `connected`                                                                                                              | 404 `CONNECTION_NOT_FOUND` / 409 `WALLET_DISCONNECTED`                            |
 | 8   | `now < quote.expiresAt`                                                                                                                                       | 409 `QUOTE_EXPIRED`                                                               |
-| 9   | D1: `network = wallet.network` e toda linha com `chain = network`                                                                                             | 409 `CHAIN_MISMATCH`                                                              |
+| 9   | Rede: `network = wallet.network` e toda linha com `chain = network`                                                                                           | 409 `CHAIN_MISMATCH`                                                              |
 | 10  | Recalcula a cotação; `hash` diferente (preço, estoque, cupom, taxa, `cartVersion`)                                                                            | 409 `QUOTE_STALE` com `details.quote` (nova cotação, novo id) e `details.changes` |
 | 11  | Cotação recalculada sem issue `blocking`                                                                                                                      | 409 `QUOTE_NOT_PURCHASABLE` (`OUT_OF_STOCK` etc. em `details.issues`)             |
 | 12  | Cria: reserva estoque, trava linhas, grava `(userId, key) → { bodyHash, orderId }` (TTL 24 h), emite `nft.updated`, agenda liquidação                         | 201 `Order`                                                                       |
@@ -729,9 +730,9 @@ type WalletDisconnectedEvent = EventEnvelope<
 | --------------------- | --------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
 | `nft.updated`         | Todos os sockets (inclusive visitantes) | `null`   | Qualquer mudança de preço/estoque/status de edição: controle do mock, cenários, reserva, venda, liberação |
 | `order.updated`       | `user:<userId>`                         | dono     | `pending → confirmed` ou `pending → declined` (uma vez; terminais)                                        |
-| `wallet.disconnected` | `user:<userId>`                         | dono     | Queda simulada da conexão (O1)                                                                            |
+| `wallet.disconnected` | `user:<userId>`                         | dono     | Queda simulada da conexão                                                                                 |
 
-Nota (O3): `reason: 'sold'` existe no enum mas nunca é produzido pelo mock: a reserva já tira o estoque e a confirmação do pedido emite só `order.updated`; o cliente deve tolerá-lo.
+Nota: `reason: 'sold'` existe no enum mas nunca é produzido pelo mock: a reserva já tira o estoque e a confirmação do pedido emite só `order.updated`; o cliente deve tolerá-lo.
 
 Regras de aceitação no cliente (ordem): 1) validação Zod (inválido → descarta); 2) `eventId` já
 visto (LRU de 500) → descarta; 3) evento privado com `userId ≠` usuário atual, ou vindo de um socket
@@ -764,52 +765,52 @@ Seleção: `?scenario=a,b` na carga da página (lido no boot do mock, persistido
 dev ou MOCK-3. Cenários compõem; em conflito de latência vale o último. One-shot = dispara uma vez
 por ativação.
 
-| ScenarioId                   | O que faz                                                                                                                                       | Teste §9                            |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `default`                    | REST com latência fixa de 200 ms; pedidos confirmam 3000 ms após a criação; socket estável                                                      | 1, 2, 5, 6, 11; visuais; Lighthouse |
-| `catalog-empty`              | `GET /nfts` vazio e `GET /highlights` → `{ featured: null, items: [] }` (facets mantêm contagens globais, O4)                                   | 1, 12                               |
-| `slow`                       | +2500 ms em todos os GET e em `POST /quotes`                                                                                                    | 12                                  |
-| `latency-variable`           | Latência pseudoaleatória 100–1500 ms (PRNG seed 42; sequência reinicia no reset)                                                                | 1                                   |
-| `out-of-order`               | `GET /nfts`: requisições ímpares 1500 ms, pares 150 ms (por ordem de chegada)                                                                   | 1                                   |
-| `offline`                    | Todo REST (exceto `/__mock`) → erro de rede; socket derrubado e reconexão recusada enquanto ativo                                               | 12                                  |
-| `timeout`                    | `GET /nfts` e `GET /nfts/:id` respondem após 15 000 ms (> timeout de 10 000 ms)                                                                 | 12                                  |
-| `http-500`                   | `GET /nfts` → 500 `INTERNAL_ERROR`                                                                                                              | 12                                  |
-| `http-503`                   | `GET /nfts` e `GET /nfts/:id` → 503, `retryAfterMs: 1000`                                                                                       | 12                                  |
-| `flaky-then-ok`              | 3 primeiras `GET /nfts` após ativação → 503; depois sucesso (supera os 2 retries automáticos, exigindo "Tentar novamente")                      | 12                                  |
-| `session-expired`            | Ao ativar, expira todas as sessões; próxima chamada autenticada → 401 `SESSION_EXPIRED`                                                         | 3                                   |
-| `session-expire-on-checkout` | One-shot: 1ª `POST /orders` autenticada expira a sessão e responde 401 (passo 1, nada criado)                                                   | 3, 7                                |
-| `form-server-validation`     | `PATCH /me/profile`, `POST`/`PATCH /me/wallets`, `POST /me/password` → 400 com `fieldErrors` determinísticos mesmo com entrada válida           | 8                                   |
-| `favorite-fail`              | `PUT`/`DELETE /me/favorites/*` → 503, `retryAfterMs: 1000`                                                                                      | 4                                   |
-| `price-changed`              | One-shot: na 1ª `POST /orders`, preço da edição da 1ª linha +10% (4 casas), emite `nft.updated`, responde 409 `QUOTE_STALE`                     | 9                                   |
-| `edition-sold-out`           | One-shot: na 1ª `POST /orders`, `available = 0` na edição da 1ª linha, emite `nft.updated`, 409 `QUOTE_STALE` (nova cotação com `OUT_OF_STOCK`) | 9                                   |
-| `timeout-after-create`       | 1ª requisição por chave cria o pedido e responde após 15 000 ms; replays respondem em 200 ms                                                    | 7                                   |
-| `payment-declined`           | Pedidos novos recusam (`insufficient_funds`) 3000 ms após a criação                                                                             | 7                                   |
-| `payment-pending-long`       | Pedidos novos ficam `pending` até MOCK-5                                                                                                        | 10                                  |
-| `wallet-rejected`            | `POST /wallet-connections` → 409 `WALLET_REJECTED`                                                                                              | 6 (variação de checkout)            |
-| `wallet-disconnect`          | Conexões caem 2000 ms após criadas (emite `wallet.disconnected`); `POST /orders` → 409 `WALLET_DISCONNECTED`                                    | 6 (variação de checkout)            |
+| ScenarioId                   | O que faz                                                                                                                                       | Fluxo coberto                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `default`                    | REST com latência fixa de 200 ms; pedidos confirmam 3000 ms após a criação; socket estável                                                      | Fluxo feliz (busca, compra completa), formulários e teclado; comparação visual; Lighthouse |
+| `catalog-empty`              | `GET /nfts` vazio e `GET /highlights` → `{ featured: null, items: [] }` (facets mantêm contagens globais)                                       | Catálogo vazio e estados de carregamento                                                   |
+| `slow`                       | +2500 ms em todos os GET e em `POST /quotes`                                                                                                    | Skeletons durante carregamento lento                                                       |
+| `latency-variable`           | Latência pseudoaleatória 100–1500 ms (PRNG seed 42; sequência reinicia no reset)                                                                | Busca e paginação                                                                          |
+| `out-of-order`               | `GET /nfts`: requisições ímpares 1500 ms, pares 150 ms (por ordem de chegada)                                                                   | Busca e paginação                                                                          |
+| `offline`                    | Todo REST (exceto `/__mock`) → erro de rede; socket derrubado e reconexão recusada enquanto ativo                                               | Falha e nova tentativa                                                                     |
+| `timeout`                    | `GET /nfts` e `GET /nfts/:id` respondem após 15 000 ms (> timeout de 10 000 ms)                                                                 | Falha e nova tentativa                                                                     |
+| `http-500`                   | `GET /nfts` → 500 `INTERNAL_ERROR`                                                                                                              | Falha e nova tentativa                                                                     |
+| `http-503`                   | `GET /nfts` e `GET /nfts/:id` → 503, `retryAfterMs: 1000`                                                                                       | Falha e nova tentativa                                                                     |
+| `flaky-then-ok`              | 3 primeiras `GET /nfts` após ativação → 503; depois sucesso (supera os 2 retries automáticos, exigindo "Tentar novamente")                      | Falha e nova tentativa                                                                     |
+| `session-expired`            | Ao ativar, expira todas as sessões; próxima chamada autenticada → 401 `SESSION_EXPIRED`                                                         | Expiração de sessão                                                                        |
+| `session-expire-on-checkout` | One-shot: 1ª `POST /orders` autenticada expira a sessão e responde 401 (verificação 1, nada criado)                                             | Expiração de sessão; recuperação do mesmo pedido                                           |
+| `form-server-validation`     | `PATCH /me/profile`, `POST`/`PATCH /me/wallets`, `POST /me/password` → 400 com `fieldErrors` determinísticos mesmo com entrada válida           | Erros de validação do servidor em perfil e carteiras                                       |
+| `favorite-fail`              | `PUT`/`DELETE /me/favorites/*` → 503, `retryAfterMs: 1000`                                                                                      | Favoritos: falha de mutation e recuperação                                                 |
+| `price-changed`              | One-shot: na 1ª `POST /orders`, preço da edição da 1ª linha +10% (4 casas), emite `nft.updated`, responde 409 `QUOTE_STALE`                     | Mudança de preço durante o checkout                                                        |
+| `edition-sold-out`           | One-shot: na 1ª `POST /orders`, `available = 0` na edição da 1ª linha, emite `nft.updated`, 409 `QUOTE_STALE` (nova cotação com `OUT_OF_STOCK`) | Mudança de disponibilidade durante o checkout                                              |
+| `timeout-after-create`       | 1ª requisição por chave cria o pedido e responde após 15 000 ms; replays respondem em 200 ms                                                    | Timeout com recuperação do mesmo pedido                                                    |
+| `payment-declined`           | Pedidos novos recusam (`insufficient_funds`) 3000 ms após a criação                                                                             | Falha de pagamento                                                                         |
+| `payment-pending-long`       | Pedidos novos ficam `pending` até MOCK-5                                                                                                        | Retomada de pedido pendente                                                                |
+| `wallet-rejected`            | `POST /wallet-connections` → 409 `WALLET_REJECTED`                                                                                              | Variação do checkout (carteira recusada)                                                   |
+| `wallet-disconnect`          | Conexões caem 2000 ms após criadas (emite `wallet.disconnected`); `POST /orders` → 409 `WALLET_DISCONNECTED`                                    | Variação do checkout (carteira desconectada)                                               |
 
 Notas de MOCK-4: `status` é aplicado edição a edição. `sold_out` zera `available`; `unavailable` pausa a edição (`PAUSED`, preço `null`); `available` só limpa o motivo e exige que a edição tenha preço (senão 400 `VALIDATION_ERROR`). `available` **não** é alterado por `status: 'available'`: com `available: 0` a edição continua lida como `sold_out`, porque o status é derivado do estoque. Envie `available` junto para repor estoque.
 
-Notas de MOCK-7/8/9 e de sessão (Passo 6): MOCK-7 sem envelope anterior (ou sem nenhum do `type` pedido) → 404 `NOT_FOUND`; reemite para a mesma audiência (um envelope privado duplicado nunca chega a outro usuário). MOCK-8 usa o snapshot anterior registrado pela última mudança do NFT (depois de um reset/recarregamento, o snapshot atual com `version − 1`); NFT inexistente → 404 `NFT_NOT_FOUND`; NFT ainda na `version` 1 (não existe versão anterior) → 400 `VALIDATION_ERROR` em `nftId`. MOCK-9 usa `blockReconnectMs` padrão 0 e uma chamada posterior sobrescreve o bloqueio anterior (`0` o levanta); `window.__mock.disconnectSockets({ blockReconnectMs })`. MOCK-1 fecha os sockets, limpa o buffer e o bloqueio; o cenário `offline` (ao ativar) fecha os sockets e recusa novas conexões enquanto durar. Sessão expirada (MOCK-10, `session-expired`, TTL): o socket continua conectado, mas passa a receber só eventos públicos (a sessão é reavaliada a cada entrega). Só `window.__mock.emitEvent(envelope)` não tem endpoint HTTP (`window.__mock.staleNft(nftId)` e `duplicateLast(type?)` espelham MOCK-8/7): entrega um envelope válido (Zod) à audiência do seu `userId`.
+Notas de MOCK-7/8/9 e de sessão: MOCK-7 sem envelope anterior (ou sem nenhum do `type` pedido) → 404 `NOT_FOUND`; reemite para a mesma audiência (um envelope privado duplicado nunca chega a outro usuário). MOCK-8 usa o snapshot anterior registrado pela última mudança do NFT (depois de um reset/recarregamento, o snapshot atual com `version − 1`); NFT inexistente → 404 `NFT_NOT_FOUND`; NFT ainda na `version` 1 (não existe versão anterior) → 400 `VALIDATION_ERROR` em `nftId`. MOCK-9 usa `blockReconnectMs` padrão 0 e uma chamada posterior sobrescreve o bloqueio anterior (`0` o levanta); `window.__mock.disconnectSockets({ blockReconnectMs })`. MOCK-1 fecha os sockets, limpa o buffer e o bloqueio; o cenário `offline` (ao ativar) fecha os sockets e recusa novas conexões enquanto durar. Sessão expirada (MOCK-10, `session-expired`, TTL): o socket continua conectado, mas passa a receber só eventos públicos (a sessão é reavaliada a cada entrega). Só `window.__mock.emitEvent(envelope)` não tem endpoint HTTP (`window.__mock.staleNft(nftId)` e `duplicateLast(type?)` espelham MOCK-8/7): entrega um envelope válido (Zod) à audiência do seu `userId`.
 
-Fluxos naturais, sem cenário: conflito de cadastro (e-mail de A ou B) → §9.3; NFT inexistente
-(`nft_999`) → §9.2; cupom inválido/expirado (`NAOEXISTE`, `EXPIRED20`) → §9.5; acesso não autorizado
-(B abre pedido de A → 403) → §9.3; duplicata/antigo/desconexão via MOCK-7/8/9 → §9.10;
-mudança de preço com carrinho aberto via MOCK-4 → §9.9.
+Fluxos naturais, sem cenário: conflito de cadastro (e-mail de A ou B); NFT inexistente
+(`nft_999`); cupom inválido/expirado (`NAOEXISTE`, `EXPIRED20`); acesso não autorizado
+(B abre pedido de A → 403); duplicata/antigo/desconexão via MOCK-7/8/9;
+mudança de preço com carrinho aberto via MOCK-4.
 
 ## 8. Fixtures semeadas (resumo)
 
 `SEED_EPOCH = 2026-06-01T12:00:00.000Z`. Seed determinística (PRNG seed 42), persistida em
 `localStorage['kurio-mock:db:v1']`. Imagens locais em `public/images/nfts/`.
 
-| Item                      | Valor                                                                                                                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NFTs                      | 64 (`nft_001`..`nft_064`), 9 coleções, 3 redes, preços de listagem 0.02–12.30 ETH com ≤ 4 casas decimais, 4 edições cada (algumas `unavailable`), ABERTA com supply 1000                                                                              |
-| Usuário A                 | `usr_a` · Ana Ribeiro · `@anaribeiro` · `ana@kurio.test` · senha `Ana@Kurio2026` · principal ethereum (MetaMask) + secundária polygon (WalletConnect) · favoritos `nft_001`, `nft_003`, `nft_010` · 1 pedido confirmado `ord_a_0001` · carrinho vazio |
-| Usuário B                 | `usr_b` · Beatriz Lima · `@beatrizlima` · `beatriz@kurio.test` · senha `Bia@Kurio2026` · só principal solana (Coinbase Wallet) · favorito `nft_004` · carrinho com `nft_006-1of10` × 1                                                                |
-| Cupons                    | `KURIO10` 10%, sem mínimo, válido até 2099 · `MINT15` 15%, subtotal mínimo 1.0 ETH · `EXPIRED20` expirado em 2025-01-01 · inválido de exemplo: `NAOEXISTE`                                                                                            |
-| Códigos de indicação (D3) | `KURIO-2026`, `GREENMINT`, `AMIGO-MINT`                                                                                                                                                                                                               |
-| Taxas de rede             | ethereum 0.0042 · polygon 0.0003 · solana 0.0001                                                                                                                                                                                                      |
+| Item                 | Valor                                                                                                                                                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFTs                 | 64 (`nft_001`..`nft_064`), 9 coleções, 3 redes, preços de listagem 0.02–12.30 ETH com ≤ 4 casas decimais, 4 edições cada (algumas `unavailable`), ABERTA com supply 1000                                                                              |
+| Usuário A            | `usr_a` · Ana Ribeiro · `@anaribeiro` · `ana@kurio.test` · senha `Ana@Kurio2026` · principal ethereum (MetaMask) + secundária polygon (WalletConnect) · favoritos `nft_001`, `nft_003`, `nft_010` · 1 pedido confirmado `ord_a_0001` · carrinho vazio |
+| Usuário B            | `usr_b` · Beatriz Lima · `@beatrizlima` · `beatriz@kurio.test` · senha `Bia@Kurio2026` · só principal solana (Coinbase Wallet) · favorito `nft_004` · carrinho com `nft_006-1of10` × 1                                                                |
+| Cupons               | `KURIO10` 10%, sem mínimo, válido até 2099 · `MINT15` 15%, subtotal mínimo 1.0 ETH · `EXPIRED20` expirado em 2025-01-01 · inválido de exemplo: `NAOEXISTE`                                                                                            |
+| Códigos de indicação | `KURIO-2026`, `GREENMINT`, `AMIGO-MINT`                                                                                                                                                                                                               |
+| Taxas de rede        | ethereum 0.0042 · polygon 0.0003 · solana 0.0001                                                                                                                                                                                                      |
 
 NFTs de referência para os testes (propriedades garantidas pela seed):
 

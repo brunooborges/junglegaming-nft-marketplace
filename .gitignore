@@ -15,14 +15,13 @@ blob-report/
 playwright/.cache/
 .lighthouseci/
 
-# Claude Code local state
-.claude/settings.local.json
-.claude/orchestrator/shots/
+# Visual comparison: Figma exports are provided locally; the output is regenerated
+design/figma-reference/
+reports/visual-qa/
 
 .DS_Store
 Thumbs.db
 *.log
-.claude/scheduled_tasks.lock
 
 # TanStack Router generator cache
 .tanstack/

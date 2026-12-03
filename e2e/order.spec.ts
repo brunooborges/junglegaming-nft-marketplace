@@ -12,7 +12,7 @@ import {
 import { expect, test, type MockControl } from './fixtures/mock'
 
 /**
- * Pedido e recibo (Passo 13): recibo só para pedido `confirmed` do dono, status para `pending`,
+ * Pedido e recibo: recibo só para pedido `confirmed` do dono, status para `pending`,
  * 403 para outro usuário, login para visitante, e o recibo não muda quando o catálogo muda.
  */
 

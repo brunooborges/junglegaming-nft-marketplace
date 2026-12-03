@@ -16,7 +16,7 @@ import {
   type Network,
 } from './common'
 
-/** Carteiras (F2), conexão simulada e seleção de carteira (docs/contracts.md §3, §4.6, §4.9). */
+/** Carteiras, conexão simulada e seleção de carteira (docs/contracts.md §3, §4.6, §4.9). */
 
 const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
@@ -38,7 +38,7 @@ export const WalletFieldsSchema = z.object({
   walletType: WalletTypeSchema,
   referralCode: z.string(),
   email: z.string(),
-  /** D3: obrigatório. */
+  /** Obrigatório (docs/contracts.md §3). */
   ensName: z.string(),
 })
 export type WalletFields = z.infer<typeof WalletFieldsSchema>
@@ -155,7 +155,7 @@ export const UpdateWalletRequestSchema = z.union([
 export type UpdateWalletRequest = z.infer<typeof UpdateWalletRequestSchema>
 
 /**
- * D4/D5: carteira cadastrada (campos travados) ou avulsa (validada como WAL-2, não é salva).
+ * Carteira cadastrada (campos travados) ou avulsa (validada como WAL-2, não é salva).
  * A mesma seleção vai para QUOTE-1, WC-1 e ORD-1.
  */
 export const WalletSelectionSchema = z.discriminatedUnion('kind', [

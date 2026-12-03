@@ -45,7 +45,7 @@ const SOCIAL_BUTTON =
   'h-10 w-full rounded-[5px] border-border bg-transparent text-[13px] font-medium text-text-secondary'
 
 /**
- * "Ou continue com": fora do escopo (ARCHITECTURE.md §16, FG6). Os botões existem como no Figma,
+ * "Ou continue com": fora do escopo (ARCHITECTURE.md §16). Os botões existem como no Figma,
  * mas ficam desabilitados e o aviso é permanente: nunca simulam um login.
  */
 export function SocialBlock({ layout }: { layout: AuthLayout }) {

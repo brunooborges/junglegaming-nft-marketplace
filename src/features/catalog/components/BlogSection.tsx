@@ -2,8 +2,8 @@ import { ComingSoon } from '@/components/layout/ComingSoon'
 import { ART_SIZE, BLOG_COPY, BLOG_POSTS } from '../home-content'
 
 /**
- * "Diário da Cunhagem" (Figma 70343:253): vitrine editorial fora do escopo (brief §3). Os cartões
- * não são links: "Ler mais" usa o padrão `ComingSoon` (S3-1), então nada parece quebrado nem finge
+ * "Diário da Cunhagem" (Figma 70343:253): vitrine editorial fora do escopo do desafio. Os cartões
+ * não são links: "Ler mais" usa o padrão `ComingSoon`, então nada parece quebrado nem finge
  * abrir um artigo.
  */
 export function BlogSection() {

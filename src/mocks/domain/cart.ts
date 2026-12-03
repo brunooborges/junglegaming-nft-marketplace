@@ -25,7 +25,7 @@ export function currentPrice(edition: EditionRecord): string | null {
   return editionStatus(edition) === 'unavailable' ? null : edition.price
 }
 
-/** Preço usado nas somas: o atual, ou `priceAtAdd` quando a edição ficou indisponível (S5-e). */
+/** Preço usado nas somas: o atual, ou `priceAtAdd` quando a edição ficou indisponível. */
 export function effectivePrice(item: CartItemRecord, edition: EditionRecord): string {
   return currentPrice(edition) ?? item.priceAtAdd
 }
@@ -92,7 +92,7 @@ function itemView(state: MockDbState, item: CartItemRecord): CartItem | null {
   }
 }
 
-/** Carrinho nunca mutado: `cart_pending`, versão 0 (S5-f). */
+/** Carrinho nunca mutado: `cart_pending`, versão 0. */
 export function cartView(state: MockDbState, ownerKey: string, nowMs: number): Cart {
   const owner = ownerOf(ownerKey)
   const record: CartRecord | undefined = getOwn(state.carts, ownerKey)

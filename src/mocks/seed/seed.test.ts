@@ -155,7 +155,7 @@ describe('seed catalog invariants', () => {
     }
   })
 
-  it('cycles over the four artworks that exist in public/ (S8-q), no broken image path', () => {
+  it('cycles over the four artworks that exist in public/, no broken image path', () => {
     const sources = new Set(nfts.flatMap((n) => n.images.map((image) => image.src)))
     expect([...sources].sort()).toEqual([
       '/images/nfts/art-01.webp',

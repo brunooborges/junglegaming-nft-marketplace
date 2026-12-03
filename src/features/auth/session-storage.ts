@@ -7,7 +7,7 @@ import { createJsonStore, type StorageLike } from '@/lib/storage'
  * Chaves do cliente (ARCHITECTURE.md §8): `kurio:session` e `kurio:guestId` em localStorage;
  * `kurio:checkout:<userId>` e `kurio:intent` em sessionStorage. `kurio:mergePending` (localStorage) é
  * o aviso de um merge de carrinho que falhou; ver §8. O conteúdo do rascunho de checkout e da
- * intenção pertence a quem os grava (Passos 9 e 12): aqui só se apaga.
+ * intenção pertence a quem os grava (`features/favorites` e `features/checkout`): aqui só se apaga.
  */
 
 export const SESSION_KEY = 'kurio:session'

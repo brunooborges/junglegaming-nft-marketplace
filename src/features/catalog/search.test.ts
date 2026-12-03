@@ -33,7 +33,7 @@ describe('parseCatalogSearch', () => {
     })
   })
 
-  it('accepts a single string, a CSV string and an array for the list filters (M7/L10)', () => {
+  it('accepts a single string, a CSV string and an array for the list filters', () => {
     expect(parseCatalogSearch({ collections: 'arte-digital' })).toEqual({
       collections: ['arte-digital'],
     })

@@ -25,7 +25,7 @@ export interface EditionRecord {
   /** `null` quando a edição está indisponível. */
   price: string | null
   supply: number
-  /** Líquido de reservas (O3): reserva −q, recusa +q, confirmação 0. */
+  /** Líquido de reservas: reserva −q, recusa +q, confirmação 0. */
   available: number
   maxPerOrder: number
   unavailableReason: UnavailableReason | null

@@ -8,7 +8,7 @@ import { errorsFromWalletApi, type WalletApiErrors } from './form'
 
 /**
  * Mutations de carteira (ARCHITECTURE.md §7): pessimistas, a lista devolvida pelo servidor vira o
- * cache `qk.wallets(U)` (o checkout lê o mesmo cache). S7-o: depois de um logout ou troca de usuário
+ * cache `qk.wallets(U)` (o checkout lê o mesmo cache). Depois de um logout ou troca de usuário
  * a resposta tardia não grava no cache nem avisa.
  */
 

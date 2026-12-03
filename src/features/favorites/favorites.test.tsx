@@ -200,7 +200,7 @@ describe('useFavorite as an authenticated user', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('does not write the cache of a user who left while the request was in flight (S7-o)', async () => {
+  it('does not write the cache of a user who left while the request was in flight', async () => {
     const user = userEvent.setup()
     const hold = gate()
     const { button, queryClient, session } = await renderReady('nft_002')
@@ -226,7 +226,7 @@ describe('useFavorite as an authenticated user', () => {
     expect(screen.queryByText('Adicionado aos favoritos.')).not.toBeInTheDocument()
   })
 
-  it('does not roll back into the cache of a user who left either (S7-o)', async () => {
+  it('does not roll back into the cache of a user who left either', async () => {
     const user = userEvent.setup()
     const hold = gate()
     const { button, queryClient, session } = await renderReady('nft_002')
@@ -254,7 +254,7 @@ describe('useFavorite as an authenticated user', () => {
   })
 })
 
-describe('useFavorite as a guest (D2)', () => {
+describe('useFavorite as a guest', () => {
   it('stores the intent and sends the guest to the login with a redirect back, without calling the API', async () => {
     const user = userEvent.setup()
     identity.asGuest()
@@ -287,7 +287,7 @@ describe('useFavorite as a guest (D2)', () => {
   })
 })
 
-describe('useApplyPendingFavorite (D2 after login)', () => {
+describe('useApplyPendingFavorite (after login)', () => {
   function storeIntent(nftId: string, redirect: string) {
     sessionStorage.setItem(INTENT_KEY, JSON.stringify({ type: 'favorite', nftId, redirect }))
   }

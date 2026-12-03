@@ -142,7 +142,7 @@ export function useCheckout(userId: string, draftStore?: DraftStore): CheckoutCo
   const isLoaded = walletsQuery.isSuccess && profileQuery.isSuccess && cartQuery.isSuccess
   const hasFailed = walletsQuery.isError || profileQuery.isError || cartQuery.isError
 
-  // Primeiro uso: sem rascunho, pré-preenche do perfil e da carteira principal (D4).
+  // Primeiro uso: sem rascunho, pré-preenche do perfil e da carteira principal.
   if (draft === null && isLoaded) {
     const primary = wallets[0] ?? null
     setDraft({

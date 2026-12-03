@@ -10,7 +10,7 @@ import { request } from '@/lib/http/client'
 
 /**
  * CART-1..CART-6 e QUOTE-1 (docs/contracts.md §4.4 e §4.5). O dono (usuário ou visitante) vai nos
- * cabeçalhos do cliente HTTP; o merge de visitante (CART-7) mora em `features/auth` (S7-d).
+ * cabeçalhos do cliente HTTP; o merge de visitante (CART-7) mora em `features/auth` (evita o ciclo cart ↔ auth).
  */
 
 export function fetchCart(signal?: AbortSignal): Promise<Cart> {

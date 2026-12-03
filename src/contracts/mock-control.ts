@@ -4,7 +4,7 @@ import { DeclineReasonSchema } from './order'
 
 /**
  * Controle do mock (docs/contracts.md §7): ids de cenário e corpos de MOCK-1..MOCK-5.
- * Existe só com `VITE_ENABLE_MOCKS=true`; o painel de dev (Passo 15) lê `MockStateSchema` sem
+ * Existe só com `VITE_ENABLE_MOCKS=true`; o painel de dev lê `MockStateSchema` sem
  * importar `src/mocks`.
  */
 
@@ -34,7 +34,7 @@ export const SCENARIO_IDS = [
 export const ScenarioIdSchema = z.enum(SCENARIO_IDS)
 export type ScenarioId = z.infer<typeof ScenarioIdSchema>
 
-/** MOCK-1. Sem `scenarios`, mantém os cenários ativos (S5-c). */
+/** MOCK-1. Sem `scenarios`, mantém os cenários ativos. */
 export const MockResetRequestSchema = z.object({ scenarios: z.array(ScenarioIdSchema).optional() })
 export type MockResetRequest = z.infer<typeof MockResetRequestSchema>
 
@@ -42,7 +42,7 @@ export type MockResetRequest = z.infer<typeof MockResetRequestSchema>
 export const MockScenariosRequestSchema = z.object({ scenarios: z.array(ScenarioIdSchema) })
 export type MockScenariosRequest = z.infer<typeof MockScenariosRequestSchema>
 
-/** MOCK-2. `available` lista todos os ids (S5-Q2: campo aditivo). */
+/** MOCK-2. `available` lista todos os ids (campo aditivo). */
 export const MockStateSchema = z.object({
   scenarios: z.array(ScenarioIdSchema),
   seedVersion: z.number().int().min(1),

@@ -13,7 +13,7 @@ import {
 import { request } from '@/lib/http/client'
 
 /**
- * Chamadas do checkout: carteiras e perfil (leitura, para pré-preencher; a edição é do Passo 14),
+ * Chamadas do checkout: carteiras e perfil (leitura, para pré-preencher; a edição é de `features/profile` e `features/wallets`),
  * conexão de carteira simulada (WC-1/WC-2) e criação idempotente de pedido (ORD-1, docs/contracts.md §5).
  */
 

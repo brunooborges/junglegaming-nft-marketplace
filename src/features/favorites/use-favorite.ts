@@ -14,7 +14,7 @@ export interface FavoriteControl {
   isLoading: boolean
   /** Há uma mutation em andamento: novos cliques são ignorados (sem corrida entre snapshots). */
   isPending: boolean
-  /** Usuário: alterna com atualização otimista. Visitante: guarda a intenção e vai ao login (D2). */
+  /** Usuário: alterna com atualização otimista. Visitante: guarda a intenção e vai ao login. */
   toggle: () => void
 }
 
@@ -62,7 +62,7 @@ export function useFavorite(nftId: string): FavoriteControl {
 }
 
 /**
- * Aplica o favorito pendente (D2) quando o visitante volta do login para esta página. A intenção
+ * Aplica o favorito pendente quando o visitante volta do login para esta página. A intenção
  * vale para uma única tentativa: ao montar com a sessão decidida ela é lida e apagada, e só é
  * aplicada se houver usuário, o NFT for este e o endereço atual for o `redirect` guardado. Qualquer
  * outra situação (login cancelado, outro fluxo, outro NFT) a descarta sem efeito.

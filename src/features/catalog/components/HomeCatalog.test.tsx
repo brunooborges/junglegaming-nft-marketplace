@@ -61,7 +61,7 @@ describe('first load', () => {
     expect(image).toHaveAttribute('height')
   })
 
-  it('has the anchors #busca (search field) and #catalogo (grid) of S3-3', async () => {
+  it('has the anchors #busca (search field) and #catalogo (grid)', async () => {
     await renderCatalog()
 
     await waitFor(() => {

@@ -206,7 +206,7 @@ describe('useAddToCart', () => {
     expect(queryClient.getQueryData(qk.cart(qk.owner.guest(GUEST_ID)))).toBeDefined()
   })
 
-  it('does not write the cart of an owner who left while the request was in flight (S7-o)', async () => {
+  it('does not write the cart of an owner who left while the request was in flight', async () => {
     const user = userEvent.setup()
     const hold = gate()
     const session = guestSession()

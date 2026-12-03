@@ -2,7 +2,7 @@
  * Caminhos das rotas do app. Todas as telas existem na árvore de rotas: `login`, `register`,
  * `checkout`, `cart` e `profile` são literais (o `to` do TanStack é checado pelo compilador);
  * `account`, `nft` e `orders` são só prefixos de seção (não são rotas por si), usados em nav.ts.
- * O detalhe do NFT (`/nft/$nftId`, Passo 9) é uma rota real: links usam `to="/nft/$nftId"`.
+ * O detalhe do NFT (`/nft/$nftId`) é uma rota real: links usam `to="/nft/$nftId"`.
  */
 export const PATHS = {
   home: '/',

@@ -21,7 +21,7 @@ export function relatedQueryOptions(nftId: string) {
 }
 
 /**
- * Aquece o cache no loader da rota sem bloquear nem lançar (mesma razão de S8-a: um loader aguardado
+ * Aquece o cache no loader da rota sem bloquear nem lançar (mesma razão de `prefetchCatalog`: um loader aguardado
  * mostraria o pendente genérico e não o skeleton do detalhe). A falha é engolida: a tela refaz a busca
  * e trata 404 e erro.
  */

@@ -174,9 +174,9 @@ function Notes({ notes }: { notes: string[] }) {
 /**
  * Linha do carrinho (Figma 11:1278 desktop, 16:360 mobile). Quantidade e remoção ficam desabilitadas
  * com uma mutação da linha em voo ou quando a linha faz parte de um pedido pendente ("Em
- * processamento", D6). Pendências calculadas pelo servidor (preço mudou, esgotado, acima do estoque)
+ * processamento"). Pendências calculadas pelo servidor (preço mudou, esgotado, acima do estoque)
  * aparecem na própria linha, com ícone e texto (nunca só cor); a linha nunca some em silêncio.
- * Um layout por tamanho (sem controles duplicados no DOM, S9-c).
+ * Um layout por tamanho (sem controles duplicados no DOM).
  */
 export function CartRow(props: CartRowProps) {
   const { item, layout, lineTotal, isPending, message, onQuantityChange, onRemove } = props

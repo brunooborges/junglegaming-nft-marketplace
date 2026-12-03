@@ -12,14 +12,14 @@ import { normalizeCatalogQuery, type NormalizedCatalogQuery } from '@/lib/catalo
 import { compare, parse } from '@/lib/money'
 
 /**
- * Search params de `/` (S8-b..e). Tudo que chega da URL é lixo em potencial: cada campo é
+ * Search params de `/`. Tudo que chega da URL é lixo em potencial: cada campo é
  * saneado sozinho (valor inválido vira o padrão, nunca um erro de rota) e a saída segue a forma
  * canônica de `normalizeCatalogQuery` (padrões removidos, listas ordenadas), a mesma da query key.
  * `pageSize` não faz parte da URL (fixo em 12).
  */
 export type CatalogSearch = Omit<NormalizedCatalogQuery, 'pageSize'>
 
-/** O que um `Link` ou `navigate` pode passar: `collections` e `chains` aceitam uma string só (M7/L10). */
+/** O que um `Link` ou `navigate` pode passar: `collections` e `chains` aceitam uma string só. */
 export interface CatalogSearchInput extends SearchSchemaInput {
   q?: string | number
   collections?: string | readonly string[]
@@ -78,7 +78,7 @@ const searchSchema = z.object({
   page: z.coerce.number().int().min(1).catch(1),
 })
 
-/** Intervalo invertido (`priceMin > priceMax`) é trocado, não rejeitado (S8-e). */
+/** Intervalo invertido (`priceMin > priceMax`) é trocado, não rejeitado. */
 function orderedPrices(min: string | undefined, max: string | undefined) {
   if (min !== undefined && max !== undefined && compare(parse(min), parse(max)) > 0) {
     return { priceMin: max, priceMax: min }
@@ -115,7 +115,7 @@ export type CatalogPatch = Partial<CatalogSearch>
 
 /**
  * Aplica uma mudança à busca atual e devolve a forma canônica. Qualquer mudança que não seja a
- * própria página volta para a página 1 (S8-g): a página antiga pode nem existir no novo resultado.
+ * própria página volta para a página 1: a página antiga pode nem existir no novo resultado.
  */
 export function applyPatch(search: CatalogSearch, patch: CatalogPatch): CatalogSearch {
   const merged: CatalogSearch = { ...search, ...patch }

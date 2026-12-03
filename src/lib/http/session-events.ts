@@ -1,6 +1,6 @@
 /**
  * Evento tipado `sessionExpired`, sem React: o interceptor de resposta publica, e quem cuida da
- * sessão (Passo 7) assina. Vários requests em voo podem expirar juntos, então o assinante deve ser
+ * sessão assina. Vários requests em voo podem expirar juntos, então o assinante deve ser
  * idempotente (a limpeza de sessão roda uma vez, não uma por request).
  */
 

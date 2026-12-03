@@ -12,7 +12,7 @@ import { SectionNav } from './SectionNav'
 import { useLoginRedirect } from './use-login-redirect'
 
 interface SiteHeaderProps {
-  /** Items in the cart (from the cart query from Step 11 on); the badge shows only when > 0. */
+  /** Items in the cart (from the cart query); the badge shows only when > 0. */
   cartCount?: number
   /** Logged-in user; `null`/omitted shows the "Entrar" action instead. */
   account?: AccountSummary | null

@@ -18,7 +18,7 @@ const state = () => request(MockStateSchema, { url: '/__mock/state' })
 const post = (url: string, data?: unknown) => requestNoContent({ method: 'POST', url, data })
 
 describe('MOCK-2 state and MOCK-3 scenarios', () => {
-  it('reports the default state with every available scenario id (S5-Q2)', async () => {
+  it('reports the default state with every available scenario id', async () => {
     const current = await state()
 
     expect(current).toMatchObject({ scenarios: [], seedVersion: SEED_VERSION })
@@ -80,7 +80,7 @@ describe('MOCK-1 reset', () => {
     expect((await state()).scenarios).toEqual([])
   })
 
-  it('keeps the active scenarios when none are given and rearms one-shots (S5-c)', async () => {
+  it('keeps the active scenarios when none are given and rearms one-shots', async () => {
     app.control.setScenarios(['price-changed'])
     expect(app.scenarios.consumeOneShot('price-changed')).toBe(true)
 
@@ -183,7 +183,7 @@ describe('MOCK-4 patch NFT', () => {
 })
 
 describe('MOCK-5, MOCK-6 and MOCK-10', () => {
-  it('answers 409 ORDER_NOT_PENDING when settling a terminal order (S5-Q3)', async () => {
+  it('answers 409 ORDER_NOT_PENDING when settling a terminal order', async () => {
     await expect(
       request(OrderSchema, {
         method: 'POST',

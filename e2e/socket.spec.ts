@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures/mock'
 
 /**
- * Transporte Socket.IO do servidor mock (Passo 6), no build de demonstração: um `socket.io-client`
+ * Transporte Socket.IO do servidor mock, no build de demonstração: um `socket.io-client`
  * REAL (bundle UMD do pacote, injetado na página) conecta ao `ws.link` do MSW e recebe os eventos
- * emitidos pelas mutações do DB. A camada de tempo real do app é o Passo 10; aqui só se prova o
+ * emitidos pelas mutações do DB. A camada de tempo real do app é coberta por `realtime.spec.ts`; aqui só se prova o
  * transporte. Só o projeto desktop roda (ver `MOCK_ONLY_SPECS` em playwright.config.ts).
  */
 

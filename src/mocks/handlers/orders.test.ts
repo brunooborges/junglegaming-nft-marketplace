@@ -59,7 +59,7 @@ describe('POST /orders: creation (step 12)', () => {
     expect(order.collector).toEqual(collector)
   })
 
-  it('reserves stock (O3), publishes nft changes and locks the cart lines', async () => {
+  it('reserves stock, publishes nft changes and locks the cart lines', async () => {
     identity.loginAs('a')
     const setup = await prepare()
     const listener = vi.fn<(changes: readonly DbChange[]) => void>()

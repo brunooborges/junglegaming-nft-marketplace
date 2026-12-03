@@ -18,7 +18,7 @@ function parseScenarioParam(values: readonly string[]): ScenarioId[] {
 
 /**
  * `?scenario=a,b`: ativa os cenários no boot (depois do worker, antes do primeiro render),
- * persiste e remove o parâmetro da URL com `history.replaceState` (S5-a): recarregar a página não
+ * persiste e remove o parâmetro da URL com `history.replaceState`: recarregar a página não
  * reativa one-shots nem expira sessões de novo. Sem o parâmetro, mantém o que está persistido.
  */
 export async function bootScenariosFromUrl(app: MockApp, win: Window = window): Promise<void> {

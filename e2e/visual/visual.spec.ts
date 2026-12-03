@@ -10,8 +10,10 @@ import { PUBLIC_FIXTURES, waitForMock } from '../fixtures/mock'
  * Comparação visual com os quadros do Figma (`pnpm visual:compare`, ver playwright.visual.config.ts).
  *
  * Para cada tela: abre a rota no build de demonstração (seed determinística, mock reiniciado),
- * captura a página em 2x e a compara com o quadro de `.claude/orchestrator/figma/reference/`.
- * Saída por tela em `.claude/orchestrator/shots/visual-qa/<tela>/`: `ours.png`, `reference.png`,
+ * captura a página em 2x e a compara com o quadro exportado do Figma (`<tela>.png` em
+ * `VISUAL_REFERENCE_DIR`, padrão `design/figma-reference/`; os PNG não são versionados e a tela
+ * é ignorada, com aviso, quando o arquivo não existe). Saída por tela em
+ * `reports/visual-qa/<tela>/`: `ours.png`, `reference.png`,
  * `diff.png` (2x), `side-by-side.png` (nossa | Figma, em 1x) e `result.json`; o resumo com o
  * percentual de diferença de todas as telas fica em `visual-qa/summary.md`.
  *
@@ -23,8 +25,11 @@ import { PUBLIC_FIXTURES, waitForMock } from '../fixtures/mock'
  */
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
-const REFERENCE_DIR = path.join(ROOT, '.claude/orchestrator/figma/reference')
-const OUTPUT_DIR = path.join(ROOT, '.claude/orchestrator/shots/visual-qa')
+const REFERENCE_DIR = path.resolve(
+  ROOT,
+  process.env.VISUAL_REFERENCE_DIR ?? 'design/figma-reference',
+)
+const OUTPUT_DIR = path.join(ROOT, 'reports/visual-qa')
 const SCALE = 2
 const DESKTOP_WIDTH = 1440
 const MOBILE_WIDTH = 414
@@ -57,7 +62,7 @@ interface Screen {
 
 /** 12 cartões por página (contrato) contra 9 no quadro: some a 4a fileira (cartões 10 a 12). */
 const GRID_EXTRA_ROW = ['ul[aria-label="NFTs do catálogo"] > li:nth-child(n+10)'] as const
-/** O quadro mobile não tem o cabeçalho do site (FG12) nem a ordenação do catálogo. */
+/** O quadro mobile não tem o cabeçalho do site nem a ordenação do catálogo. */
 const MOBILE_HOME_EXTRAS = [
   'a[href="#conteudo"] + div',
   'div:has(> [data-slot="select-trigger"])',
@@ -491,6 +496,11 @@ test.afterAll(() => {
 for (const screen of SCREENS) {
   test(screen.name, async ({ browser }) => {
     const referenceFile = path.join(REFERENCE_DIR, `${screen.name}.png`)
+    if (!existsSync(referenceFile)) {
+      const message = `${screen.name}: referência ausente (${referenceFile}); defina VISUAL_REFERENCE_DIR ou coloque o PNG exportado do Figma nesse caminho`
+      console.warn(message)
+      test.skip(true, message)
+    }
     const reference = readPng(referenceFile)
     const refWidthCss = reference.width / SCALE
     const refHeightCss = reference.height / SCALE

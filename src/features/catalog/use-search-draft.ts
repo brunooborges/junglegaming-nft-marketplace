@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** Espera depois da última tecla antes de buscar (S8-g). */
+/** Espera depois da última tecla antes de buscar. */
 export const SEARCH_DEBOUNCE_MS = 300
 
 /**

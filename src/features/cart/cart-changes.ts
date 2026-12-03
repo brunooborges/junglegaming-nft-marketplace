@@ -1,7 +1,7 @@
 import type { Cart, CartIssue } from '@/contracts'
 import { format, parse } from '@/lib/money'
 
-/** Aviso de mudança de preço ou disponibilidade de uma linha (S11: aviso inline + live region). */
+/** Aviso de mudança de preço ou disponibilidade de uma linha (aviso inline + live region). */
 export interface CartChange {
   itemId: string
   kind: 'price' | 'availability'

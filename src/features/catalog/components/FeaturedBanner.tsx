@@ -9,7 +9,7 @@ interface FeaturedBannerProps {
 /**
  * "NFT em destaque" (CAT-2 `featured`), na barra lateral do desktop: 310x470 do Figma (70485:381).
  * O Figma escreve "OFERTA LIMITADA" sobre a obra; aqui entra o nome real do item e o preço vai em
- * uma etiqueta sobre a obra (FG21): o contrato não tem oferta nem prazo, e o texto prometeria o
+ * uma etiqueta sobre a obra: o contrato não tem oferta nem prazo, e o texto prometeria o
  * que o dado não sustenta.
  */
 export function FeaturedBanner({ nft }: FeaturedBannerProps) {

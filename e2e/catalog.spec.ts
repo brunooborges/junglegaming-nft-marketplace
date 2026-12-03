@@ -3,7 +3,7 @@ import type { NftListPage } from '../src/contracts'
 import { expect, test, waitForMock, type MockControl } from './fixtures/mock'
 
 /**
- * Início (Passo 8) no build de demo: busca, filtros combinados, aba, ordenação, paginação e
+ * Início no build de demo: busca, filtros combinados, aba, ordenação, paginação e
  * histórico, tudo na URL. As expectativas vêm do próprio servidor mock (`mock.fetchApi`), então o
  * teste confere a tela contra o contrato e não contra nomes copiados.
  */
@@ -278,7 +278,7 @@ test.describe('catalog: filters, sort, pagination and history', () => {
   })
 })
 
-test.describe('catalog: carry-overs M7 and L10', () => {
+test.describe('catalog: single-string list filters', () => {
   test('the footer collection links filter the catalog (single string in the URL)', async ({
     page,
     mock,

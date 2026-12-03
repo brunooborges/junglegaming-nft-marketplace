@@ -106,7 +106,7 @@ describe('qk (ARCHITECTURE §6)', () => {
 
     expect(qk.quote(owner, params)[3]).toEqual({ cartVersion: 1, network: null, walletId: null })
   })
-  it('separates one-off wallets of the same network by walletKey (S12)', () => {
+  it('separates one-off wallets of the same network by walletKey', () => {
     const owner = qk.owner.user('usr_a')
     const base = { cartVersion: 1, network: 'ethereum', walletId: null } as const
 

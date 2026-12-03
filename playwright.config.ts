@@ -27,7 +27,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
-      // Sem frame tablet no Figma: 768 px deriva do desktop (ARCHITECTURE.md §16, FG2).
+      // Sem frame tablet no Figma: 768 px deriva do desktop (ARCHITECTURE.md §16).
       name: 'tablet',
       testIgnore: [VISUAL_SPECS, MOCK_ONLY_SPECS],
       use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } },

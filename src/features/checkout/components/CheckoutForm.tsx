@@ -55,7 +55,7 @@ const CONTROL =
 interface CheckoutFormProps {
   values: CheckoutFormValues
   errors: FormErrors
-  /** Campos da carteira cadastrada: travados (D4). */
+  /** Campos da carteira cadastrada: travados. */
   lockWallet: boolean
   /** Formulário congelado (tentativa enviada). */
   frozen: boolean
@@ -232,8 +232,8 @@ const shortAddress = (address: string): string =>
   address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
 
 /**
- * Carteiras cadastradas como rádios (D4; "Carteira conectada" no mobile). Sem carteira cadastrada os
- * campos ficam editáveis e há só um aviso; com "Usar outra carteira?" marcado a lista some (D5).
+ * Carteiras cadastradas como rádios ("Carteira conectada" no mobile). Sem carteira cadastrada os
+ * campos ficam editáveis e há só um aviso; com "Usar outra carteira?" marcado a lista some.
  */
 export function SavedWallets({
   wallets,
@@ -293,7 +293,7 @@ interface UseOtherWalletProps {
   onChange: (value: boolean) => void
 }
 
-/** "Usar outra carteira?" (D5): o anel do quadro é uma caixa de seleção redonda. */
+/** "Usar outra carteira?": o anel do quadro é uma caixa de seleção redonda. */
 export function UseOtherWallet({ checked, frozen, onChange }: UseOtherWalletProps) {
   const checkboxId = useId()
   return (

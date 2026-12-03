@@ -7,7 +7,7 @@ import { getOwn } from '@/mocks/util/own'
  * Autenticação do mock (docs/contracts.md §1, legenda):
  * - `A`: Bearer obrigatório (sem token ou desconhecido → UNAUTHENTICATED; expirado → SESSION_EXPIRED).
  * - `G`: Bearer **ou** `X-Guest-Id`. Bearer presente e inválido → 401, sem fallback para visitante
- *   (S5-b: `X-Guest-Id` malformado → 400; sem nenhum dos dois → 401).
+ *   (`X-Guest-Id` malformado → 400; sem nenhum dos dois → 401).
  * - `optional-A`: token válido identifica o usuário; qualquer outro caso segue anônimo.
  */
 

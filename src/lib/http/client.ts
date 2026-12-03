@@ -9,7 +9,7 @@ import { emitSessionExpired } from './session-events'
 export const HTTP_TIMEOUT_MS = 10_000
 
 /**
- * Origem do token e do guestId. Registrada pelo módulo de sessão (Passo 7) com getters simples:
+ * Origem do token e do guestId. Registrada pelo módulo de sessão com getters simples:
  * o cliente HTTP não lê React nem `localStorage` por conta própria.
  */
 export interface AuthProvider {

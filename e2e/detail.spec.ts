@@ -3,9 +3,9 @@ import type { Cart, NftDetail } from '../src/contracts'
 import { expect, PUBLIC_FIXTURES, test, waitForMock, type MockControl } from './fixtures/mock'
 
 /**
- * Detalhe do NFT e favoritos (Passo 9) no build de demo: acesso direto, 404, galeria por teclado,
+ * Detalhe do NFT e favoritos no build de demo: acesso direto, 404, galeria por teclado,
  * edições, limite de quantidade, carrinho real, favoritos otimistas que persistem após o refresh,
- * falha com rollback e a intenção pendente (D2) após o login. Os dados esperados vêm do servidor mock.
+ * falha com rollback e a intenção pendente após o login. Os dados esperados vêm do servidor mock.
  */
 
 const bia = PUBLIC_FIXTURES.users.b
@@ -204,7 +204,7 @@ test.describe('cart', () => {
     await plus.click()
     await buyButton(page).click()
     await expect(toast(page, /Adicionado ao carrinho/)).toBeVisible()
-    // Comprar abre o carrinho (Passo 11): volta ao detalhe para tentar de novo.
+    // Comprar abre o carrinho: volta ao detalhe para tentar de novo.
     await expect(page).toHaveURL(/\/cart$/)
     await page.goBack()
     await editions(page).getByRole('radio', { name: '1/10' }).click()
@@ -254,7 +254,7 @@ test.describe('favorites', () => {
     await expect(favoriteButton(page)).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('a guest is sent to login and the favorite is applied after signing in (D2)', async ({
+  test('a guest is sent to login and the favorite is applied after signing in', async ({
     page,
   }) => {
     await open(page, '/nft/nft_001')
@@ -269,7 +269,7 @@ test.describe('favorites', () => {
     await expect(favoriteButton(page)).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('cancelling the login discards the pending favorite (D2)', async ({ page }) => {
+  test('cancelling the login discards the pending favorite', async ({ page }) => {
     test.skip(isMobile(page), 'o login mobile é uma página cheia, sem botão de fechar')
     await open(page, '/nft/nft_001')
     await favoriteButton(page).click()

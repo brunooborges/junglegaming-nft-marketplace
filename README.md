@@ -1,11 +1,10 @@
 # Kurio — Marketplace de NFTs
 
-SPA em React + TypeScript que implementa o desafio de frontend "NFT Marketplace" ([`docs/CHALLENGE.md`](docs/CHALLENGE.md)): descoberta, compra e conta do colecionador, em desktop e mobile. Toda a "API" (REST e Socket.IO) é simulada na camada de rede com MSW; não há backend nem serviço privado.
+SPA em React + TypeScript que implementa o desafio de frontend "NFT Marketplace": descoberta, compra e conta do colecionador, em desktop e mobile. Toda a "API" (REST e Socket.IO) é simulada na camada de rede com MSW; não há backend nem serviço privado.
 
 - **Aplicação publicada:** https://junglegaming-fawn.vercel.app (build de demonstração, mocks ligados)
-- **Arquitetura, contratos, cache, sessão, limitações e desvios do Figma:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
+- **Arquitetura, contratos, cache, sessão, limitações, desvios do Figma e decisões de UX:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Contratos REST, eventos e controle do mock:** [`docs/contracts.md`](docs/contracts.md)
-- **Plano de implementação:** [`docs/PLAN.md`](docs/PLAN.md) · **Decisões:** [`docs/progress/decisions.md`](docs/progress/decisions.md)
 
 ## Sumário
 
@@ -72,11 +71,12 @@ Todos existem em `package.json`.
 | `pnpm test`            | Vitest (unidade e integração com MSW) uma vez                                                                                        |
 | `pnpm test:coverage`   | Vitest com cobertura V8 (limites de 80 % em `vite.config.ts`)                                                                        |
 | `pnpm test:e2e`        | Playwright: constrói o build de demo, sobe `vite preview` na porta 4174 e roda os 3 projetos. Relatório HTML em `playwright-report/` |
-| `pnpm test:e2e:update` | Igual ao anterior com `--update-snapshots`                                                                                           |
-| `pnpm visual:compare`  | Captura as telas e mede a diferença contra os quadros do Figma (ver [seção 10](#10-estratégia-de-testes))                            |
+| `pnpm test:visual`     | Só a regressão visual (`e2e/visual-regression.spec.ts`, desktop e mobile), contra as baselines versionadas                           |
+| `pnpm test:e2e:update` | Igual ao `test:e2e` com `--update-snapshots`: regrava as baselines visuais (use `-- visual-regression` para só elas)                 |
+| `pnpm visual:compare`  | Captura as telas e mede a diferença contra os quadros do Figma, exportados à parte (ver [seção 10](#10-estratégia-de-testes))        |
 | `pnpm lhci`            | `lhci autorun` (Lighthouse CI), ver [seção 11](#11-lighthouse)                                                                       |
 
-Para abrir o relatório e os traces do Playwright depois de uma execução: `pnpm exec playwright show-report`. Os traces de falhas são guardados (`trace: 'retain-on-failure'`).
+Para abrir o relatório e os traces do Playwright depois de uma execução: `pnpm exec playwright show-report`. Os traces de falhas são guardados (`trace: 'retain-on-failure'`) em `test-results/<teste>/trace.zip` e também aparecem no relatório; para um trace isolado: `pnpm exec playwright show-trace test-results/<teste>/trace.zip`. `playwright-report/` e `test-results/` são gerados a cada execução e não são versionados.
 
 Verificação completa antes de entregar: `pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e`.
 
@@ -274,7 +274,7 @@ src/
   components/       # ui (shadcn retematizado), layout, feedback, forms
   mocks/            # ÚNICO lugar com dados fictícios: db, seed, handlers, cenários, socket, controle
 e2e/                # Playwright: fixtures/, specs e visual/ (comparação com o Figma)
-docs/               # CHALLENGE.md, PLAN.md, contracts.md, progress/
+docs/               # contracts.md (contratos REST, eventos e controle do mock)
 public/             # mockServiceWorker.js, imagens locais dos NFTs
 ```
 
@@ -293,9 +293,11 @@ Rotas: `/`, `/nft/$nftId`, `/cart`, `/checkout` (autenticada), `/orders/$orderId
 
 **E2E.** `playwright.config.ts` define 3 projetos Chromium: `desktop-chromium` (1440 × 900), `tablet` (768 × 1024) e `mobile-chromium` (390 × 844, perfil Pixel 7). Specs de servidor mock (`mocks`, `socket`, `realtime`) rodam só no desktop, pois não dependem de viewport. O servidor é o build de demo em `vite preview` na porta 4174. Cada teste parte de um estado isolado: o fixture `e2e/fixtures/mock.ts` abre a página, espera `window.__mock.ready` e faz o reset do mock, com a opção `scenarios` por teste (`test.use({ scenarios: ['price-changed'] })`). Relógio e latência são controlados com `page.clock` e cenários; relatório HTML e traces de falhas (`retain-on-failure`) ficam em `playwright-report/` e `test-results/`.
 
-Arquivos de `e2e/`: `smoke`, `shell`, `catalog`, `detail`, `auth`, `cart`, `checkout`, `order`, `realtime`, `socket` e `mocks` (specs), mais `fixtures/` e `visual/`.
+Arquivos de `e2e/`: `smoke`, `shell`, `catalog`, `detail`, `auth`, `cart`, `checkout`, `checkout-realtime`, `purchase-journey`, `keyboard`, `loading-failure`, `order`, `account`, `scenario-panel`, `realtime`, `socket`, `mocks` e `visual-regression` (specs), mais `fixtures/` e `visual/`.
 
-**Comparação visual.** `pnpm visual:compare` (`playwright.visual.config.ts`) constrói o build de demo, captura cada tela em 2× e compara com os PNG exportados do Figma em `.claude/orchestrator/figma/reference/`. Grava imagem nossa, referência, diff e resumo com o percentual de diferença em `.claude/orchestrator/shots/visual-qa/`. Opções: `VISUAL_BASE_URL` (usa um servidor já no ar, por exemplo `pnpm dev:mocks`), `VISUAL_CROP="x,y,largura,altura"` e `--grep <tela>`. É uma ferramenta de conferência, **não** uma suíte de regressão com baselines versionadas (ver [seção 13](#13-limitações-conhecidas-e-desvios-do-figma)).
+**Regressão visual.** `e2e/visual-regression.spec.ts` usa `expect(page).toHaveScreenshot()` em início, detalhe, carrinho e pagamento, nos projetos desktop (1440) e mobile (390), com seed fixa, relógio fixo (`page.clock.install`), `reducedMotion: 'reduce'`, animações desligadas, painel de desenvolvimento escondido e fontes e imagens carregadas antes da captura, sem máscaras. As baselines ficam versionadas em `e2e/visual-regression.spec.ts-snapshots/` (`<tela>-<projeto>-<plataforma>.png`; as atuais são `win32`: em outro sistema operacional gere as próprias com `pnpm test:e2e:update -- visual-regression`, pois a renderização de fonte difere). Uma mudança visual intencional exige regravar e revisar os PNG no diff.
+
+**Comparação com o Figma.** `pnpm visual:compare` (`playwright.visual.config.ts`) constrói o build de demo, captura cada tela em 2× e compara com os PNG exportados do Figma. Esses PNG **não são versionados**: para usar a ferramenta, exporte os quadros do arquivo do Figma em 2× e salve cada um como `<tela>.png` em `design/figma-reference/` (pasta ignorada pelo git) ou em outra pasta apontada por `VISUAL_REFERENCE_DIR`. Os nomes de tela estão em `SCREENS`, em `e2e/visual/visual.spec.ts` (`desktop-inicio`, `mobile-inicio`, `desktop-login`, `mobile-login`, `desktop-cadastro`, `mobile-cadastro`, `desktop-detalhes-do-nft`, `mobile-detalhes-do-nft`, `desktop-carrinho-de-nfts`, `mobile-carrinho-de-nfts`, `desktop-pagamento`, `mobile-pagamento`, `desktop-confirmacao-de-pedido`, `desktop-perfil-do-colecionador` e `desktop-carteiras`). Uma tela sem o PNG correspondente é ignorada, com a mensagem `referência ausente` e o caminho esperado; sem nenhum PNG o comando só executa a verificação de largura máxima (`max-width-1920`). Grava imagem nossa, referência, diff e resumo com o percentual de diferença em `reports/visual-qa/` (ignorado pelo git). Opções: `VISUAL_REFERENCE_DIR`, `VISUAL_BASE_URL` (usa um servidor já no ar, por exemplo `pnpm dev:mocks`), `VISUAL_CROP="x,y,largura,altura"` e `--grep <tela>`. É uma ferramenta de conferência, **não** a regressão visual da suíte (essa é a de cima) (ver [seção 13](#13-limitações-conhecidas-e-desvios-do-figma)).
 
 Cobertura (`pnpm test:coverage`): V8, com limite de 80 % configurado em `vite.config.ts`.
 
@@ -322,7 +324,7 @@ Para conferir localmente o que vai ao ar: `pnpm build:demo && pnpm preview`.
 
 ## 13. Limitações conhecidas e desvios do Figma
 
-- **Limitações** (token de sessão em `localStorage`, mock multi-aba sem sincronização ao vivo, sem rate limiting e demais itens): [ARCHITECTURE.md §18](ARCHITECTURE.md#18-limitações-conhecidas). Específicas desta documentação: o painel de cenários só existe no build de demonstração e `pnpm visual:compare` mede contra o Figma, sem baselines de regressão versionadas.
+- **Limitações** (token de sessão em `localStorage`, mock multi-aba sem sincronização ao vivo, sem rate limiting e demais itens): [ARCHITECTURE.md §18](ARCHITECTURE.md#18-limitações-conhecidas). Específicas desta documentação: o painel de cenários só existe no build de demonstração e `pnpm visual:compare` mede contra quadros do Figma exportados localmente (não versionados), sem baselines de regressão versionadas.
 - **Desvios do Figma e substituições de assets** (sem frame tablet, só tema escuro, login social inerte, campos de carteira travados no checkout, itens fora do escopo marcados como "em breve" e demais): [ARCHITECTURE.md §16](ARCHITECTURE.md#16-desvios-do-figma-e-substituições-de-assets).
 - **Decisões de UX:** [ARCHITECTURE.md §17](ARCHITECTURE.md#17-decisões-de-ux).
 - Fora do escopo do desafio e não implementados: páginas editoriais, suporte, atividade, ofertas e downloads; esses links aparecem desabilitados com "(em breve)" e nunca simulam sucesso.

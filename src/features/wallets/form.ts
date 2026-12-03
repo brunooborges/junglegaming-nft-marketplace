@@ -12,7 +12,7 @@ import { ensFromLabel, ensLabelOf } from '@/lib/ens'
 import { isApiError } from '@/lib/http/api-error'
 
 /**
- * Formulário de carteira (Figma 9:1670, F2): os mesmos campos para a principal e a secundária.
+ * Formulário de carteira (Figma 9:1670): os mesmos campos para a principal e a secundária.
  * Cliente e servidor aplicam as mesmas regras (docs/contracts.md §3, WAL-2/WAL-3); aqui ficam a
  * validação com o schema do contrato e as mensagens em pt-BR. Funções puras, sem React.
  */

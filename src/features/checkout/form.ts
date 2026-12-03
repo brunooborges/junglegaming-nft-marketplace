@@ -13,9 +13,9 @@ import {
 } from '@/contracts'
 
 /**
- * Formulário do checkout (Figma 11:2862 e F3): dados do coletor + campos da carteira. Com carteira
- * cadastrada os campos da carteira vêm dela e ficam travados (D4); sem carteira, ou com "Usar outra
- * carteira?", são digitados e viram uma `WalletSelection` `oneOff` (D5). Cliente e servidor aplicam as
+ * Formulário do checkout (Figma 11:2862): dados do coletor + campos da carteira. Com carteira
+ * cadastrada os campos da carteira vêm dela e ficam travados; sem carteira, ou com "Usar outra
+ * carteira?", são digitados e viram uma `WalletSelection` `oneOff`. Cliente e servidor aplicam as
  * mesmas regras (docs/contracts.md §3); aqui ficam só as mensagens em pt-BR.
  */
 
@@ -51,7 +51,7 @@ export const FORM_FIELD_ORDER: readonly FormField[] = [
   'note',
 ]
 
-/** Campos que vêm da carteira cadastrada e ficam travados (D4). */
+/** Campos que vêm da carteira cadastrada e ficam travados. */
 export const WALLET_FIELDS: readonly FormField[] = [
   'network',
   'address',

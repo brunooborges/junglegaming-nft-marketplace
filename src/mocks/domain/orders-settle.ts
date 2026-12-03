@@ -102,7 +102,7 @@ export function publicConnection(record: ConnectionRecord): WalletConnection {
   }
 }
 
-/** Derruba a conexão (provedor ou timeout): `version++`, emite `wallet.disconnected` (O1). */
+/** Derruba a conexão (provedor ou timeout): `version++`, emite `wallet.disconnected`. */
 export function dropConnectionInDraft(
   draft: MockDbState,
   connectionId: string,

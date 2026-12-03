@@ -176,7 +176,7 @@ describe('CartPage coupon', () => {
   })
 })
 
-describe('CartPage network rules (D1)', () => {
+describe('CartPage network rules', () => {
   it('blocks the checkout and explains it when the cart mixes networks', async () => {
     guestSession()
     await addCartItem({ ...OPEN_001, quantity: 1 })

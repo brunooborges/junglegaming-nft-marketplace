@@ -4,7 +4,7 @@ import { ana, bearerHeaders, bia, isMobile, loginAndGo } from './fixtures/flow'
 import { expect, test } from './fixtures/mock'
 
 /**
- * Perfil e carteiras (Passo 14): erros de campo vindos do servidor, mudanças que sobrevivem ao
+ * Perfil e carteiras: erros de campo vindos do servidor, mudanças que sobrevivem ao
  * refresh, cabeçalho em dia com o perfil e a regra da carteira principal.
  */
 

@@ -60,7 +60,7 @@ export interface ScenarioRuntime {
   isActive: (id: ScenarioId) => boolean
   /** Substitui os ativos, zera one-shots e contadores e executa as ações de ativação. */
   activate: (ids: readonly ScenarioId[]) => void
-  /** Rearma sem mudar a lista (MOCK-1 sem `scenarios`, S5-c). */
+  /** Rearma sem mudar a lista (MOCK-1 sem `scenarios`). */
   rearm: () => void
   /** `true` na primeira chamada de um one-shot ativo; depois `false` até a próxima ativação. */
   consumeOneShot: (id: ScenarioId) => boolean

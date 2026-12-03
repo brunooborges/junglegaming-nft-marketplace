@@ -10,7 +10,7 @@ import { env } from '@/lib/env'
 /**
  * Ciclo de vida do socket (ARCHITECTURE.md §11, contracts §6). Aqui só existe a fábrica: quem cuida
  * da identidade (módulo de sessão) chama `connect(token)` em login, logout, troca de usuário e
- * expiração, e o Passo 10 registra os listeners no socket atual. Um socket por identidade: o
+ * expiração, e `realtime/controller.ts` registra os listeners no socket atual. Um socket por identidade: o
  * anterior é fechado e perde todos os listeners antes de o novo existir.
  */
 

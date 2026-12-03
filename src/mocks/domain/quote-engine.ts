@@ -7,7 +7,7 @@ import { getOwn } from '@/mocks/util/own'
 
 /**
  * Motor de cotação (contracts §4.5), puro e síncrono. Aritmética em wei via `@/lib/money`.
- * Ordem: rede efetiva → D1 (linha, carteira) → estoque e preço → subtotal → cupom → taxa →
+ * Ordem: rede efetiva → rede da linha e da carteira (`CHAIN_MISMATCH`) → estoque e preço → subtotal → cupom → taxa →
  * total → EMPTY_CART / WALLET_REQUIRED → `isPurchasable`.
  */
 

@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { qk } from '@/lib/query-keys'
 import { fetchProfile, fetchWalletConnection, fetchWallets } from './api'
 
-/** Perfil e carteiras: 5 min (ARCHITECTURE.md §7). Só leitura aqui; a edição é do Passo 14. */
+/** Perfil e carteiras: 5 min (ARCHITECTURE.md §7). Só leitura aqui; a edição é de `features/profile`. */
 export const PROFILE_STALE_TIME_MS = 5 * 60_000
 
 export function walletsQueryOptions(userId: string) {

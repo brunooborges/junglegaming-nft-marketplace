@@ -67,7 +67,7 @@ export function AuthDialog({ mode, redirect, reason, onClose, onSuccess }: AuthV
         data-auth-dialog=""
         showCloseButton={false}
         // O Figma não tem véu escuro sobre a página: a camada segue capturando cliques (fecha o
-        // diálogo) e o foco continua preso, só não escurece nem desfoca (ARCHITECTURE.md §16, FG19).
+        // diálogo) e o foco continua preso, só não escurece nem desfoca (ARCHITECTURE.md §16).
         overlayClassName="bg-transparent backdrop-blur-none supports-backdrop-filter:backdrop-blur-none"
         // O primeiro foco é o primeiro campo, não o link do título.
         onOpenAutoFocus={(event) => {

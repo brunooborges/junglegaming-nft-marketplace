@@ -96,7 +96,7 @@ describe('URL as the catalog state', () => {
     expect(screen.getByRole('combobox', { name: /Ordenar por/ })).toHaveTextContent('Menor preço')
   })
 
-  it('accepts a single collection string, like the footer links (M7/L10)', async () => {
+  it('accepts a single collection string, like the footer links', async () => {
     const { router } = await open('/?collections=arte-digital')
     await untilLoaded(10)
 

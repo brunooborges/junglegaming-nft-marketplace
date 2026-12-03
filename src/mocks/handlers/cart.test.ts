@@ -27,7 +27,7 @@ describe('authentication of cart routes (legend G)', () => {
     await expect(getCart()).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' })
   })
 
-  it('answers 400 VALIDATION_ERROR for a malformed X-Guest-Id (S5-b)', async () => {
+  it('answers 400 VALIDATION_ERROR for a malformed X-Guest-Id', async () => {
     identity.asGuest('not-a-uuid')
 
     await expect(getCart()).rejects.toMatchObject({
@@ -68,7 +68,7 @@ describe('authentication of cart routes (legend G)', () => {
 })
 
 describe('GET /cart (CART-1)', () => {
-  it('projects a missing cart as an empty cart_pending with version 0 (S5-f)', async () => {
+  it('projects a missing cart as an empty cart_pending with version 0', async () => {
     identity.asGuest()
 
     expect(await getCart()).toMatchObject({
@@ -124,7 +124,7 @@ describe('POST /cart/items (CART-2)', () => {
     expect(cart).toMatchObject({ itemCount: 3, version: 2 })
   })
 
-  it('allows mixed networks in the cart (D1 blocks only at quote time)', async () => {
+  it('allows mixed networks in the cart (the chain mismatch blocks only at quote time)', async () => {
     identity.asGuest()
     await add('nft_001', 'nft_001-1of10', 1)
 

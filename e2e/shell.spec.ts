@@ -286,7 +286,6 @@ test.describe('out-of-scope items', () => {
     for (const item of items) {
       if (await item.isVisible()) visible.push(item)
     }
-    // Rodapé (Minha coleção etc. + redes sociais) existe em todos os viewports.
     expect(visible.length).toBeGreaterThan(8)
 
     for (const item of visible) {
@@ -338,7 +337,7 @@ test.describe('navigation announcements', () => {
     await page.goto('/')
     await expect(page.getByRole('main')).not.toBeFocused()
 
-    // A rota 404 é a única outra rota deste passo; navegação cliente via history do roteador.
+    // Navegação cliente para a rota 404, via history do roteador.
     await page.evaluate(() => {
       history.pushState({}, '', '/rota-que-nao-existe')
       dispatchEvent(new PopStateEvent('popstate'))

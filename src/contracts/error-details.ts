@@ -15,7 +15,7 @@ export const QuantityExceedsAvailableDetailsSchema = z.object({
 })
 export type QuantityExceedsAvailableDetails = z.infer<typeof QuantityExceedsAvailableDetailsSchema>
 
-/** 409 `CHAIN_MISMATCH` (D1). */
+/** 409 `CHAIN_MISMATCH`. */
 export const ChainMismatchDetailsSchema = z.object({
   network: NetworkSchema,
   walletNetwork: NetworkSchema,

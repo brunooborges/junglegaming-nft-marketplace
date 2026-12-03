@@ -8,7 +8,7 @@ const emailSchema = z.email()
 type Feedback = { kind: 'invalid' } | { kind: 'unavailable' } | null
 
 /**
- * Newsletter signup is out of scope (brief §3): there is no endpoint, so the form validates the
+ * Newsletter signup is out of scope: there is no endpoint, so the form validates the
  * address and then says plainly that nothing was sent. It never shows a success state.
  */
 export function NewsletterForm() {

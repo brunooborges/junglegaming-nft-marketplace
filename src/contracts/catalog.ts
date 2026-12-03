@@ -27,7 +27,7 @@ export const EditionSchema = z.object({
   /** `null` só quando `status = 'unavailable'`. */
   price: DecimalStringSchema.nullable(),
   supply: NonNegativeIntSchema,
-  /** supply − vendidos − reservados (O3). */
+  /** supply − vendidos − reservados. */
   available: NonNegativeIntSchema,
   /** 1/1 → 1, 1/10 → 5, 1/50 → 10, ABERTA → 20. */
   maxPerOrder: z.number().int().min(1),
@@ -62,7 +62,7 @@ export const NftDetailSchema = NftSummarySchema.extend({
   tokenId: z.string(),
   contractAddress: z.string(),
   attributes: z.array(z.object({ trait: z.string(), value: z.string() })),
-  /** Somente exibição (F5). */
+  /** Somente exibição. */
   rating: z.object({ average: z.number(), count: NonNegativeIntSchema }),
   /** Sempre as 4 edições, na ordem 1/1, 1/10, 1/50, ABERTA. */
   editions: z.array(EditionSchema).length(4),

@@ -11,7 +11,7 @@ export const SESSION_TTL_MS = 60 * 60 * 1000
 export const QUOTE_TTL_MS = 5 * 60 * 1000
 /** Cotações ficam persistidas por 1 h (contracts §4.5). */
 export const QUOTE_RETENTION_MS = 60 * 60 * 1000
-/** Chaves de idempotência valem 24 h (contracts §5.2, passo 12). */
+/** Chaves de idempotência valem 24 h (contracts §5.2, verificação 12). */
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
 /** Liquidação do pedido: `createdAt + 3000 ms` (contracts §4.7). */
 export const SETTLE_DELAY_MS = 3000

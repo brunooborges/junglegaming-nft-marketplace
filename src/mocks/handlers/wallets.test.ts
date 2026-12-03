@@ -202,7 +202,7 @@ describe('PATCH /me/wallets/:walletId (WAL-3)', () => {
     })
   })
 
-  it('validates an address sent without network against the stored network (S4-M6c)', async () => {
+  it('validates an address sent without network against the stored network', async () => {
     identity.loginAs('b')
     await expect(
       update('wal_b_primary', { address: '0x1111111111111111111111111111111111111111' }),
@@ -247,7 +247,7 @@ describe('PATCH /me/wallets/:walletId (WAL-3)', () => {
     })
   })
 
-  it('handles the sameAsPrimary branches of S4-M6b', async () => {
+  it('handles the sameAsPrimary branches', async () => {
     identity.loginAs('a')
 
     const mirrored = await update('wal_a_secondary', { sameAsPrimary: true })

@@ -192,7 +192,7 @@ describe('wallet requests', () => {
     ['bad ENS', { ensName: 'ana.com' }],
     ['bad referral code', { referralCode: 'x' }],
     ['short nickname', { nickname: 'x' }],
-    ['missing ENS (D3: required)', { ensName: undefined }],
+    ['missing ENS (required)', { ensName: undefined }],
     ['bad secondary ENS/address', { secondaryEnsOrAddress: 'not valid' }],
   ])('rejects %s', (_label, patch) => {
     expect(

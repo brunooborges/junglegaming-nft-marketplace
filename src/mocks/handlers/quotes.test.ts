@@ -95,7 +95,7 @@ describe('POST /quotes (QUOTE-1)', () => {
     })
   })
 
-  it('uses the stored network of the saved wallet and flags CHAIN_MISMATCH lines (D1)', async () => {
+  it('uses the stored network of the saved wallet and flags CHAIN_MISMATCH lines', async () => {
     identity.loginAs('a')
     await add('nft_001', 'nft_001-1of10', 1)
 

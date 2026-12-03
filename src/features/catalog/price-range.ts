@@ -1,7 +1,7 @@
 import { WEI_PER_ETH, format, parse, toDecimalString } from '@/lib/money'
 
 /**
- * Faixa de preço do filtro (S8-p). O slider anda em passos inteiros de 0,01 ETH; os passos são
+ * Faixa de preço do filtro. O slider anda em passos inteiros de 0,01 ETH; os passos são
  * calculados em `bigint` (nada de float) e a URL e a API carregam a `DecimalString` canônica.
  */
 

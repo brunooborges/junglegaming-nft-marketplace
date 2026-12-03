@@ -1,7 +1,7 @@
 import { PUBLIC_FIXTURES, expect, test, waitForMock } from './fixtures/mock'
 
 /**
- * Servidor mock (Passo 5): cenário por URL, reset, fixture por teste, offline. Roda no build de
+ * Servidor mock: cenário por URL, reset, fixture por teste, offline. Roda no build de
  * demonstração (`pnpm build:demo`), apenas no projeto desktop (`testIgnore` nos demais em playwright.config.ts): o servidor mock não depende de viewport.
  */
 

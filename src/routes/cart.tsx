@@ -7,7 +7,7 @@ export const Route = createFileRoute('/cart')({
   component: CartRoute,
 })
 
-/** "Colecionadores também viram": os relacionados (CAT-5) do primeiro item do carrinho (FG35). */
+/** "Colecionadores também viram": os relacionados (CAT-5) do primeiro item do carrinho. */
 function CartRoute() {
   const firstItem = useCart().data?.items[0]
   return (

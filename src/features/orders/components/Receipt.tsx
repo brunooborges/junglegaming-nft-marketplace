@@ -28,7 +28,7 @@ interface ReceiptProps {
 /**
  * Recibo (Figma 11:4385). Só é montado para pedidos confirmados e vem do snapshot do pedido: mudar o
  * preço no catálogo depois da compra não o altera. O hash da transação é texto: o explorador simulado
- * (O2, `/explorer/tx/$hash`) não existe nesta versão e um link quebrado seria pior que nenhum.
+ * (`/explorer/tx/$hash`) não existe nesta versão e um link quebrado seria pior que nenhum.
  */
 export function Receipt({ order, variant, titleId }: ReceiptProps) {
   const receipt = order.receipt

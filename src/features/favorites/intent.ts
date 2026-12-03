@@ -4,7 +4,7 @@ import { INTENT_KEY } from '@/features/auth'
 import { createJsonStore, safeStorage } from '@/lib/storage'
 
 /**
- * Intenção pendente de favoritar (D2, ARCHITECTURE.md §8): o visitante clicou em "Favoritar", foi ao
+ * Intenção pendente de favoritar (ARCHITECTURE.md §8): o visitante clicou em "Favoritar", foi ao
  * login e, ao voltar à mesma página já autenticado, o favorito é aplicado. Vive em `sessionStorage`
  * (`kurio:intent`): morre com a aba, e o gerenciador de sessão a apaga no logout, na troca de usuário
  * e na expiração. `redirect` é o endereço da página no momento do clique.

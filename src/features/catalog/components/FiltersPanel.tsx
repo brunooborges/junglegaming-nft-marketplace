@@ -49,7 +49,7 @@ interface OptionListProps<T extends string> {
 }
 
 /**
- * Linha de checkbox: nome à esquerda, contagem global (O4) à direita. Na barra lateral do desktop,
+ * Linha de checkbox: nome à esquerda, contagem global à direita. Na barra lateral do desktop,
  * como no Figma, a caixa não é desenhada (fica só para leitores de tela e teclado); a linha marcada
  * fica em `text-accent` e sublinhada, para o estado não depender só da cor. No Sheet (sem quadro
  * no Figma) a caixa segue visível.

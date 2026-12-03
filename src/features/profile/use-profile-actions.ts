@@ -9,7 +9,7 @@ import { errorsFromProfileApi, type ProfileApiErrors } from './form'
 /**
  * Mutations do perfil (ARCHITECTURE.md §7): pessimistas, a resposta do servidor vira o cache
  * `qk.profile(U)` e a sessão (`qk.session()`) é invalidada para o nome e o avatar do cabeçalho
- * acompanharem. S7-o: depois de um logout ou troca de usuário a resposta tardia não grava no cache
+ * acompanharem. Depois de um logout ou troca de usuário a resposta tardia não grava no cache
  * nem avisa.
  */
 

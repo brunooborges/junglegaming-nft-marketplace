@@ -3,8 +3,8 @@ import { canonicalJson, sha256Hex } from '@/lib/hash'
 /**
  * `bodyHash` canônico do pedido (contracts §5.3): `{ quoteId, wallet, network, collector }` com
  * strings aparadas, `email` em minúsculas e `note` vazia omitida. `connectionId` fica de fora para
- * que reconectar e reenviar recupere o mesmo pedido. Opera sobre o JSON cru: o passo 3 do servidor
- * (busca da chave) acontece antes da validação do corpo (passo 4).
+ * que reconectar e reenviar recupere o mesmo pedido. Opera sobre o JSON cru: a verificação 3 do servidor
+ * (busca da chave, contracts §5.2) acontece antes da validação do corpo (verificação 4).
  */
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

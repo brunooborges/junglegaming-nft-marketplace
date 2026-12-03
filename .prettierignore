@@ -7,8 +7,4 @@ test-results
 .lighthouseci
 src/routeTree.gen.ts
 public/mockServiceWorker.js
-.claude
-
-# Challenge brief: never modified
-docs/CHALLENGE.md
 reports/lighthouse

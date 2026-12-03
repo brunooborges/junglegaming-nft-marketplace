@@ -10,7 +10,7 @@ import { ensFromLabel, ensLabelOf } from '@/lib/ens'
 import { isApiError } from '@/lib/http/api-error'
 
 /**
- * Formulário do perfil (Figma 9:1238, F4/F7): dados do coletor, avatar e troca de senha. Cliente e
+ * Formulário do perfil (Figma 9:1238): dados do coletor, avatar e troca de senha. Cliente e
  * servidor aplicam as mesmas regras (docs/contracts.md §3); aqui ficam a validação com os schemas do
  * contrato e as mensagens em pt-BR. Funções puras, sem React.
  */

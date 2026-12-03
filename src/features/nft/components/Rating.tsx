@@ -11,7 +11,7 @@ interface RatingProps {
   variant: 'stars' | 'pill'
 }
 
-/** Nota média e quantidade de avaliações: só exibição (F5, não há fluxo de avaliação). */
+/** Nota média e quantidade de avaliações: só exibição (não há fluxo de avaliação). */
 export function Rating({ rating, variant }: RatingProps) {
   if (rating.count === 0) {
     return <p className="text-caption text-text-secondary">Sem avaliações ainda</p>

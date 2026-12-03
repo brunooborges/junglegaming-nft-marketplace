@@ -18,7 +18,7 @@ describe('mock control contracts', () => {
     expect(ScenarioIdSchema.safeParse('nao-existe').success).toBe(false)
   })
 
-  it('accepts MOCK-2 state with the additive available list (S5-Q2)', () => {
+  it('accepts MOCK-2 state with the additive available list', () => {
     const state = {
       scenarios: ['slow'],
       seedVersion: 2,

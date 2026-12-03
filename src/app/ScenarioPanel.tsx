@@ -4,7 +4,7 @@ import { MockStateSchema, type MockState, type ScenarioId } from '@/contracts'
 import { request, requestNoContent } from '@/lib/http/client'
 
 /**
- * Painel de dev do servidor mock (S5-Q2). Só fala HTTP com os endpoints MOCK-1..3 (`GET
+ * Painel de dev do servidor mock. Só fala HTTP com os endpoints MOCK-1..3 (`GET
  * /__mock/state`, `PUT /__mock/scenarios`, `POST /__mock/reset`) pelo cliente HTTP do app; nunca
  * importa `src/mocks`. Montado por `DevScenarios`, que o exclui do build de produção.
  */

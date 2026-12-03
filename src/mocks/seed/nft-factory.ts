@@ -49,7 +49,7 @@ export function buildEditions(nftId: string, rows: readonly EditionRow[]): Editi
   })
 }
 
-/** O Figma só tem 4 obras distintas (S8-q): a seed as reutiliza em ciclo. Arquivos em `public/images/nfts`. */
+/** O Figma só tem 4 obras distintas: a seed as reutiliza em ciclo. Arquivos em `public/images/nfts`. */
 export const IMAGE_POOL_SIZE = 4
 /** Lado real dos WebP (640x640). */
 const IMAGE_SIZE = 640

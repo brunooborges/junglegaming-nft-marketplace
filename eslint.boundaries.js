@@ -22,7 +22,7 @@ const noMocks = [
 ]
 
 /**
- * Exceção para TESTES de integração das camadas de aplicação (Passo 7): o MSW em Node precisa do
+ * Exceção para TESTES de integração das camadas de aplicação: o MSW em Node precisa do
  * kit `@/mocks/test/**` e das fixtures públicas (`@/mocks/seed/constants`, folha sem dependências, a
  * mesma que o e2e importa). Um `group` com `!` não serve: no estilo .gitignore, com a pasta-pai
  * `@/mocks` excluída nada dentro dela volta. Por isso a exceção é um `regex`: recusa `@/mocks` e

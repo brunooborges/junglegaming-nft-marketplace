@@ -35,7 +35,7 @@ const AttemptSchema = z.object({
   request: CreateOrderRequestSchema.nullable(),
 })
 
-/** `walletId`: carteira cadastrada escolhida; `useOther`: "Usar outra carteira?" (avulsa, D5). */
+/** `walletId`: carteira cadastrada escolhida; `useOther`: "Usar outra carteira?" (avulsa). */
 const DraftSchema = z.object({
   version: z.literal(1),
   form: FormSchema,

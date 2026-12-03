@@ -61,7 +61,7 @@ describe('stepsToPriceFilter', () => {
     expect(stepsToPriceFilter(50, 300, BOUNDS)).toEqual({ priceMin: '0.5', priceMax: '3' })
   })
 
-  it('clears a bound that equals the facet bound (S8-p)', () => {
+  it('clears a bound that equals the facet bound', () => {
     expect(stepsToPriceFilter(2, 300, BOUNDS)).toEqual({ priceMin: undefined, priceMax: '3' })
     expect(stepsToPriceFilter(50, 1230, BOUNDS)).toEqual({ priceMin: '0.5', priceMax: undefined })
     expect(stepsToPriceFilter(2, 1230, BOUNDS)).toEqual({

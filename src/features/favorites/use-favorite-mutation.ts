@@ -11,7 +11,7 @@ import { addFavorite, removeFavorite } from './api'
  * `cancelQueries` → snapshot → patch; sucesso grava a lista do servidor; falha devolve o snapshot,
  * avisa (toast de erro, com "Tentar novamente") e `onSettled` invalida para convergir com o servidor.
  *
- * S7-o: toda continuação compara o usuário da sessão com o que iniciou a mutation antes de tocar o
+ * Toda continuação compara o usuário da sessão com o que iniciou a mutation antes de tocar o
  * cache ou avisar. Uma resposta tardia de quem já saiu (logout, expiração, troca) não recria o
  * cache `['user', U]` que o gerenciador acabou de remover nem fala de outro usuário.
  */

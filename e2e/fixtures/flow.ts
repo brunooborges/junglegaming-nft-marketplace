@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { Cart, Order, OrderList } from '../../src/contracts'
 import { expect, PUBLIC_FIXTURES, waitForMock, type MockControl } from './mock'
 
-/** Passos compartilhados dos specs de carrinho, checkout e pedido (Passos 11 a 13). */
+/** Etapas do fluxo de compra compartilhadas pelos specs de carrinho, checkout e pedido. */
 
 const DESKTOP_MIN_WIDTH = 768
 export const ana = PUBLIC_FIXTURES.users.a

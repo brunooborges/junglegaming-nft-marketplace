@@ -1,6 +1,6 @@
 import type { CollectionSlug, Network } from '@/contracts'
 
-/** As 9 coleções do filtro do Figma, com contagem global estática (O4). Soma = 64. */
+/** As 9 coleções do filtro do Figma, com contagem global estática. Soma = 64. */
 export interface CollectionSeed {
   slug: CollectionSlug
   name: string

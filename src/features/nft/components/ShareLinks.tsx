@@ -11,7 +11,7 @@ const TARGETS = [
 ] as const
 
 /**
- * "Compartilhar este NFT:" (Figma). Compartilhar está fora do escopo (brief §3): os três ícones são
+ * "Compartilhar este NFT:" (Figma). Compartilhar está fora do escopo do desafio: os três ícones são
  * `ComingSoon`, texto inerte com "(em breve)" para leitores de tela, nunca um link que finge enviar.
  */
 export function ShareLinks({ className }: { className?: string }) {

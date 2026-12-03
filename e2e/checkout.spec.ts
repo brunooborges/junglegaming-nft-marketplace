@@ -11,7 +11,7 @@ import {
 import { expect, test, type MockControl } from './fixtures/mock'
 
 /**
- * Checkout (Passo 12) no build de demo: pedido idempotente, clique duplo, recuperação depois de refresh,
+ * Checkout no build de demo: pedido idempotente, clique duplo, recuperação depois de refresh,
  * expiração de sessão no envio (mesma chave), cotação que muda, carteira recusada, pagamento recusado e
  * tempo esgotado depois da criação. Os cenários vêm do servidor mock.
  */

@@ -1,5 +1,5 @@
 /**
- * Lighthouse CI (docs/PLAN.md Passo 17, brief §10). Audita o build de DEMONSTRAÇÃO (`pnpm build:demo`,
+ * Lighthouse CI (requisito de auditoria do desafio). Audita o build de DEMONSTRAÇÃO (`pnpm build:demo`,
  * com o servidor mock e o cenário `default`) servido por `vite preview`, em `/` e `/nft/nft_001`,
  * 3 execuções por página.
  *

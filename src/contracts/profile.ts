@@ -20,7 +20,7 @@ export const ProfileSchema = z.object({
   email: z.string(),
   ensName: z.string(),
   walletNickname: z.string(),
-  /** Data URL no mock (F4). */
+  /** Data URL no mock. */
   avatarUrl: z.string().nullable(),
   updatedAt: IsoDateTimeSchema,
 })

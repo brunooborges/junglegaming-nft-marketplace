@@ -5,7 +5,7 @@ import { httpError } from '@/mocks/util/http-error'
 import { effectiveFields } from './wallets'
 import { getOwn } from '@/mocks/util/own'
 
-/** Resolve a `WalletSelection` (D4/D5) de QUOTE-1, WC-1 e ORD-1 para uma carteira concreta. */
+/** Resolve a `WalletSelection` de QUOTE-1, WC-1 e ORD-1 para uma carteira concreta. */
 
 export interface ResolvedWallet {
   /** `null` para carteira avulsa. */

@@ -50,7 +50,7 @@ export function allNfts(state: MockDbState): NftRecord[] {
   return Object.values(state.nfts)
 }
 
-/** Contagens globais e estáticas (O4): não dependem de filtros nem do cenário `catalog-empty`. */
+/** Contagens globais e estáticas: não dependem de filtros nem do cenário `catalog-empty`. */
 export function catalogFacets(state: MockDbState): CatalogFacets {
   const nfts = allNfts(state)
   const prices = nfts.map((nft) => parse(listingPrice(nft)))

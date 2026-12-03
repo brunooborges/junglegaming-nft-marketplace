@@ -14,7 +14,7 @@ export interface NavItem {
   to: { to: NavTarget; hash?: string } | null
 }
 
-/** Header/menu items from Figma. Criadores and Aprenda are out of scope (brief §3): no target. */
+/** Header/menu items from Figma. Criadores and Aprenda are out of scope: no target. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Início', section: 'home', to: { to: PATHS.home } },
   { label: 'Mercado', section: 'market', to: { to: PATHS.home, hash: 'catalogo' } },

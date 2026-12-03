@@ -18,7 +18,7 @@ interface SearchFieldProps {
 const MAX_QUERY_LENGTH = 100
 
 /**
- * Campo de busca (`id="busca"`, a âncora do cabeçalho e da tab bar, S3-3). Enquanto a URL tem o hash
+ * Campo de busca (`id="busca"`, a âncora do cabeçalho e da tab bar). Enquanto a URL tem o hash
  * `#busca` o campo recebe o foco, então "Buscar" leva direto a digitar.
  */
 export function SearchField({ urlQuery, onCommit, action }: SearchFieldProps) {

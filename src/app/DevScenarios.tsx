@@ -7,7 +7,7 @@ const ScenarioPanel =
     ? lazy(() => import('./ScenarioPanel').then((m) => ({ default: m.ScenarioPanel })))
     : null
 
-/** Painel flutuante de cenários do mock (S5-Q2): só existe no build de demonstração. */
+/** Painel flutuante de cenários do mock: só existe no build de demonstração. */
 export function DevScenarios() {
   if (!ScenarioPanel) return null
 

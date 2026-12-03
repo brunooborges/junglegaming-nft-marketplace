@@ -2,14 +2,14 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, PUBLIC_FIXTURES, test } from './fixtures/mock'
 
 /**
- * Autenticação e ciclo da sessão (Passo 7) no build de demo: diálogo no desktop/tablet (>= 768 px) e
+ * Autenticação e ciclo da sessão no build de demo: diálogo no desktop/tablet (>= 768 px) e
  * página cheia no mobile; login, cadastro, refresh, logout, expiração e merge do carrinho.
  */
 
 const ana = PUBLIC_FIXTURES.users.a
 const bia = PUBLIC_FIXTURES.users.b
 const DIALOG_MIN_WIDTH = 768
-/** Rascunho de checkout válido (Passo 12): o que a página lê; um valor fora do schema seria descartado. */
+/** Rascunho de checkout válido: o que a página lê; um valor fora do schema seria descartado. */
 const VALID_DRAFT = JSON.stringify({
   version: 1,
   form: {

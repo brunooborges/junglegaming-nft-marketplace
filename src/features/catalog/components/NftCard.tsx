@@ -15,7 +15,7 @@ interface NftCardProps {
 
 /**
  * Cartão do catálogo (também usado nos relacionados do detalhe). Leva a `/nft/$nftId`. Sem preço antigo nem etiqueta de raridade:
- * o contrato não tem esses campos (FG22, FG23); "Esgotado" vem do `status` real. Sem ações de hover
+ * o contrato não tem esses campos; "Esgotado" vem do `status` real. Sem ações de hover
  * (carrinho, favorito): o detalhe é o lugar delas.
  */
 export function NftCard({ nft, priority = false, related = false, inCart = false }: NftCardProps) {

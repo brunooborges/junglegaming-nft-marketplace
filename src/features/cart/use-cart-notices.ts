@@ -8,7 +8,7 @@ export interface CartNotices {
 }
 
 /**
- * Avisos de mudança de preço ou disponibilidade vistos nesta tela (S11): compara cada leitura nova do
+ * Avisos de mudança de preço ou disponibilidade vistos nesta tela: compara cada leitura nova do
  * carrinho (a que o `nft.updated` invalida e refaz) com a anterior do MESMO dono. Padrão "ajustar o
  * estado durante o render" (sem efeito de sincronização). Um dono diferente (login, logout) zera tudo.
  */

@@ -22,7 +22,7 @@ import { WalletRoleSchema, WalletSelectionSchema } from './wallet'
 
 /** Pedidos (docs/contracts.md §3 "Pedidos" e §4.7). */
 
-/** F3: campos do coletor; os campos de carteira vêm de `WalletSelection`. */
+/** Campos do coletor; os campos de carteira vêm de `WalletSelection`. */
 export const CollectorSchema = z.object({
   displayName: DisplayNameSchema,
   username: UsernameSchema,
@@ -64,7 +64,7 @@ export const TX_HASH_PATTERN = /^0x[a-fA-F0-9]{64}$/
 export const ReceiptSchema = z.object({
   /** `0x` + 64 hex determinístico (SHA-256 do orderId). */
   txHash: z.string().regex(TX_HASH_PATTERN),
-  /** `/explorer/tx/<txHash>` (O2). */
+  /** `/explorer/tx/<txHash>`; o app não tem essa rota (o hash é texto no recibo). */
   explorerPath: z.string().min(1),
   blockNumber: NonNegativeIntSchema,
   confirmedAt: IsoDateTimeSchema,

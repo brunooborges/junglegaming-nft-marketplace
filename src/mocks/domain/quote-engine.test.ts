@@ -170,7 +170,7 @@ describe('coupons', () => {
   })
 })
 
-describe('chain rules (D1)', () => {
+describe('chain rules', () => {
   it('uses the common chain of the lines when no wallet or network is given', () => {
     const core = quote([item('nft_003-1of10', 1)], { wallet: null })
 
@@ -243,7 +243,7 @@ describe('stock and price issues', () => {
     expect([exceeds, outOfStock, unavailable].every((q) => !q.isPurchasable)).toBe(true)
   })
 
-  it('prices an unavailable line at priceAtAdd (null current price, S5-e)', () => {
+  it('prices an unavailable line at priceAtAdd (null current price)', () => {
     const core = quote([item('nft_008-1of1', 2, { priceAtAdd: '0.50' })], {
       wallet: wallet('polygon'),
     })

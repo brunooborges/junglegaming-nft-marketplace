@@ -29,7 +29,7 @@ export interface AddToCart {
  * Adiciona ao carrinho pela API real (CART-2). Pessimista (ARCHITECTURE.md §7): depende de estoque
  * no servidor, então não há patch otimista. Sucesso grava o carrinho devolvido em `qk.cart(owner)`
  * e avisa; falha explica o motivo e, se for de estoque, invalida o detalhe do NFT (o limite do
- * stepper muda). Só um pedido por vez. S7-o: o dono (usuário ou visitante) é capturado ao chamar e
+ * stepper muda). Só um pedido por vez. O dono (usuário ou visitante) é capturado ao chamar e
  * comparado com o atual antes de gravar ou avisar.
  */
 export function useAddToCart(): AddToCart {

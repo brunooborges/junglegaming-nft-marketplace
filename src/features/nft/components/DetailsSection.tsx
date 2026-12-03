@@ -9,7 +9,7 @@ interface DetailsSectionProps {
 /**
  * "Detalhes do NFT": só o que o contrato sabe (criador, coleção, rede, contrato, token). O Figma
  * traz aqui textos longos de royalties e IPFS e uma aba de avaliações; nada disso existe no
- * contrato e inventar conteúdo seria dado falso (FG25).
+ * contrato e inventar conteúdo seria dado falso.
  */
 export function DetailsSection({ nft }: DetailsSectionProps) {
   const rows: readonly (readonly [string, string])[] = [

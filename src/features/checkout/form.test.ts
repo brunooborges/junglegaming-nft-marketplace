@@ -53,7 +53,7 @@ const valid: CheckoutFormValues = {
   walletType: 'walletconnect',
 }
 
-describe('prefillForm (D4)', () => {
+describe('prefillForm', () => {
   it('prefills collector data from the profile and the wallet fields from the saved wallet', () => {
     expect(prefillForm(profile, wallet)).toEqual({
       displayName: 'Ana Ribeiro',

@@ -5,7 +5,7 @@ import type { NftRecord } from './types'
  * Mudanças confirmadas pelo DB. A transação coleta e só publica depois do commit; o emissor
  * Socket.IO (`socket/emitter.ts`) assina o barramento e emite um envelope por mudança. Nota: a
  * confirmação de pedido emite só `order` (a razão `sold` de `nft.updated` nunca é produzida porque
- * o estoque já saiu na reserva, O3).
+ * o estoque já saiu na reserva).
  */
 
 export type NftChangeReason =

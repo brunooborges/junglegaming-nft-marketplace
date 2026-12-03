@@ -16,7 +16,7 @@ import { mismatchedItemIds } from './quote-engine'
 import { resolveWalletSelection, type ResolvedWallet } from './wallet-selection'
 import { getOwn } from '@/mocks/util/own'
 
-/** ORD-1, passos 4 a 12 de contracts §5.2 (rodam sob o lock: atômicos). */
+/** ORD-1, verificações 4 a 12 de contracts §5.2 (rodam sob o lock: atômicos). */
 
 export interface CreateOrderInput {
   app: MockApp
@@ -64,7 +64,7 @@ function assertChain(quote: Quote, body: CreateOrderRequest, wallet: ResolvedWal
   }
 }
 
-/** S5-d: `price-changed` e `edition-sold-out` mutam o catálogo ao entrar no passo 10. */
+/** `price-changed` e `edition-sold-out` mutam o catálogo ao entrar na verificação 10. */
 function applyOneShots(app: MockApp, quote: Quote): void {
   const first = quote.lines[0]
   if (!first) return
@@ -97,7 +97,7 @@ function blockingIssues(quote: Pick<Quote, 'issues' | 'lines'>): QuoteIssue[] {
   return all.filter((issue) => issue.severity === 'blocking')
 }
 
-/** Passo 10: recalcula; hash diferente → 409 QUOTE_STALE com a nova cotação persistida. */
+/** Verificação 10: recalcula; hash diferente → 409 QUOTE_STALE com a nova cotação persistida. */
 async function recompute(
   input: CreateOrderInput,
   stored: Quote,
@@ -161,7 +161,7 @@ function buildOrder(
   }
 }
 
-/** Passo 12: reserva estoque, trava as linhas, grava a chave e o pedido. */
+/** Verificação 12: reserva estoque, trava as linhas, grava a chave e o pedido. */
 function commit(input: CreateOrderInput, order: Order, txHash: string): void {
   const { app, userId, idempotencyKey, bodyHash, nowMs } = input
   const declined = app.scenarios.isActive('payment-declined')

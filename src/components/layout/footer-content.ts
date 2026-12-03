@@ -33,10 +33,9 @@ export const CONTACT = {
   phoneHref: 'tel:+551140028922',
 } as const
 
-/** A footer entry: a real in-app link, or plain text when the target is out of scope (brief §3). */
+/** A footer entry: a real in-app link, or plain text when the target is out of scope. */
 export interface FooterEntry {
   label: string
-  /** In-app path. */
   to?: NavTarget
   /** Collection slug: links to the catalog filtered by that collection. */
   collection?: string

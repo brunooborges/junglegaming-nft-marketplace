@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, PUBLIC_FIXTURES, test, waitForMock } from './fixtures/mock'
 
 /**
- * Camada de tempo real (Passo 10) no build de demo: o app usa o `socket.io-client` real contra o
+ * Camada de tempo real no build de demo: o app usa o `socket.io-client` real contra o
  * servidor Socket.IO do MSW. Todo evento vem do servidor mock (`mock.*` e `window.__mock.emitEvent`),
  * nunca da UI. `<html data-realtime>` é o sinal determinístico de conexão: eventos emitidos antes de
  * `connected` se perderiam (sem buffer, contracts §6). Só o projeto desktop roda (playwright.config).

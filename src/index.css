@@ -10,7 +10,7 @@
 
 /*
  * Figma tokens (file XWgckTLLAmKLZf1GwxpIot, variables "color/*").
- * The design is dark only (ARCHITECTURE.md §16, FG4): there is no light palette.
+ * The design is dark only (ARCHITECTURE.md §16): there is no light palette.
  *
  * Tokens that share a name with shadcn roles (border, primary, secondary) live in :root below, so
  * each value is defined exactly once; the remaining Figma tokens are Tailwind theme values and

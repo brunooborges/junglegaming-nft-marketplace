@@ -13,11 +13,11 @@ import {
  * (nunca lança) e devolve a forma canônica; a navegação por filtro empurra uma entrada no histórico
  * (voltar/avançar restaura o resultado exato) e a digitação a substitui. O loader só aquece o cache,
  * sem aguardar: um loader bloqueante mostraria o `RoutePending` a cada filtro e anularia o
- * `keepPreviousData` (S8-a).
+ * `keepPreviousData`.
  *
  * O roteador mescla a busca CRUA da URL com a validada (`{ ...crua, ...validada }`): uma chave que o
  * validador omite (valor padrão ou inválido) volta a aparecer com o valor cru. Por isso quem lê a busca
- * (loader e componente) normaliza de novo com `parseCatalogSearch`, que é idempotente (S8-b).
+ * (loader e componente) normaliza de novo com `parseCatalogSearch`, que é idempotente.
  */
 export const Route = createFileRoute('/')({
   validateSearch: (search: CatalogSearchInput): CatalogSearch => parseCatalogSearch(search),

@@ -29,7 +29,7 @@ interface Variables {
 
 /**
  * Mutations do carrinho (ARCHITECTURE.md §7): pessimistas, a resposta do servidor vira o cache
- * (`setQueryData`) e a key da cotação muda com `cartVersion`. S7-o: o dono é capturado ao chamar e
+ * (`setQueryData`) e a key da cotação muda com `cartVersion`. O dono é capturado ao chamar e
  * comparado com o atual antes de gravar. Uma falha de estoque, linha travada ou linha inexistente
  * refaz a leitura do carrinho. As ações nunca lançam: devolvem `ActionResult`.
  */

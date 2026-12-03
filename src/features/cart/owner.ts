@@ -14,7 +14,7 @@ export function isSameOwner(a: QueryOwner, b: QueryOwner): boolean {
 
 /**
  * Lê o dono ATUAL no momento da chamada, não o do render: as continuações assíncronas de uma
- * mutation comparam com ele antes de escrever no cache (S7-o).
+ * mutation comparam com ele antes de escrever no cache: depois de logout ou troca de usuário a resposta tardia não grava.
  */
 export function useCurrentOwner(): () => QueryOwner {
   const session = useSessionManager()

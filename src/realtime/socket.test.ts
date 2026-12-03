@@ -132,7 +132,7 @@ describe('createSocketManager', () => {
   it('leaves no half-open connection on the server when it closes in the same tick it opened', async () => {
     const sockets = manager()
 
-    // Abre e fecha na mesma volta, como o efeito duplo do StrictMode (carry-over do Passo 6).
+    // Abre e fecha na mesma volta, como o efeito duplo do StrictMode.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       sockets.connect(null)
       sockets.disconnect()

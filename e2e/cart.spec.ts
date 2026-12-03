@@ -4,7 +4,7 @@ import { addGuestItem, bia, guestHeaders, loginAndGo, open } from './fixtures/fl
 import { expect, PUBLIC_FIXTURES, test, type MockControl } from './fixtures/mock'
 
 /**
- * Carrinho (Passo 11) no build de demo: totais vindos da cotação do servidor, edição de quantidade
+ * Carrinho no build de demo: totais vindos da cotação do servidor, edição de quantidade
  * respeitando o estoque, cupom (válido, inválido, expirado), persistência após refresh, merge do
  * carrinho de visitante no login e aviso ao vivo de mudança de preço.
  */

@@ -378,7 +378,7 @@ describe('add to cart', () => {
 })
 
 describe('favorites', () => {
-  it('sends a guest to the login with the redirect back and a pending intent (D2)', async () => {
+  it('sends a guest to the login with the redirect back and a pending intent', async () => {
     const user = userEvent.setup()
     const { router } = await open('/nft/nft_002')
     const product = await productRegion((await fetchDetail('nft_002')).name)
@@ -442,7 +442,7 @@ describe('favorites', () => {
     expect(button).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('applies the pending favorite after login when the redirect matches (D2)', async () => {
+  it('applies the pending favorite after login when the redirect matches', async () => {
     sessionStorage.setItem(
       INTENT_KEY,
       JSON.stringify({ type: 'favorite', nftId: 'nft_002', redirect: '/nft/nft_002' }),

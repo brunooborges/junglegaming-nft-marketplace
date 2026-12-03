@@ -17,7 +17,7 @@ export function formatLineTotal(unitPrice: string, quantity: number): string {
   return `${format(mulInt(parse(unitPrice), quantity))} ETH`
 }
 
-/** Nota média com uma casa (ponto decimal, como os preços: FG24). */
+/** Nota média com uma casa (ponto decimal, como os preços). */
 export function formatRatingAverage(average: number): string {
   return average.toFixed(1)
 }

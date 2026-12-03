@@ -116,7 +116,7 @@ describe('POST /orders: steps 4 to 11', () => {
     })
   })
 
-  it('answers 409 CHAIN_MISMATCH with typed details (step 9, D1)', async () => {
+  it('answers 409 CHAIN_MISMATCH with typed details (step 9)', async () => {
     identity.loginAs('a')
     await addItem('nft_001-1of10')
     const wallet = { kind: 'saved', walletId: 'wal_a_secondary' }
