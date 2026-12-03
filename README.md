@@ -3,6 +3,7 @@
 SPA em React + TypeScript que implementa o desafio de frontend "NFT Marketplace": descoberta, compra e conta do colecionador, em desktop e mobile. Toda a "API" (REST e Socket.IO) é simulada na camada de rede com MSW; não há backend nem serviço privado.
 
 - **Aplicação publicada:** https://junglegaming-fawn.vercel.app (build de demonstração, mocks ligados)
+- **Repositório:** https://github.com/brunooborges/junglegaming-nft-marketplace
 - **Arquitetura, contratos, cache, sessão, limitações, desvios do Figma e decisões de UX:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Contratos REST, eventos e controle do mock:** [`docs/contracts.md`](docs/contracts.md)
 
@@ -46,7 +47,7 @@ Detalhes e justificativas: [ARCHITECTURE.md §2](ARCHITECTURE.md#2-stack-e-motiv
 - Chromium do Playwright, só para os testes E2E
 
 ```bash
-git clone <url-do-repositório> kurio && cd kurio
+git clone https://github.com/brunooborges/junglegaming-nft-marketplace.git kurio && cd kurio
 pnpm install --frozen-lockfile        # usa o pnpm-lock.yaml versionado
 pnpm exec playwright install chromium # apenas para pnpm test:e2e / visual:compare
 pnpm dev:mocks                        # http://localhost:5173 com MSW ligado
