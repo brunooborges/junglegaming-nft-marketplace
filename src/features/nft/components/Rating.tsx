@@ -20,6 +20,7 @@ export function Rating({ rating, variant }: RatingProps) {
   if (variant === 'pill') {
     return (
       <p
+        role="img"
         aria-label={`Nota ${average} de 5, ${ratingCountLabel(rating.count)}`}
         className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary px-2.5 py-0.5 text-caption"
       >

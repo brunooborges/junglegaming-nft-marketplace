@@ -347,10 +347,10 @@ Medianas de 3 execuções por página e perfil, sobre o **build de demonstraçã
 
 | Perfil  | Página         | Perf | A11y |  BP | SEO | LCP (ms) |   CLS | TBT (ms) |
 | ------- | -------------- | ---: | ---: | --: | --: | -------: | ----: | -------: |
-| mobile  | `/`            |   70 |   96 | 100 | 100 |     5082 |     0 |      279 |
-| mobile  | `/nft/nft_001` |   61 |   96 | 100 | 100 |     5047 |     0 |      614 |
-| desktop | `/`            |   96 |   97 | 100 | 100 |     1291 | 0.001 |        9 |
-| desktop | `/nft/nft_001` |   96 |   97 | 100 | 100 |     1370 |     0 |        0 |
+| mobile  | `/`            |   70 |  100 | 100 | 100 |     4939 | 0.001 |      287 |
+| mobile  | `/nft/nft_001` |   74 |  100 | 100 | 100 |     4933 |     0 |      206 |
+| desktop | `/`            |   98 |  100 | 100 | 100 |     1116 | 0.002 |        0 |
+| desktop | `/nft/nft_001` |   98 |  100 | 100 | 100 |     1012 |     0 |        0 |
 
 **Ambiente.** Lighthouse 13.6.0 (`@lhci/cli` 0.16.1), HeadlessChrome 158, Windows 11, AMD Ryzen 5 5600GT (12 threads), 16 GB, Node 25.2.1; throttling padrão do Lighthouse (mobile: Moto G Power emulado, CPU 4x, 4G lenta; desktop: preset `desktop`). A máquina também rodava outros processos de desenvolvimento: a nota de Performance mobile oscila de 61 a 74 entre execuções, o que dá a ordem de grandeza do ruído.
 
@@ -358,7 +358,7 @@ Medianas de 3 execuções por página e perfil, sobre o **build de demonstraçã
 
 - O LCP mobile (~5 s) é atraso de renderização, não de rede: com CPU 4x mais lenta, o navegador baixa e executa o bundle principal (~350 kB) **e o chunk do MSW (`browser-*.js`, ~190 kB, 42 % sem uso na página)**, registra o Service Worker, inicia o mock e só então renderiza (o app espera `worker.start()` antes do primeiro render, por contrato do build de demonstração). O `pnpm build` de produção (sem mocks) não carrega esse chunk. O desafio exige auditar o build com mocks e proíbe simplificações exclusivas para pontuar, então o custo permanece e está registrado aqui.
 - FCP/LCP ainda pagam o CSS bloqueante (~88 kB, 17 kB gzip) e a cadeia CSS → fontes; as três fontes latinas críticas são pré-carregadas (ver abaixo).
-- TBT mobile (280 a 610 ms) vem do mesmo trabalho de inicialização (MSW + hidratação do roteador) em CPU 4x.
+- TBT mobile (200 a 310 ms) vem do mesmo trabalho de inicialização (MSW + hidratação do roteador) em CPU 4x.
 - Próximos passos se houver tempo: carregar o MSW em paralelo ao bundle do app (`modulepreload` do chunk), dividir mais o bundle principal e adiar o Socket.IO para depois do primeiro render.
 
 **Correções feitas a partir da auditoria (sem mudar o visual):**
@@ -370,7 +370,8 @@ Medianas de 3 execuções por página e perfil, sobre o **build de demonstraçã
 **Acessibilidade apontada pelo Lighthouse:**
 
 - `color-contrast` (corrigido): o texto branco (`#f7f3ec`) sobre o laranja `#d28a4c` (2,53:1) não vinha do desenho, e sim do `cn`, que tratava `text-body`/`text-body-lg` como cor e descartava o `text-primary-foreground` (tinta `#140d0a`, 6,9:1) do botão ("Enviar" do rodapé, "Comprar" do desktop). `src/lib/utils.ts` passou a registrar os tamanhos de fonte do tema (`THEME_FONT_SIZES`) e os componentes importam `cn` de lá. Ao criar um `--text-*` novo em `index.css`, inclua-o na lista.
-- `label-content-name-mismatch`: o `aria-label` dos cartões do catálogo (`"Nome, 0.08 ETH"`) não contém o texto visível literal (nome e preço em elementos separados). Risco de baixo impacto; mexer no rótulo exige revisar testes de unidade e e2e que dependem dele.
+- `aria-prohibited-attr` (corrigido): o selo de nota do detalhe era um `<p>` com `aria-label`, proibido sem papel; ganhou `role="img"` (A11y mobile do detalhe de 96 para 100).
+- `label-content-name-mismatch`: o `aria-label` dos cartões do catálogo (`"Nome, 0.08 ETH"`) não contém o texto visível literal (nome e preço em elementos separados). A auditoria ainda o lista, mas sem peso na nota (A11y 100). Risco de baixo impacto; mexer no rótulo exige revisar testes de unidade e e2e que dependem dele.
 
 ## 16. Desvios do Figma e substituições de assets
 
