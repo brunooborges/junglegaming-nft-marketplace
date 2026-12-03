@@ -156,6 +156,17 @@ describe('CartPage editing', () => {
 })
 
 describe('CartPage coupon', () => {
+  it('renders the apply button with ink text on the primary surface at every width', async () => {
+    guestSession()
+    await addCartItem({ ...OPEN_001, quantity: 1 })
+    await renderCart()
+
+    const apply = await screen.findByRole('button', { name: 'Aplicar' })
+    expect(apply.className).toContain('text-primary-foreground')
+    expect(apply.className).not.toContain('text-text-primary')
+    expect(apply.className).not.toContain('text-white')
+  })
+
   it('applies a coupon, shows the API discount and removes it again', async () => {
     const user = userEvent.setup()
     guestSession()

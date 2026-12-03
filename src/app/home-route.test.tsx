@@ -189,8 +189,8 @@ describe('URL as the catalog state', () => {
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
-  it('renders the #catalogo anchor and no search field on /#busca', async () => {
-    await open('/#busca')
+  it('renders the #catalogo anchor and no search field on /#catalogo', async () => {
+    await open('/#catalogo')
 
     await waitFor(() => {
       expect(document.getElementById('catalogo')).toBeInTheDocument()

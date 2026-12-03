@@ -307,7 +307,7 @@ function CartSkeleton() {
     <div
       role="status"
       aria-label="Carregando carrinho"
-      className="flex flex-col md:min-h-[717px] lg:min-h-[775px]"
+      className="flex min-h-[1057px] flex-col md:min-h-[749px] lg:min-h-[860px]"
     >
       <div className="grid gap-1 md:grid-cols-[minmax(0,782px)_332px] md:justify-between md:gap-6 md:gap-x-[86px]">
         <div className="flex flex-col">

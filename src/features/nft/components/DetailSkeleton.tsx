@@ -11,7 +11,7 @@ export function DetailSkeleton({ layout }: DetailSkeletonProps) {
         role="status"
         aria-label="Carregando NFT"
         aria-busy="true"
-        className="flex min-h-[1900px] flex-col"
+        className="flex min-h-[2136px] flex-col"
       >
         <div className="px-7 pt-[66px]">
           <Skeleton className="aspect-square w-full rounded-3xl" />
@@ -30,7 +30,7 @@ export function DetailSkeleton({ layout }: DetailSkeletonProps) {
       role="status"
       aria-label="Carregando NFT"
       aria-busy="true"
-      className="container-page flex flex-col gap-8 pt-6 pb-16 md:min-h-[1600px] lg:min-h-[1300px] lg:flex-row lg:items-start"
+      className="container-page flex flex-col gap-8 pt-6 pb-16 md:min-h-[1784px] lg:min-h-[1320px] lg:flex-row lg:items-start"
     >
       <Skeleton className="aspect-square w-full max-w-[444px] rounded-md lg:size-[444px] lg:max-w-none lg:shrink-0" />
       <div className="flex flex-1 flex-col gap-4">

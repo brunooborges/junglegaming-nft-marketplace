@@ -13,7 +13,7 @@ describe('MobileTabBar', () => {
     const bar = await findTabBar()
 
     expect(bar.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/')
-    expect(bar.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '/#busca')
+    expect(bar.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '/#catalogo')
     expect(bar.getByRole('link', { name: 'Carrinho' })).toHaveAttribute('href', '/cart')
     expect(bar.getByRole('link', { name: 'Minha conta' })).toHaveAttribute(
       'href',

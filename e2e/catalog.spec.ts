@@ -126,8 +126,10 @@ test.describe('catalog: filters, sort, pagination and history', () => {
       ),
     )
 
-    await page.getByRole('searchbox').fill('a')
-    await expect.poll(() => urlParams(page).q).toBe('a')
+    const withQuery = new URL(page.url())
+    withQuery.searchParams.set('q', 'a')
+    await open(page, `${withQuery.pathname}${withQuery.search}`)
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
     await expectShown(
       page,
       await apiNames(
@@ -224,31 +226,29 @@ test.describe('catalog: filters, sort, pagination and history', () => {
     await expect(page.getByRole('combobox', { name: /Ordenar por/ })).toContainText('Menor preço')
   })
 
-  test('restores a search from the URL into the field and goes back through it', async ({
+  test('applies the q param from the URL, keeps it through the filters and restores it on Back', async ({
     page,
     mock,
   }) => {
     await open(page, '/?q=ritmo')
     await expectShown(page, await apiNames(mock, 'q=ritmo'))
-    await expect(page.getByRole('searchbox')).toHaveValue('ritmo')
-
-    await page.getByRole('searchbox').fill('aurora')
-    await expect.poll(() => urlParams(page).q).toBe('aurora')
-    await expectShown(page, await apiNames(mock, 'q=aurora'))
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
 
     await toggle(page, /Arte Digital/)
-    await expectShown(page, await apiNames(mock, 'q=aurora&collections=arte-digital'))
+    await expectShown(page, await apiNames(mock, 'q=ritmo&collections=arte-digital'))
+    expect(urlParams(page).q).toBe('ritmo')
 
     await page.goBack()
-    await expect(page.getByRole('searchbox')).toHaveValue('aurora')
-    await expectShown(page, await apiNames(mock, 'q=aurora'))
+    await expect.poll(() => urlParams(page).collections).toBeUndefined()
+    expect(urlParams(page).q).toBe('ritmo')
+    await expectShown(page, await apiNames(mock, 'q=ritmo'))
   })
 
   test('garbage in the URL falls back to the default catalog', async ({ page, mock }) => {
     await open(page, '/?tab=bogus&page=-3&collections=nope&sort=x&q=%20%20')
 
     await expectShown(page, await apiNames(mock, ''))
-    await expect(page.getByRole('searchbox')).toHaveValue('')
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: /Ordenar por/ })).toContainText(
       'Listados recentemente',
     )
@@ -285,16 +285,20 @@ test.describe('catalog: single-string list filters', () => {
     await close()
   })
 
-  test('opens with the search field focused on /#busca and has the #catalogo anchor', async ({
-    page,
-  }) => {
-    await open(page, '/#busca')
+  test('has the #catalogo anchor around the grid and no search field', async ({ page }) => {
+    await open(page, '/')
 
-    await expect(page.getByRole('searchbox')).toBeFocused()
-    await expect(page.locator('#busca')).toHaveCount(1)
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
+    await expect(page.locator('#busca')).toHaveCount(0)
     await expect(
       page.locator('#catalogo').getByRole('list', { name: 'NFTs do catálogo' }),
     ).toBeVisible()
+  })
+
+  test('the #catalogo hash brings the catalog into view', async ({ page }) => {
+    await open(page, '/#catalogo')
+
+    await expect(page.locator('#catalogo')).toBeInViewport()
   })
 
   test('every catalog image loads, with the four artworks in use', async ({ page, mock }) => {
@@ -335,8 +339,10 @@ test.describe('catalog: layout by breakpoint', () => {
       const dialog = page.getByRole('dialog', { name: 'Filtros' })
       await expect(dialog.getByRole('checkbox', { name: /Música/ })).toBeVisible()
       await expect(dialog.getByRole('slider')).toHaveCount(2)
+      await dialog.getByRole('checkbox', { name: /Música/ }).click({ force: true })
       await dialog.getByRole('button', { name: 'Fechar' }).click()
       await expect(dialog).toBeHidden()
+      await expect(trigger).toHaveAccessibleName('Filtros, 1 ativo')
     }
   })
 
@@ -372,7 +378,8 @@ test.describe('catalog: empty search result', () => {
     await page.getByRole('button', { name: 'Limpar filtros' }).click()
 
     await expectShown(page, await apiNames(mock, ''))
-    await expect(page.getByRole('searchbox')).toHaveValue('')
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
+    await expect.poll(() => urlParams(page).q).toBeUndefined()
   })
 })
 
@@ -423,13 +430,21 @@ test.describe('catalog: out-of-order responses', () => {
   test.use({ scenarios: ['out-of-order'] })
 
   test('never shows the page of an older request that arrives last', async ({ page, mock }) => {
-    const settledPages: string[] = []
-    const onSettled = (request: Request): void => {
+    const isNftsPage = (request: Request, pageNumber: string): boolean => {
       const url = new URL(request.url())
-      if (url.pathname === '/api/nfts') settledPages.push(url.searchParams.get('page') ?? '1')
+      return url.pathname === '/api/nfts' && url.searchParams.get('page') === pageNumber
     }
-    page.on('requestfinished', onSettled)
-    page.on('requestfailed', onSettled)
+    const settled = (pageNumber: string): Promise<void> =>
+      new Promise((resolve) => {
+        const onSettled = (request: Request): void => {
+          if (!isNftsPage(request, pageNumber)) return
+          page.off('requestfinished', onSettled)
+          page.off('requestfailed', onSettled)
+          resolve()
+        }
+        page.on('requestfinished', onSettled)
+        page.on('requestfailed', onSettled)
+      })
 
     await open(page, '/')
     await expect(grid(page).getByRole('listitem')).toHaveCount(PAGE_SIZE, { timeout: 10_000 })
@@ -438,16 +453,15 @@ test.describe('catalog: out-of-order responses', () => {
     await expect(page).toHaveURL(/page=2/)
     await expect(refreshing(page)).toBeHidden()
 
+    const thirdSettled = settled('3')
+    const fourthResponse = page.waitForResponse((response) => isNftsPage(response.request(), '4'))
     await page.getByRole('link', { name: 'Página 3' }).click()
     await expect(page).toHaveURL(/page=3/)
     await page.getByRole('link', { name: 'Página 4' }).click()
     await expect(page).toHaveURL(/page=4/)
 
-    await expect
-      .poll(() => ['3', '4'].every((pageNumber) => settledPages.includes(pageNumber)), {
-        timeout: 10_000,
-      })
-      .toBe(true)
+    await (await fourthResponse).finished()
+    await thirdSettled
     await expect(refreshing(page)).toBeHidden({ timeout: 10_000 })
 
     const finalNames = await shownNames(page)

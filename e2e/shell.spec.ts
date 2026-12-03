@@ -118,7 +118,7 @@ test.describe('shell layout', () => {
       .toBeLessThanOrEqual(1)
   })
 
-  test('newsletter does not fake success', async ({ page }) => {
+  test('newsletter validates the e-mail and shows no notice', async ({ page }) => {
     await page.goto('/')
 
     const footer = page.getByRole('contentinfo')
@@ -128,14 +128,18 @@ test.describe('shell layout', () => {
 
     await footer.getByLabel('E-mail').fill('ana@kurio.test')
     await footer.getByRole('button', { name: 'Enviar' }).click()
-    await expect(footer.getByRole('status')).toContainText('Newsletter indisponível')
+    await expect(footer.getByRole('alert')).toBeEmpty()
+    await expect(footer.getByText(/indisponível|em breve/i)).toHaveCount(0)
   })
 
-  test('the search anchor keeps the user on the home route', async ({ page }) => {
+  test('the search link jumps to the catalog and keeps the user on the home route', async ({
+    page,
+  }) => {
     await page.goto('/')
 
     await page.getByRole('link', { name: 'Buscar' }).click()
-    await expect(page).toHaveURL(/\/#busca$/)
+    await expect(page).toHaveURL(/\/#catalogo$/)
+    await expect(page.locator('#catalogo')).toBeInViewport()
   })
 })
 

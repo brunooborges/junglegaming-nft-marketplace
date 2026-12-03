@@ -105,6 +105,11 @@ export function applyPatch(search: CatalogSearch, patch: CatalogPatch): CatalogS
   return toSearch(normalizeCatalogQuery(merged))
 }
 
+export function countSheetFilters(search: CatalogSearch): number {
+  const hasPrice = search.priceMin !== undefined || search.priceMax !== undefined
+  return (search.collections?.length ?? 0) + (search.chains?.length ?? 0) + (hasPrice ? 1 : 0)
+}
+
 export function hasActiveFilters(search: CatalogSearch): boolean {
   return (
     search.q !== undefined ||

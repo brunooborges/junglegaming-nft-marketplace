@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { qk } from '@/lib/query-keys'
 import {
   applyPatch,
+  countSheetFilters,
   hasActiveFilters,
   parseCatalogSearch,
   toCatalogQuery,
@@ -182,6 +183,29 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters({ collections: ['musica'] })).toBe(true)
     expect(hasActiveFilters({ chains: ['solana'] })).toBe(true)
     expect(hasActiveFilters({ priceMax: '2' })).toBe(true)
+  })
+})
+
+describe('countSheetFilters', () => {
+  it('is zero when nothing the filters sheet controls is applied', () => {
+    expect(countSheetFilters({})).toBe(0)
+    expect(countSheetFilters({ q: 'ape', tab: 'new', sort: 'popular', page: 3 })).toBe(0)
+  })
+
+  it('counts every selected collection and chain', () => {
+    expect(countSheetFilters({ collections: ['musica', 'jogos'], chains: ['solana'] })).toBe(3)
+  })
+
+  it('counts the price range once, whether one or both bounds are set', () => {
+    expect(countSheetFilters({ priceMin: '1' })).toBe(1)
+    expect(countSheetFilters({ priceMax: '2' })).toBe(1)
+    expect(countSheetFilters({ priceMin: '1', priceMax: '2' })).toBe(1)
+  })
+
+  it('adds collections, chains and price together', () => {
+    expect(countSheetFilters({ collections: ['musica'], chains: ['polygon'], priceMin: '1' })).toBe(
+      3,
+    )
   })
 })
 

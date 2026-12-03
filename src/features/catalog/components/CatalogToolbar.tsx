@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import {
@@ -34,9 +34,10 @@ function isSort(value: string): value is Sort {
 interface CatalogToolbarProps {
   search: CatalogSearch
   onChange: (next: CatalogSearch) => void
+  filters?: ReactNode
 }
 
-export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
+export function CatalogToolbar({ search, onChange, filters }: CatalogToolbarProps) {
   const sortLabelId = useId()
   const currentTab = search.tab ?? 'all'
   const currentSort = search.sort ?? 'recent'
@@ -62,30 +63,33 @@ export function CatalogToolbar({ search, onChange }: CatalogToolbarProps) {
           </Link>
         ))}
       </nav>
-      <div className="flex shrink-0 items-center gap-1 text-[15px]/5 whitespace-nowrap">
-        <span id={sortLabelId} className="text-text-secondary">
-          Ordenar por:
-        </span>
-        <Select
-          value={currentSort}
-          onValueChange={(value) => {
-            if (isSort(value)) onChange(applyPatch(search, { sort: value }))
-          }}
-        >
-          <SelectTrigger
-            aria-labelledby={sortLabelId}
-            className="h-auto border-0 bg-transparent px-2 py-1 text-[15px]/5 lg:px-0 lg:py-0 lg:data-[size=default]:h-5"
+      <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:justify-start">
+        {filters}
+        <div className="flex shrink-0 items-center gap-1 text-[15px]/5 whitespace-nowrap">
+          <span id={sortLabelId} className="text-text-secondary max-sm:sr-only">
+            Ordenar por:
+          </span>
+          <Select
+            value={currentSort}
+            onValueChange={(value) => {
+              if (isSort(value)) onChange(applyPatch(search, { sort: value }))
+            }}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" align="end">
-            {CATALOG_SORTS.map((sort) => (
-              <SelectItem key={sort} value={sort}>
-                {SORT_LABELS[sort]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <SelectTrigger
+              aria-labelledby={sortLabelId}
+              className="h-auto border-0 bg-transparent px-2 py-1 text-[15px]/5 lg:px-0 lg:py-0 lg:data-[size=default]:h-5"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="end">
+              {CATALOG_SORTS.map((sort) => (
+                <SelectItem key={sort} value={sort}>
+                  {SORT_LABELS[sort]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
     </div>
   )

@@ -80,8 +80,8 @@ describe('first load', () => {
     expect(await screen.findByText('64 NFTs encontrados')).toBeInTheDocument()
   })
 
-  it('renders no search field and takes no focus even with the #busca hash', async () => {
-    await renderCatalog({}, { path: '/#busca' })
+  it('renders no search field and takes no focus with the #catalogo hash', async () => {
+    await renderCatalog({}, { path: '/#catalogo' })
 
     await waitFor(() => {
       expect(gridItems()).toHaveLength(12)
@@ -402,11 +402,54 @@ describe('background refresh (keepPreviousData) and stale responses', () => {
 })
 
 describe('filters sheet (below the desktop breakpoint)', () => {
-  it('has no filters button in the catalog now that the search field is gone', async () => {
+  it('offers a standalone "Filtros" button in the catalog toolbar, with no search field', async () => {
     await renderCatalog()
     await screen.findByRole('checkbox', { name: /Música/ })
 
-    expect(screen.queryByRole('button', { name: 'Filtros' })).not.toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Filtros' })
+    expect(button).toBeEnabled()
+    expect(button).toHaveClass('lg:hidden')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(within(button).queryByTestId('filters-count')).not.toBeInTheDocument()
+  })
+
+  it('shows how many filters are active in the button and in its accessible name', async () => {
+    await renderCatalog({ collections: ['musica', 'jogos'], priceMax: '2' })
+
+    const button = await screen.findByRole('button', { name: 'Filtros, 3 ativos' })
+    expect(within(button).getByTestId('filters-count')).toHaveTextContent('3')
+  })
+
+  it('uses the singular when a single filter is active', async () => {
+    await renderCatalog({ chains: ['solana'] })
+
+    expect(await screen.findByRole('button', { name: 'Filtros, 1 ativo' })).toBeInTheDocument()
+  })
+
+  it('ignores the search text and the tab when counting the filters', async () => {
+    await renderCatalog({ q: 'ape', tab: 'new', sort: 'popular' })
+    await screen.findByRole('checkbox', { name: /Música/ })
+
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeInTheDocument()
+  })
+
+  it('opens from the keyboard, applies a filter through the catalog and returns focus on Escape', async () => {
+    const user = userEvent.setup()
+    const { onSearchChange } = await renderCatalog()
+    await screen.findByRole('checkbox', { name: /Música/ })
+    const button = screen.getByRole('button', { name: 'Filtros' })
+
+    button.focus()
+    await user.keyboard('{Enter}')
+    const dialog = await screen.findByRole('dialog', { name: 'Filtros' })
+    await user.click(within(dialog).getByRole('checkbox', { name: /Fotografia/ }))
+
+    expect(onSearchChange).toHaveBeenLastCalledWith({ collections: ['fotografia'] }, undefined)
+    await user.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: /^Filtros/ })).toHaveFocus()
   })
 
   it('opens the same filters in a dialog, applies a collection and closes with the button', async () => {

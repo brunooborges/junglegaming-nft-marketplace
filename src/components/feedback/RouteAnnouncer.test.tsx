@@ -129,7 +129,7 @@ describe('RouteAnnouncer', () => {
     const router = await setup()
 
     await act(async () => {
-      await router.navigate({ to: '/', hash: 'busca' })
+      await router.navigate({ to: '/', hash: 'catalogo' })
     })
 
     expect(screen.getByTestId('route-announcer')).toBeEmptyDOMElement()

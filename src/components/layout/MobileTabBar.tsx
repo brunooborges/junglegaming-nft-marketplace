@@ -103,7 +103,7 @@ export function MobileTabBar({ cartCount }: MobileTabBarProps) {
         <li className="relative">
           <NavLink
             to={PATHS.home}
-            hash="busca"
+            hash="catalogo"
             aria-label="Buscar"
             className="absolute -top-[60px] left-1/2 flex size-[65px] -translate-x-1/2 items-center justify-center rounded-full"
           >

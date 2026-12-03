@@ -11,6 +11,7 @@ import { CatalogToolbar } from './CatalogToolbar'
 import type { FacetsState } from './facets-state'
 import { FeaturedBanner } from './FeaturedBanner'
 import { FiltersPanel } from './FiltersPanel'
+import { FiltersSheet } from './FiltersSheet'
 import { Pagination } from './Pagination'
 
 export type SearchChangeHandler = (next: CatalogSearch, options?: { replace?: boolean }) => void
@@ -105,6 +106,15 @@ export function HomeCatalog({ search, onSearchChange, intro }: HomeCatalogProps)
             onChange={(next) => {
               change(next)
             }}
+            filters={
+              <FiltersSheet
+                search={search}
+                facets={facets}
+                onChange={(next) => {
+                  change(next)
+                }}
+              />
+            }
           />
           <p role="status" className="sr-only">
             {isRefreshing ? '' : resultCountText(page)}

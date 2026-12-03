@@ -42,7 +42,7 @@ export function SiteHeader({ cartCount, account, showDivider = true }: SiteHeade
 
         <div className="flex flex-1 items-center justify-end gap-3 lg:flex-none">
           <div className="hidden items-center gap-3 md:flex lg:gap-7">
-            <NavLink to={PATHS.home} hash="busca" aria-label="Buscar" className={ICON_LINK}>
+            <NavLink to={PATHS.home} hash="catalogo" aria-label="Buscar" className={ICON_LINK}>
               <img src={searchSrc} alt="" className="size-5" />
             </NavLink>
             <CartLink count={cartCount} />

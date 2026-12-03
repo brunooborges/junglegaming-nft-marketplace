@@ -59,11 +59,11 @@ describe('SiteHeader', () => {
     expect(nav.getByText('Aprenda')).toHaveAttribute('data-coming-soon')
   })
 
-  it('offers a search link that targets the catalog search anchor', async () => {
+  it('offers a search link that jumps to the catalog anchor', async () => {
     await renderWithRouter(<SiteHeader />)
 
     const search = await screen.findByRole('link', { name: 'Buscar' })
-    expect(search).toHaveAttribute('href', '/#busca')
+    expect(search).toHaveAttribute('href', '/#catalogo')
   })
 
   it('links the sign-in action to /login', async () => {

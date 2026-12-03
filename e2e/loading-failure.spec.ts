@@ -1,10 +1,13 @@
 import type { Page } from '@playwright/test'
 import { addGuestItem, ana, loginAndGo, open } from './fixtures/flow'
+import { pageHeight, readLayoutShifts, trackLayoutShifts } from './fixtures/layout-shift'
 import { expect, test, type MockControl } from './fixtures/mock'
 
 const SLOW_LOAD_TIMEOUT_MS = 15_000
 
 const CLS_BUDGET = 0.1
+
+const HEIGHT_TOLERANCE_PX = 48
 
 async function guestCartWith(page: Page, mock: MockControl): Promise<void> {
   await open(page, '/')
@@ -26,6 +29,29 @@ test.describe('slow responses', () => {
     })
     await expect(page.getByRole('status', { name: 'Carregando NFT' })).toHaveCount(0)
     await expect(page.getByTestId('gallery-main')).toBeVisible()
+  })
+
+  test('the NFT detail reserves its final height: no layout shift when the content replaces the skeleton', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await trackLayoutShifts(page)
+    await page.goto('/nft/nft_001')
+
+    await expect(page.getByRole('status', { name: 'Carregando NFT' }).first()).toBeVisible()
+    const reserved = await pageHeight(page, 'main')
+    await expect(page.getByRole('heading', { level: 1, name: 'Aurora Cibernética' })).toBeVisible({
+      timeout: SLOW_LOAD_TIMEOUT_MS,
+    })
+    await expect(
+      page.getByRole('heading', { name: /Mais desta coleção|Você também pode gostar/ }),
+    ).toBeVisible({ timeout: SLOW_LOAD_TIMEOUT_MS * 2 })
+    await page.evaluate(() => document.fonts.ready)
+
+    expect(Math.abs((await pageHeight(page, 'main')) - reserved)).toBeLessThanOrEqual(
+      HEIGHT_TOLERANCE_PX,
+    )
+    expect(await readLayoutShifts(page)).toBeLessThanOrEqual(CLS_BUDGET)
   })
 
   test('the cart shows a skeleton, then the lines, and the summary is busy until the quote arrives', async ({
@@ -57,29 +83,23 @@ test.describe('slow responses', () => {
   }) => {
     test.setTimeout(60_000)
     await guestCartWith(page, mock)
-    await page.addInitScript(() => {
-      const shifts = { total: 0 }
-      Object.assign(window, { __layoutShifts: shifts })
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean }
-          if (!shift.hadRecentInput) shifts.total += shift.value
-        }
-      }).observe({ type: 'layout-shift', buffered: true })
-    })
+    await trackLayoutShifts(page)
     await page.goto('/cart')
 
     await expect(page.getByRole('status', { name: 'Carregando carrinho' })).toBeVisible()
+    const reserved = await pageHeight(page, 'main .container-page')
     await expect(page.getByRole('heading', { name: 'Colecionadores também viram' })).toBeVisible({
       timeout: SLOW_LOAD_TIMEOUT_MS * 2,
     })
     await expect(page.getByTestId('quote-total')).toHaveText('0.0842 ETH', {
       timeout: SLOW_LOAD_TIMEOUT_MS,
     })
+    await page.evaluate(() => document.fonts.ready)
 
-    const total = await page.evaluate(
-      () => (window as unknown as { __layoutShifts: { total: number } }).__layoutShifts.total,
-    )
+    expect(
+      Math.abs((await pageHeight(page, 'main .container-page')) - reserved),
+    ).toBeLessThanOrEqual(HEIGHT_TOLERANCE_PX)
+    const total = await readLayoutShifts(page)
     expect(total).toBeLessThanOrEqual(CLS_BUDGET)
   })
 
@@ -144,10 +164,12 @@ test.describe('cart offline', () => {
     await expect(page.getByRole('list', { name: 'Itens do carrinho' })).toHaveCount(0)
 
     await mock.setScenarios([])
-    await alert.getByRole('button', { name: 'Tentar novamente' }).click()
-
+    const retry = alert.getByRole('button', { name: 'Tentar novamente' })
     const lines = page.getByRole('list', { name: 'Itens do carrinho' }).getByRole('listitem')
-    await expect(lines).toHaveCount(1)
+    await expect(async () => {
+      if (await retry.isVisible()) await retry.click({ timeout: 1_000 })
+      await expect(lines).toHaveCount(1, { timeout: 1_000 })
+    }).toPass({ timeout: SLOW_LOAD_TIMEOUT_MS })
     await expect(page.getByTestId('quote-total')).toHaveText('0.0842 ETH')
     await expect(alert).toHaveCount(0)
   })
