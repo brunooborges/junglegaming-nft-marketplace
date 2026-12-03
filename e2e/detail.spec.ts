@@ -198,6 +198,7 @@ test.describe('cart', () => {
     await expect(toast(page, /Adicionado ao carrinho/)).toBeVisible()
 
     await expect(page).toHaveURL(/\/cart$/)
+    await expect(page.getByRole('heading', { name: 'Carrinho de NFTs' })).toBeAttached()
     await page.goBack()
     await editions(page).getByRole('radio', { name: '1/10' }).click()
     await plus.click()

@@ -28,6 +28,7 @@ export interface SocketManagerOptions {
 
   trustedOrigins?: readonly string[]
   factory?: SocketFactory
+  whenReady?: () => Promise<unknown>
 }
 
 export interface SocketManager {
@@ -90,11 +91,19 @@ export function createSocketManager(options: SocketManagerOptions = {}): SocketM
         )
       }
 
-      socket = factory(url, {
+      const gate = options.whenReady?.()
+      const created = factory(url, {
         path: '/socket.io',
         transports: ['websocket'],
         auth: token === null || !canSendToken ? {} : { token },
+        ...(gate === undefined ? {} : { autoConnect: false }),
       })
+      socket = created
+      if (gate !== undefined) {
+        void gate.then(() => {
+          if (socket === created) created.connect()
+        })
+      }
       generation += 1
       publish()
       return socket

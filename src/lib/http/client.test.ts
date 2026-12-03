@@ -9,7 +9,15 @@ import {
   respondWith,
 } from '@/test/http-adapter'
 import { isApiError, type ApiError } from './api-error'
-import { HTTP_TIMEOUT_MS, http, request, requestNoContent, setAuthProvider } from './client'
+import {
+  HTTP_TIMEOUT_MS,
+  holdRequestsUntil,
+  http,
+  request,
+  requestNoContent,
+  requestsReleased,
+  setAuthProvider,
+} from './client'
 import { onSessionExpired, type SessionExpiredEvent } from './session-events'
 
 const original = http.defaults.adapter
@@ -199,5 +207,39 @@ describe('requestNoContent()', () => {
       kind: 'http',
       code: 'VALIDATION_ERROR',
     })
+  })
+})
+
+describe('request gate', () => {
+  afterEach(() => {
+    holdRequestsUntil(Promise.resolve())
+    http.defaults.adapter = original
+  })
+
+  it('holds requests until the gate settles, then sends them', async () => {
+    const requests = useAdapter(respondWith({ data: { ok: true } }))
+    let release: () => void = () => undefined
+    holdRequestsUntil(
+      new Promise<void>((resolve) => {
+        release = resolve
+      }),
+    )
+
+    const pending = request(z.object({ ok: z.boolean() }), { url: '/held' })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(requests).toHaveLength(0)
+
+    release()
+
+    await expect(pending).resolves.toEqual({ ok: true })
+    expect(requests).toHaveLength(1)
+  })
+
+  it('exposes the current gate', async () => {
+    const gate = Promise.resolve('ready')
+    holdRequestsUntil(gate)
+
+    await expect(requestsReleased()).resolves.toBe('ready')
   })
 })

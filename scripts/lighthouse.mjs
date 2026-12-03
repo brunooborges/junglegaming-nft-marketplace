@@ -3,7 +3,13 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const REPORTS = path.join(ROOT, 'reports', 'lighthouse')
+const TARGET = process.argv.includes('--production') ? 'production' : 'local'
+const REPORTS = path.join(
+  ROOT,
+  'reports',
+  'lighthouse',
+  ...(TARGET === 'production' ? ['production'] : []),
+)
 const FORM_FACTORS = ['mobile', 'desktop']
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo']
 const METRICS = {
@@ -54,11 +60,15 @@ function summarize(runs) {
     cls: Number(median(group.map((l) => l.audits[METRICS.cls].numericValue)).toFixed(3)),
     tbtMs: Math.round(median(group.map((l) => l.audits[METRICS.tbt].numericValue))),
     lighthouseVersion: group[0].lighthouseVersion,
+    protocol: group[0].audits['network-requests'].details?.items?.[0]?.protocol ?? '',
     userAgent: group[0].environment?.hostUserAgent ?? '',
   }))
 }
 
-if (run('pnpm', ['exec', 'vite', 'build', '--mode', 'mocks']) !== 0) process.exit(1)
+const BUILD_ARGS = ['exec', 'vite', 'build', '--mode', 'mocks', '--outDir', 'dist-lighthouse']
+if (TARGET === 'local' && run('pnpm', BUILD_ARGS) !== 0) {
+  process.exit(1)
+}
 
 const summary = {}
 for (const formFactor of FORM_FACTORS) {
@@ -67,6 +77,8 @@ for (const formFactor of FORM_FACTORS) {
   mkdirSync(dir, { recursive: true })
   run('pnpm', ['exec', 'lhci', 'autorun', '--config=./lighthouserc.cjs'], {
     LHCI_FORM_FACTOR: formFactor,
+    LIGHTHOUSE_TARGET: TARGET,
+    PREVIEW_HTTPS: 'true',
   })
   summary[formFactor] = summarize(readRuns(dir))
 }

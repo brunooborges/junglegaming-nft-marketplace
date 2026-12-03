@@ -11,6 +11,7 @@ export default defineConfig(
   {
     ignores: [
       'dist',
+      'dist-lighthouse',
       'coverage',
       'playwright-report',
       'test-results',

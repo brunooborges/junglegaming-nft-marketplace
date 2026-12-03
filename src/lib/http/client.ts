@@ -12,6 +12,16 @@ export interface AuthProvider {
   getGuestId: () => string | null
 }
 
+let requestGate: Promise<unknown> = Promise.resolve()
+
+export function holdRequestsUntil(gate: Promise<unknown>): void {
+  requestGate = gate
+}
+
+export function requestsReleased(): Promise<unknown> {
+  return requestGate
+}
+
 let authProvider: AuthProvider = { getToken: () => null, getGuestId: () => null }
 
 export function setAuthProvider(provider: AuthProvider): void {
@@ -27,6 +37,11 @@ attachInterceptors(http, {
   getToken: () => authProvider.getToken(),
   getGuestId: () => authProvider.getGuestId(),
   onSessionExpired: emitSessionExpired,
+})
+
+http.interceptors.request.use(async (config) => {
+  await requestGate
+  return config
 })
 
 export async function request<S extends z.ZodType>(

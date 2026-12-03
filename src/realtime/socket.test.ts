@@ -160,6 +160,40 @@ describe('createSocketManager', () => {
     }
   })
 
+  it('waits for whenReady before opening the connection', async () => {
+    const factory = vi.fn<SocketFactory>(io)
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const sockets = manager({ factory, whenReady: () => gate })
+
+    const socket = sockets.connect(null)
+
+    expect(factory.mock.calls[0]?.[1]).toMatchObject({ autoConnect: false })
+    expect(socket.active).toBe(false)
+
+    release()
+    await whenConnected(socket)
+
+    expect(socket.connected).toBe(true)
+  })
+
+  it('does not open a socket that was replaced before whenReady settled', async () => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const sockets = manager({ whenReady: () => gate })
+
+    const first = sockets.connect(null)
+    const second = sockets.connect(null)
+    release()
+    await whenConnected(second)
+
+    expect(first.active).toBe(false)
+  })
+
   it('does nothing visible when disconnect is called without a socket', () => {
     const sockets = manager()
     const listener = vi.fn()

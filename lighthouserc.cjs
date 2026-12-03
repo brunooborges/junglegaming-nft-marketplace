@@ -1,18 +1,35 @@
 const PORT = 4175
+const PRODUCTION_URL = 'https://junglegaming-fawn.vercel.app'
 const formFactor = process.env.LHCI_FORM_FACTOR === 'desktop' ? 'desktop' : 'mobile'
-const outputDir = `./reports/lighthouse/${formFactor}`
+const isProduction = process.env.LIGHTHOUSE_TARGET === 'production'
+const baseUrl = isProduction
+  ? (process.env.LIGHTHOUSE_BASE_URL ?? PRODUCTION_URL)
+  : `https://localhost:${PORT}`
+const outputDir = isProduction
+  ? `./reports/lighthouse/production/${formFactor}`
+  : `./reports/lighthouse/${formFactor}`
+const chromeFlags = [
+  '--no-sandbox',
+  '--headless=new',
+  '--disable-gpu',
+  ...(isProduction ? [] : ['--ignore-certificate-errors']),
+].join(' ')
 
 module.exports = {
   ci: {
     collect: {
       numberOfRuns: 3,
-      url: [`http://localhost:${PORT}/`, `http://localhost:${PORT}/nft/nft_001`],
-      startServerCommand: `pnpm exec vite preview --port ${PORT} --strictPort`,
-      startServerReadyPattern: 'Local',
-      startServerReadyTimeout: 60000,
+      url: [`${baseUrl}/`, `${baseUrl}/nft/nft_001`],
+      ...(isProduction
+        ? {}
+        : {
+            startServerCommand: `pnpm exec vite preview --outDir dist-lighthouse --port ${PORT} --strictPort`,
+            startServerReadyPattern: 'Local',
+            startServerReadyTimeout: 60000,
+          }),
       settings: {
         preset: formFactor === 'desktop' ? 'desktop' : undefined,
-        chromeFlags: '--no-sandbox --headless=new',
+        chromeFlags,
 
         onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
       },

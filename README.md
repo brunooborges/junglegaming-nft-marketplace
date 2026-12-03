@@ -75,7 +75,8 @@ Todos existem em `package.json`.
 | `pnpm test:visual`     | Só a regressão visual (`e2e/visual-regression.spec.ts`, desktop e mobile), contra as baselines versionadas                           |
 | `pnpm test:e2e:update` | Igual ao `test:e2e` com `--update-snapshots`: regrava as baselines visuais (use `-- visual-regression` para só elas)                 |
 | `pnpm visual:compare`  | Captura as telas e mede a diferença contra os quadros do Figma, exportados à parte (ver [seção 10](#10-estratégia-de-testes))        |
-| `pnpm lhci`            | `lhci autorun` (Lighthouse CI), ver [seção 11](#11-lighthouse)                                                                       |
+| `pnpm lhci`            | Auditoria Lighthouse oficial (build local em HTTP/2), ver [seção 11](#11-lighthouse)                                                 |
+| `pnpm lhci:prod`       | Mesma auditoria contra a URL pública na Vercel, ver [seção 11](#11-lighthouse)                                                       |
 
 Para abrir o relatório e os traces do Playwright depois de uma execução: `pnpm exec playwright show-report`. Os traces de falhas são guardados (`trace: 'retain-on-failure'`) em `test-results/<teste>/trace.zip` e também aparecem no relatório; para um trace isolado: `pnpm exec playwright show-trace test-results/<teste>/trace.zip`. `playwright-report/` e `test-results/` são gerados a cada execução e não são versionados.
 
@@ -306,19 +307,22 @@ Cobertura (`pnpm test:coverage`): V8, com limite de 80 % configurado em `vite.co
 
 ```bash
 export CHROME_PATH="/caminho/para/chrome"   # só se o Chrome/Chromium não estiver no caminho padrão
-pnpm lhci
+pnpm lhci        # auditoria oficial: build local, HTTP/2
+pnpm lhci:prod   # referência: a URL pública na Vercel
 ```
 
-`pnpm lhci` (`scripts/lighthouse.mjs`) constrói o **build de demonstração** (`vite build --mode mocks`, cenário `default`), sobe `vite preview` na porta 4175 e roda o Lighthouse CI ([`lighthouserc.cjs`](lighthouserc.cjs), `@lhci/cli`) em `/` e `/nft/nft_001`, **mobile e desktop, 3 execuções cada**. As asserções (Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90, LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms) são **avisos**: não derrubam o comando. Leva alguns minutos e exige Chrome/Chromium instalado.
+`pnpm lhci` (`scripts/lighthouse.mjs`) constrói o **build de demonstração** em `dist-lighthouse/` (`vite build --mode mocks`, cenário `default`), sobe `vite preview` dessa pasta na porta 4175 com **HTTPS/HTTP/2** (certificado autoassinado gerado na hora pelo `@vitejs/plugin-basic-ssl`, ligado por `PREVIEW_HTTPS=true`) e roda o Lighthouse CI ([`lighthouserc.cjs`](lighthouserc.cjs), `@lhci/cli`) em `/` e `/nft/nft_001`, **mobile e desktop, 3 execuções cada**, com o Chrome em `--headless=new --disable-gpu` (e `--ignore-certificate-errors` só no alvo local). As asserções (Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90, LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms) são **avisos**: não derrubam o comando. Leva alguns minutos e exige Chrome/Chromium instalado.
 
-Resultados em `reports/lighthouse/`: relatórios HTML e JSON de cada execução em `mobile/` e `desktop/`, mais `summary.md` e `summary.json` com as **medianas**. As medianas, LCP/CLS/TBT, versões, ambiente e as justificativas (Performance mobile abaixo de 90 por causa do custo de iniciar o MSW no build de demonstração) estão em [ARCHITECTURE.md §15](ARCHITECTURE.md#15-resultados-lighthouse).
+`pnpm lhci:prod` roda a mesma configuração contra https://junglegaming-fawn.vercel.app (ou `LIGHTHOUSE_BASE_URL`), sem build local.
+
+Resultados em `reports/lighthouse/` (oficial) e `reports/lighthouse/production/` (referência): relatórios HTML e JSON de cada execução em `mobile/` e `desktop/`, mais `summary.md` e `summary.json` com as **medianas** (e o protocolo usado). As medianas, LCP/CLS/TBT, versões, ambiente, condições de execução e o porquê de HTTP/2 e `--disable-gpu` estão em [ARCHITECTURE.md §15](ARCHITECTURE.md#15-resultados-lighthouse).
 
 ## 12. Deploy
 
 - **Plataforma:** Vercel, projeto Vite. URL pública: https://junglegaming-fawn.vercel.app
 - [`vercel.json`](vercel.json): `pnpm install --frozen-lockfile`, build `pnpm build:demo` (**com mocks**), saída `dist`. Também define os cabeçalhos de segurança (CSP sem `unsafe-eval`, `nosniff`, COOP, `X-Frame-Options`…) e o cache imutável de `/assets/*`.
 - **Rewrite de SPA:** qualquer caminho exceto `api/`, `mockServiceWorker.js` e `assets/` volta para `index.html`, então acesso direto e refresh funcionam em todas as rotas (`/nft/nft_001`, `/cart`, `/checkout`…).
-- **Mocks no ar:** o build de demo inclui `public/mockServiceWorker.js` na raiz (escopo `/`); o app só renderiza depois de `worker.start()`. Socket.IO e cenários funcionam na URL pública exatamente como no `pnpm dev:mocks`, inclusive `?scenario=` e `window.__mock`.
+- **Mocks no ar:** o build de demo inclui `public/mockServiceWorker.js` na raiz (escopo `/`); o app renderiza sem esperar o mock, mas as requisições REST e o socket só saem depois de `worker.start()`. Socket.IO e cenários funcionam na URL pública exatamente como no `pnpm dev:mocks`, inclusive `?scenario=` e `window.__mock`.
 - `pnpm build` (sem mocks) remove `mockServiceWorker.js` do `dist`; é o build para apontar a uma API real via `VITE_API_BASE_URL`.
 
 Para conferir localmente o que vai ao ar: `pnpm build:demo && pnpm preview`.

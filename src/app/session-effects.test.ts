@@ -63,7 +63,6 @@ describe('expiry during a navigation to a private route', () => {
   })
 
   it.each([
-    ['a pending navigation', { status: 'pending' as const, pathname: '/' }],
     ['the login screen', { status: 'idle' as const, pathname: '/login' }],
     ['the register screen', { status: 'idle' as const, pathname: '/register' }],
   ])('does nothing on %s', (_label, { status, pathname }) => {
@@ -76,6 +75,7 @@ describe('expiry during a navigation to a private route', () => {
         state: { status, matches: [], location: { href: pathname, pathname } },
         navigate,
         invalidate,
+        subscribe: () => () => undefined,
       },
       session,
     )
@@ -85,6 +85,80 @@ describe('expiry during a navigation to a private route', () => {
     expect(toast.info).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
     expect(invalidate).not.toHaveBeenCalled()
+  })
+})
+
+describe('expiry while a navigation is still pending', () => {
+  function pendingRouter() {
+    let resolved: () => void = () => undefined
+    const router = {
+      state: {
+        status: 'pending' as 'idle' | 'pending',
+        matches: [] as { staticData?: { requiresAuth?: boolean } }[],
+        location: { href: '/', pathname: '/' },
+      },
+      navigate: vi.fn(() => Promise.resolve()),
+      invalidate: vi.fn(() => Promise.resolve()),
+      subscribe: vi.fn((_event: 'onResolved', listener: () => void) => {
+        resolved = listener
+        return () => undefined
+      }),
+    }
+    const settle = (pathname: string, requiresAuth: boolean): void => {
+      router.state = {
+        status: 'idle',
+        matches: [{ staticData: { requiresAuth } }],
+        location: { href: pathname, pathname },
+      }
+      resolved()
+    }
+    return { router, settle }
+  }
+
+  it('redirects to login once the navigation settles on a private route the guard already let through', () => {
+    const session = createFakeSession(AUTHENTICATED)
+    const { expire } = withExpiry(session)
+    const { router, settle } = pendingRouter()
+    installSessionEffects(router, session)
+
+    session.setState({ status: 'guest', identity: null, endReason: 'expired' })
+    expire()
+    expect(router.navigate).not.toHaveBeenCalled()
+
+    settle('/checkout', true)
+
+    expect(router.navigate).toHaveBeenCalledWith({
+      to: '/login',
+      search: { redirect: '/checkout', reason: 'expired' },
+      replace: true,
+    })
+  })
+
+  it('does nothing when the guard already sent the navigation to login', () => {
+    const session = createFakeSession(AUTHENTICATED)
+    const { expire } = withExpiry(session)
+    const { router, settle } = pendingRouter()
+    installSessionEffects(router, session)
+
+    session.setState({ status: 'guest', identity: null, endReason: 'expired' })
+    expire()
+    settle('/login', false)
+
+    expect(router.navigate).not.toHaveBeenCalled()
+    expect(router.invalidate).not.toHaveBeenCalled()
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the user signed in again before the navigation settled', () => {
+    const session = createFakeSession(AUTHENTICATED)
+    const { expire } = withExpiry(session)
+    const { router, settle } = pendingRouter()
+    installSessionEffects(router, session)
+
+    expire()
+    settle('/checkout', true)
+
+    expect(router.navigate).not.toHaveBeenCalled()
   })
 })
 

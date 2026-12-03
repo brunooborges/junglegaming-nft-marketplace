@@ -14,13 +14,14 @@ interface EffectsRouter {
     replace?: boolean
   }) => Promise<unknown>
   invalidate: () => Promise<unknown>
+  subscribe: (event: 'onResolved', listener: () => void) => () => void
 }
 
 type EffectsSession = Pick<SessionManager, 'getState' | 'subscribe' | 'onExpired'>
 
 export function installSessionEffects(router: EffectsRouter, session: EffectsSession): () => void {
-  const stopExpired = session.onExpired(() => {
-    if (router.state.status === 'pending' || isAuthPath(router.state.location.pathname)) return
+  function leaveExpiredPage(): void {
+    if (isAuthPath(router.state.location.pathname)) return
     const onPrivateRoute = router.state.matches.some(
       (match) => match.staticData?.requiresAuth === true,
     )
@@ -34,6 +35,20 @@ export function installSessionEffects(router: EffectsRouter, session: EffectsSes
       toast.info('Sua sessão expirou.')
     }
     void router.invalidate()
+  }
+
+  const waiting = new Set<() => void>()
+  const stopExpired = session.onExpired(() => {
+    if (router.state.status !== 'pending') {
+      leaveExpiredPage()
+      return
+    }
+    const stopWaiting = router.subscribe('onResolved', () => {
+      stopWaiting()
+      waiting.delete(stopWaiting)
+      if (session.getState().status !== 'authenticated') leaveExpiredPage()
+    })
+    waiting.add(stopWaiting)
   })
 
   let previous = session.getState()
@@ -52,5 +67,7 @@ export function installSessionEffects(router: EffectsRouter, session: EffectsSes
   return () => {
     stopExpired()
     stopState()
+    for (const stopWaiting of waiting) stopWaiting()
+    waiting.clear()
   }
 }
